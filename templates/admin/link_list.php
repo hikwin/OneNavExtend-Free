@@ -42,6 +42,16 @@
         </select>
         </div>
         </div> 
+        <div class="layui-inline layui-form">
+        <label class="layui-form-label " style="width:60px;padding-left: 5px;padding-right: 5px;">私有状态:</label>
+        <div id="propertymsg" class="layui-input-inline" style="width:100px;">
+        <select id="link_property" name="property">
+        <option value="-1" selected="">全部</option>
+        <option value="0">公开</option>
+        <option value="1">私有</option>
+        </select>
+        </div>
+        </div>
         <div class="layui-inline layui-form" >
             <label class="layui-form-label layui-hide-sm" style="width:60px;padding-left: 5px;padding-right: 5px;">关键字:</label>
             <div class="layui-input-inline">

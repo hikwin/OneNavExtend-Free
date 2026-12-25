@@ -1,0 +1,51 @@
+# ========== 运行数据(含账号、密码、书签等隐私数据, 切勿提交) ==========
+# 用户数据库
+data/*.db3
+data/*.db
+data/*.sqlite
+data/*.db3-journal
+data/*.db3-wal
+data/*.db3-shm
+# 用户上传的文件(保留目录防护文件)
+data/upload/*
+!data/upload/.htaccess
+!data/upload/index.html
+# 运行时生成的其它数据目录/文件
+data/temp/
+data/cache/
+data/backup/
+data/*.log
+data/*.zip
+data/*.tar.gz
+
+# ========== 本地开发环境 ==========
+# 本地启动脚本(包含本机 PHP 路径)
+run_web.bat
+
+# ========== 日志 / 缓存 / 临时文件 ==========
+*.log
+*.tmp
+*.temp
+*.bak
+*.swp
+*~
+.cache/
+
+# ========== 依赖目录 ==========
+/vendor/
+node_modules/
+
+# ========== IDE / 编辑器 ==========
+.idea/
+.vscode/
+*.code-workspace
+.history/
+*.sublime-project
+*.sublime-workspace
+
+# ========== 系统文件 ==========
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/

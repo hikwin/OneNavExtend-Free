@@ -155,6 +155,7 @@ addcategory:function(){window.open('./index.php?c=admin&page=add_category&u='+u,
 function link_q(){
 var fid = document.getElementById("fid").value;
 var tagid = document.getElementById("tagid").value;
+var property = document.getElementById("link_property").value;
 var keyword = document.getElementById("link_keyword").value;//获取输入内容
 console.log(fid,keyword);
 table.reload('link_list', {
@@ -167,7 +168,8 @@ table.reload('link_list', {
   ,where: {
    query : keyword,
    fid : fid,
-   tagid : tagid
+   tagid : tagid,
+   property : property
   }
   ,page: {
    curr: 1
@@ -181,6 +183,8 @@ function link_reset(){
 document.getElementById("fid").value = "0";
 // 重置标签选择框
 document.getElementById("tagid").value = "-1";
+// 重置私有状态选择框
+document.getElementById("link_property").value = "-1";
 // 重置关键字输入框
 document.getElementById("link_keyword").value = "";
 // 重新渲染表单

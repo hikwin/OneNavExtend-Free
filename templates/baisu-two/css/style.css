@@ -1063,3 +1063,63 @@ footer a:hover {
 		width: 32%;
 	}
 }
+/*天气卡片(Open-Meteo)*/
+.search-main-w .weather-main {
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	align-items: center;
+	color: #FFFFFF;
+	cursor: pointer;
+	padding: 10px 12px;
+	box-sizing: border-box;
+	text-align: center;
+	user-select: none;
+}
+.weather-main .wt-city {
+	font-size: 14px;
+	opacity: 0.9;
+	margin-bottom: 4px;
+	max-width: 100%;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.weather-main .wt-now {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	line-height: 1;
+	margin-bottom: 8px;
+}
+.weather-main .wt-icon {
+	font-size: 38px;
+	margin-right: 10px;
+}
+.weather-main .wt-temp {
+	font-size: 40px;
+	font-weight: bolder;
+}
+.weather-main .wt-temp sup {
+	font-size: 16px;
+	font-weight: bold;
+	vertical-align: top;
+	margin-left: 2px;
+}
+.weather-main .wt-desc {
+	font-size: 15px;
+	font-weight: bold;
+	margin-bottom: 10px;
+}
+.weather-main .wt-more {
+	display: flex;
+	justify-content: space-between;
+	width: 100%;
+	font-size: 12px;
+	opacity: 0.9;
+}
+.weather-main .wt-msg {
+	font-size: 15px;
+	line-height: 1.6;
+	opacity: 0.9;
+}

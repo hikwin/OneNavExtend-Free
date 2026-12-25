@@ -448,21 +448,8 @@ $SBimg = getconfig($config.'SBimg');
 			<?php } ?>
 
 			<!--天气代码替换处 S-->
-			<script type="text/javascript">
-				WIDGET = {
-					"CONFIG": {
-						"layout": "1",
-						"width": "240",
-						"height": "180",
-						"background": "1",
-						"dataColor": "FFFFFF",
-						"borderRadius": "6",
-						"modules": "10",
-						"key": "7423b182d5cb48239f19df9e25cdf320"
-					}
-				}
-			</script>
-			<script src="https://widget.qweather.net/standard/static/js/he-standard-common.js?v=2.0"></script>
+			<!-- 免费天气: BigDataCloud IP定位 + Open-Meteo 天气数据, 均无需 Key -->
+			<script src="<?php echo $Theme?>/js/weather.js?v=<?php echo $version; ?>" type="text/javascript" charset="utf-8"></script>
 			<!--天气代码替换处 E-->
 
 	</body>

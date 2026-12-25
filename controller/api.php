@@ -278,11 +278,15 @@ function link_list(){
     $offset = ($page - 1) * $limit; //起始行号
     $fid = intval(@$_POST['fid']); //获取分类ID
     $tagid = $_REQUEST['tagid']; //获取标签ID
+    $property = isset($_REQUEST['property']) ? $_REQUEST['property'] : '-1'; //获取私有状态
     
     //查询条件
     $class = empty($fid) ? "":"And on_links.fid = $fid";  //分类筛选
     if( $tagid == '0' ||  intval($tagid) > '0' ) {
        $class = $class . " And on_links.tagid = " . intval($tagid);
+    }
+    if( $property === '0' || $property === '1' ) {
+       $class = $class . " And on_links.property = " . intval($property);
     }
 
     if($OnlyOpen){ //访客模式(不支持搜索,仅支持分类筛选)

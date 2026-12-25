@@ -62,23 +62,52 @@ nav.main-top {
     <p class="login"><a href="./index.php?c=<?php if($login =='login'){echo $login;}else{echo $Elogin;}?>&u=<?php echo $u?>" title="登录" target="_blank">
     <i class="fa fa-user-circle-o"></i>管理登陆</a></p>
 <?php }//窄屏侧边栏End
-foreach ($categorys as $category) {//遍历分类?>
-<p><a href="#category-<?php echo $category['id']; ?>"><?php echo geticon($category['Icon']).$category['name'];?></a></p>
+//按父分类整理子分类
+$sub_map = [];
+foreach ($categorys as $category) {
+    if(!empty($category['fid'])){ $sub_map[$category['fid']][] = $category; }
+}
+foreach ($categorys as $category) {//遍历分类(仅一级,二级在父分类下折叠显示)
+    if(!empty($category['fid'])){ continue; }
+    $subs = isset($sub_map[$category['id']]) ? $sub_map[$category['id']] : [];
+?>
+<div class="cat-group">
+<p class="cat-parent<?php echo empty($subs)?'':' has-sub'; ?>"><a href="#category-<?php echo $category['id']; ?>"><?php echo geticon($category['Icon']).$category['name'];?></a><?php if(!empty($subs)){ ?><span class="sub-toggle" title="展开/收起"><i class="fa fa-angle-right"></i></span><?php } ?></p>
+<?php if(!empty($subs)){ ?>
+<div class="sub-list">
+<?php foreach ($subs as $sub) { ?>
+<p class="cat-sub"><a href="#category-<?php echo $sub['id']; ?>"><?php echo geticon($sub['Icon']).$sub['name'];?></a></p>
+<?php } ?>
+</div>
+<?php } ?>
+</div>
 <?php } ?>
 </div>
 </header><!-- 左侧栏End -->  
 <!-- 窄屏顶部栏 -->
 <div class="header" style="position: fixed;z-index: 9999;">
 <div class="logo"><a href="./?u=<?php echo $u?>"><?php echo $site['logo'];?></a></div>
+<div class="header-r">
+<div class="nav-search" title="搜索">
+<i class="fa fa-search"></i>
+</div>
 <div class="nav-bar">
 <i class="fa fa-bars"></i>
+</div>
 </div>
 </div><!-- 窄屏顶部栏End -->
 <!-- 顶部栏 -->
 <nav class="main-top">
 <div class="search">
 <input type="text" class="search-input" placeholder="输入关键词搜索" />
+<div class="search-btn-wrap">
 <button id="baidu">百度搜索</button>
+<div class="engine-switch" title="点击切换搜索引擎(百度/头条/谷歌)">
+<i data-engine="baidu" title="百度搜索"></i>
+<i data-engine="toutiao" title="头条搜索"></i>
+<i data-engine="google" title="谷歌搜索"></i>
+</div>
+</div>
 </div>
 <!-- 右上角 -->
 <div class="main-top-r">
@@ -103,7 +132,7 @@ if( $category['property'] == 1 ) {
 $property = '<span><i class="fa fa-low-vision"></i></span>';} else  {$property = '';}
 ?>
 
-<div class="site-type" id="category-<?php echo $category['id']; ?>"><?php echo geticon($category['Icon']).$category['name']; ?><?php echo $property; ?></div>
+<div class="site-type<?php echo empty($category['fid'])?'':' site-type-sub'; ?>" id="category-<?php echo $category['id']; ?>"><?php echo geticon($category['Icon']).$category['name']; ?><?php echo $property; ?></div>
     <div class="site-list">
     <!-- 遍历链接 -->
 	    <?php foreach ($links as $link) {
