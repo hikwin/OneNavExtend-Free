@@ -29,7 +29,7 @@ $SBimg = getconfig($config.'SBimg');
 	<link rel="stylesheet" type="text/css" href="<?php echo $libs?>/Layui/v2.6.8/css/layui.css" />
 	<link rel="stylesheet" type="text/css" href="//at.alicdn.com/t/font_3000268_oov6h4vru0h.css" />
 	<?php if($LogoType === 'text'){ ?><link rel="preload" href="./templates/baisu/static/youshe.ttf" as="font" type="font/ttf" crossorigin><?php } ?>
-	<link rel="stylesheet" type="text/css" href="<?php echo $Theme?>/css/style.css?v=<?php echo $version; ?>.7" />
+	<link rel="stylesheet" type="text/css" href="<?php echo $Theme?>/css/style.css?v=<?php echo $version; ?>.8" />
 	<style type="text/css">
 		/*链接描述是否显示*/
 		.site-main .site-list .url-card .url-desc {

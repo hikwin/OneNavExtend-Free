@@ -1,10 +1,10 @@
 {
     "name":"百素Light",
     "description":"基于百素Two改造的轻盈浅色导航主题，支持侧栏折叠、多分组多引擎搜索、日夜间模式切换",
-    "homepage":"https://gitee.com/baisucode/baisu-two",
+    "homepage":"https://github.com/hikwin/OneNavExtend-Free",
     "version":"1.0.0",
     "update":"2026/12/27",
-    "author":"BaiSu / baisulight",
+    "author":"hik（修改自baisu）",
     "config":"1",
     "screenshot":"./templates/baisulight/screenshot.jpg"
 }
