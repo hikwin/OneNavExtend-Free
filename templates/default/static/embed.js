@@ -64,8 +64,9 @@ function admin_menu() {
         "open":{name: "打开",icon:"fa-external-link",callback:function(key,opt){
             var link_id = $(this).attr('id');
             link_id = link_id.replace('id_','');
+            var href = $(this).find('a').first().attr('href') || ('index.php?c=click&id='+link_id+"&u="+u);
             var tempwindow=window.open('_blank');
-            tempwindow.location='index.php?c=click&id='+link_id+"&u="+u;
+            tempwindow.location=href;
           }},
           "edit": {name: "编辑", icon: "edit",callback:function(key,opt){
             var link_id = $(this).attr('id');
@@ -146,8 +147,9 @@ $.contextMenu({
     "open":{name: "打开",icon:"fa-external-link",callback:function(key,opt){
         var link_id = $(this).attr('id');
         link_id = link_id.replace('id_','');
+        var href = $(this).find('a').first().attr('href') || ('index.php?c=click&id='+link_id+"&u="+u);
         var tempwindow=window.open('_blank');
-        tempwindow.location='index.php?c=click&id='+link_id+"&u="+u;
+        tempwindow.location=href;
       }},
       "sep1": "---------",
       "qrcode": {name: "二维码", icon:"fa-qrcode",callback:function(data,status){

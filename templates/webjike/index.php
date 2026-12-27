@@ -132,7 +132,7 @@
 									<?php
 										foreach ($links as $link) {
 										//默认描述
-										$link['description'] = empty($link['description']) ? '作者很懒，没有填写描述。' : $link['description'];
+										$link['description'] = format_card_description($link['description'], '作者很懒，没有填写描述。');
 									?>
 									<div class="col-md-3 col-sm-4 col-xs-6 duty-card-item" id="id_<?php echo $link['id']; ?>" link-title="<?php echo $link['title']; ?>" link-url="<?php echo $link['url']; ?>">
 										<!-- 如果是私有链接，则显示角标 -->
@@ -144,7 +144,7 @@
 												if ($site['urlz']  == 'on'  ){
 												    ?><a rel="nofollow" href="<?php echo $link['url']; ?>" title="<?php echo $link['description']; ?>" class="duty-card" target="_blank"><?php
 												}else{
-												    ?><a rel="nofollow" href="./index.php?c=click&id=<?php echo $link['id']; ?>&u=<?php echo $u?>" title="<?php echo $link['description']; ?>" class="duty-card" target="_blank"><?php
+												    ?><a rel="nofollow" href="<?php echo get_click_url($link['id'], $u); ?>" title="<?php echo $link['description']; ?>" class="duty-card" target="_blank"><?php
 												};
 											?>
 											<div class="duty-card-tit"><img src="<?php echo geticourl($IconAPI,$link); ?>"  alt="<?php echo $link['title']; ?>" ><?php echo $link['title']; ?></div>

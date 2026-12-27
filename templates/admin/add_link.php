@@ -75,7 +75,7 @@ $iconUP = UGet('iconUP');?>
   <div class="layui-form-item layui-form-text">
     <label class="layui-form-label">描述</label>
     <div class="layui-input-block">
-      <textarea name="description" id = "description" placeholder="请输入内容" class="layui-textarea"></textarea>
+      <textarea name="description" id = "description" rows="4" placeholder="请输入站点描述（支持 Markdown 语法，在过渡页/详情页自动解析显示）" class="layui-textarea"></textarea>
     </div>
   </div>
   <div class="layui-form-item">

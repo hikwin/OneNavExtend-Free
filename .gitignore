@@ -11,6 +11,7 @@ data/upload/*
 !data/upload/.htaccess
 !data/upload/index.html
 # 运行时生成的其它数据目录/文件
+sitemap.xml
 data/temp/
 data/cache/
 data/backup/

@@ -1051,6 +1051,47 @@ function edit_homepage(){
     msg(0,'successful');
 }
 
+//生成站点地图 sitemap.xml (仅管理员)
+function build_sitemap(){
+    global $db,$u,$Duser;
+    is_admin();
+    $res = generate_sitemap_xml($db, $u, !empty($Duser) ? $Duser : 'admin');
+    if(!$res['ok']){
+        msg(-1000, '写入 sitemap.xml 失败，请检查根目录写入权限');
+    }
+    msgA([
+        'code' => 0,
+        'msg' => '生成成功，共收录 ' . $res['count'] . ' 条网址（含 ' . $res['links'] . ' 条公开链接）',
+        'count' => $res['count'],
+        'links' => $res['links'],
+        'url' => $res['url'],
+        'time' => $res['time']
+    ]);
+}
+
+//删除站点地图 sitemap.xml (仅管理员)
+function del_sitemap(){
+    is_admin();
+    if(!file_exists('./sitemap.xml')){
+        msg(-1000, 'sitemap.xml 不存在，无需删除');
+    }
+    if(!@unlink('./sitemap.xml')){
+        msg(-1000, '删除失败，请检查文件权限');
+    }
+    msg(0, 'sitemap.xml 已删除');
+}
+
+//保存伪静态设置
+function edit_rewrite(){
+    $rewrite = ($_POST['rewrite'] ?? 'off') === 'on' ? 'on' : 'off';
+    $rules = get_rewrite_rules();
+    $rule = (string)($_POST['rewrite_rule'] ?? 'site_slash');
+    if(!isset($rules[$rule])){ $rule = 'site_slash'; }
+    Writeconfig('rewrite', $rewrite);
+    Writeconfig('rewrite_rule', $rule);
+    msg(0, 'successful');
+}
+
 //主题切换
 function set_theme(){
     $type = $_REQUEST['type'];

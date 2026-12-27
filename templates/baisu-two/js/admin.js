@@ -31,7 +31,7 @@ layui.use(['dropdown', 'layer', 'form'], function() {
 			listUrl = elem.data('url');
 			switch(data.id) {
 				case 1:
-					window.open('./index.php?c=click&id=' + listId + '&u=' + u, '_blank');
+					window.open(elem.children('a').attr('href') || ('./index.php?c=click&id=' + listId + '&u=' + u), '_blank');
 					break;
 				case 2:
 					copyUrl(listUrl);

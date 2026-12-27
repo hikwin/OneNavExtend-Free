@@ -221,8 +221,8 @@ $SBimg = getconfig($config.'SBimg');
 
 				<div class="site-list">
 					<?php foreach ($links as $link) {
-						$link['description'] = empty($link['description']) ? '暂无站点描述' : $link['description'];
-						$linkURL = $site['urlz'] == 'on' ? $link['url'] : './index.php?c=click&id='.$link['id'].'&u='.$u;
+						$link['description'] = format_card_description($link['description'], '暂无站点描述');
+						$linkURL = $site['urlz'] == 'on' ? $link['url'] : get_click_url($link['id'], $u);
 					?>
 					<div class="url-card urllist" id="id_<?php echo $link['id']; ?>" data-id="<?php echo $link['id']; ?>" data-url="<?php echo $link['url']; ?>">
 						<a href="<?php echo $linkURL; ?>" target="_blank" title="<?php echo $link['title'].' - '.$link['description']; ?>">

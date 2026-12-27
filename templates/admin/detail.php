@@ -1,7 +1,8 @@
 <?php
 $link_title = htmlspecialchars($link['title'], ENT_QUOTES, 'UTF-8');
-$raw_desc = trim((string)$link['description']);
-$link_desc = $raw_desc !== '' ? htmlspecialchars($raw_desc, ENT_QUOTES, 'UTF-8') : '站长暂未填写该站点的详细介绍，点击“链接直达”即可访问官网了解更多内容。';
+$desc_parsed = render_link_description($link['description'], '站长暂未填写该站点的详细介绍，点击“链接直达”即可访问官网了解更多内容。');
+$link_desc = htmlspecialchars($desc_parsed['plain'], ENT_QUOTES, 'UTF-8');
+$link_desc_html = $desc_parsed['html'];
 $link_url = htmlspecialchars($link['url'], ENT_QUOTES, 'UTF-8');
 $link_standby = !empty($link['url_standby']) ? htmlspecialchars($link['url_standby'], ENT_QUOTES, 'UTF-8') : '';
 $parsed = parse_url($link['url']);
@@ -14,11 +15,13 @@ $cat_name = !empty($category['name']) ? htmlspecialchars($category['name'], ENT_
 $fcat_name = !empty($fcategory['name']) ? htmlspecialchars($fcategory['name'], ENT_QUOTES, 'UTF-8') : '';
 $add_date = !empty($link['add_time']) ? date('Y-m-d', intval($link['add_time'])) : '';
 $up_date = !empty($link['up_time']) ? date('Y-m-d', intval($link['up_time'])) : '';
+$base_href = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/')), '/') . '/';
 ?>
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 	<meta charset="utf-8" />
+	<base href="<?php echo htmlspecialchars($base_href, ENT_QUOTES, 'UTF-8'); ?>" />
 	<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 	<title><?php echo $link_title; ?> - 站点详情 - <?php echo $site_title_safe; ?></title>
 	<meta name="keywords" content="<?php echo $link_title; ?>" />
@@ -460,6 +463,68 @@ $up_date = !empty($link['up_time']) ? date('Y-m-d', intval($link['up_time'])) : 
 			line-height: 1.85;
 			word-break: break-word;
 		}
+		/* Markdown 排版样式 */
+		.md-body h1, .md-body h2, .md-body h3, .md-body h4, .md-body h5, .md-body h6 {
+			color: var(--text);
+			font-weight: 700;
+			line-height: 1.4;
+			margin: 16px 0 8px;
+		}
+		.md-body h1:first-child, .md-body h2:first-child, .md-body h3:first-child, .md-body p:first-child { margin-top: 0; }
+		.md-body h1 { font-size: 20px; }
+		.md-body h2 { font-size: 18px; }
+		.md-body h3 { font-size: 16px; }
+		.md-body p { margin: 8px 0; }
+		.md-body p:last-child { margin-bottom: 0; }
+		.md-body ul, .md-body ol { margin: 8px 0 8px 22px; }
+		.md-body li { margin: 4px 0; }
+		.md-body blockquote {
+			margin: 10px 0;
+			padding: 10px 14px;
+			border-left: 3px solid var(--accent);
+			background: var(--surface-soft);
+			border-radius: 0 8px 8px 0;
+			color: var(--text-sec);
+		}
+		.md-body code {
+			font-family: Consolas, Menlo, monospace;
+			font-size: 13px;
+			padding: 2px 6px;
+			border-radius: 4px;
+			background: var(--surface-soft);
+			color: var(--accent);
+		}
+		.md-body pre {
+			margin: 10px 0;
+			padding: 12px 14px;
+			border-radius: 8px;
+			background: var(--surface-soft);
+			border: 1px solid var(--border);
+			overflow-x: auto;
+		}
+		.md-body pre code {
+			padding: 0;
+			background: transparent;
+			color: var(--text);
+			font-size: 13px;
+			line-height: 1.6;
+		}
+		.md-body a {
+			color: var(--blue);
+			text-decoration: underline;
+		}
+		.md-body a:hover { color: var(--accent); }
+		.md-body img {
+			max-width: 100%;
+			border-radius: 8px;
+			margin: 8px 0;
+			display: block;
+		}
+		.md-body hr {
+			border: none;
+			border-top: 1px solid var(--border);
+			margin: 14px 0;
+		}
 
 		/* 站点档案表 */
 		.spec-list {
@@ -805,7 +870,7 @@ $up_date = !empty($link['up_time']) ? date('Y-m-d', intval($link['up_time'])) : 
 			<!-- 站点详细介绍 -->
 			<section class="panel">
 				<h2 class="panel-title">站点介绍</h2>
-				<div class="intro-body"><?php echo nl2br($link_desc); ?></div>
+				<div class="intro-body"><?php echo $link_desc_html; ?></div>
 
 				<div class="spec-list">
 					<div class="spec-item">
@@ -845,7 +910,7 @@ $up_date = !empty($link['up_time']) ? date('Y-m-d', intval($link['up_time'])) : 
 						$r_title = htmlspecialchars($rel['title'], ENT_QUOTES, 'UTF-8');
 						$r_desc = trim((string)$rel['description']) !== '' ? htmlspecialchars($rel['description'], ENT_QUOTES, 'UTF-8') : '暂无站点描述';
 						$r_ico = htmlspecialchars(geticourl($IconAPI, $rel), ENT_QUOTES, 'UTF-8');
-						$r_href = './index.php?c=click&id=' . intval($rel['id']) . '&u=' . urlencode($u);
+						$r_href = get_click_url($rel['id'], $u);
 					?>
 					<a href="<?php echo $r_href; ?>" class="rel-card">
 						<div class="rel-ico">
@@ -871,7 +936,7 @@ $up_date = !empty($link['up_time']) ? date('Y-m-d', intval($link['up_time'])) : 
 					<?php $rank = 1; foreach ($hot_links as $hot) {
 						$h_title = htmlspecialchars($hot['title'], ENT_QUOTES, 'UTF-8');
 						$h_ico = htmlspecialchars(geticourl($IconAPI, $hot), ENT_QUOTES, 'UTF-8');
-						$h_href = './index.php?c=click&id=' . intval($hot['id']) . '&u=' . urlencode($u);
+						$h_href = get_click_url($hot['id'], $u);
 					?>
 					<a href="<?php echo $h_href; ?>" class="hot-item">
 						<span class="hot-rank"><?php echo $rank++; ?></span>

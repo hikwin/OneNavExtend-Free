@@ -1,5 +1,23 @@
 RewriteEngine On
-RewriteRule '^click\/(.*)$' /index.php?c=click&id=$1 [L] 
-RewriteRule '^api\/(.*)?(.*)$' /index.php?c=api&method=$1&$2 [L] 
-RewriteRule login /index.php?c=login [NC,L]
+# 禁止直接访问敏感后缀文件 (须放在文件放行规则之前)
 RewriteRule .*.(db3|rar|gz|zip|json|ini)$ - [F]
+
+# 真实存在的文件或目录直接放行，避免与数字静态页面冲突
+RewriteCond %{REQUEST_FILENAME} -f [OR]
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ - [L]
+
+# 伪静态规则 (4 种可选 ID 格式)
+RewriteRule '^site\/([0-9]+)\.html$' /index.php?c=click&id=$1 [L,QSA]
+RewriteRule '^site\/([^\/]+)\/([0-9]+)\.html$' /index.php?c=click&u=$1&id=$2 [L,QSA]
+RewriteRule '^site-([0-9]+)\.html$' /index.php?c=click&id=$1 [L,QSA]
+RewriteRule '^site-([^\/-]+)-([0-9]+)\.html$' /index.php?c=click&u=$1&id=$2 [L,QSA]
+RewriteRule '^site_([0-9]+)\.html$' /index.php?c=click&id=$1 [L,QSA]
+RewriteRule '^site_([^\/_]+)_([0-9]+)\.html$' /index.php?c=click&u=$1&id=$2 [L,QSA]
+RewriteRule '^([0-9]+)\.html$' /index.php?c=click&id=$1 [L,QSA]
+RewriteRule '^([^\/]+)\/([0-9]+)\.html$' /index.php?c=click&u=$1&id=$2 [L,QSA]
+
+# 原有内置路由规则
+RewriteRule '^click\/(.*)$' /index.php?c=click&id=$1 [L]
+RewriteRule '^api\/(.*)?(.*)$' /index.php?c=api&method=$1&$2 [L]
+RewriteRule login /index.php?c=login [NC,L]

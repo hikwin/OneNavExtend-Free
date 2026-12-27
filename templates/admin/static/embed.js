@@ -41,6 +41,41 @@ if (page == 'edit_homepage'){
         layid = $(this).attr('lay-id');
         location.hash = 'tab='+ $(this).attr('lay-id');
     });
+    //生成站点地图
+    $('#buildSitemap').on('click', function(){
+        var loadIdx = layer.load(2);
+        $.post('./index.php?c=api&method=build_sitemap&u=' + u, {}, function(data){
+            layer.close(loadIdx);
+            if(data.code == 0){
+                layer.msg(data.msg, {icon: 1});
+                $('#sitemapStatus').text('上次生成：' + data.time + '（共 ' + data.count + ' 条）');
+            }else{
+                layer.msg(data.msg || '生成失败', {icon: 5});
+            }
+        }).fail(function(){
+            layer.close(loadIdx);
+            layer.msg('请求失败，请重试', {icon: 5});
+        });
+    });
+    //删除站点地图
+    $('#delSitemap').on('click', function(){
+        layer.confirm('确认删除根目录下的 sitemap.xml？', {icon: 3, title: '提示'}, function(index){
+            layer.close(index);
+            var loadIdx = layer.load(2);
+            $.post('./index.php?c=api&method=del_sitemap&u=' + u, {}, function(data){
+                layer.close(loadIdx);
+                if(data.code == 0){
+                    layer.msg(data.msg, {icon: 1});
+                    $('#sitemapStatus').text('尚未生成（也可访问 /sitemap.php 自动生成）');
+                }else{
+                    layer.msg(data.msg || '删除失败', {icon: 5});
+                }
+            }).fail(function(){
+                layer.close(loadIdx);
+                layer.msg('请求失败，请重试', {icon: 5});
+            });
+        });
+    });
 }
 
 // 主题模板预览图点击放大

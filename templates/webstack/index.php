@@ -79,7 +79,7 @@
             <div class="row">
                 <?php
                     foreach ($links as $link) {
-                        $linkURL=$site['urlz']  == 'on' ? $link['url'] :'./index.php?c=click&id='.$link['id'].'&u='.$u;
+                        $linkURL=$site['urlz']  == 'on' ? $link['url'] : get_click_url($link['id'], $u);
                         //判断是否是私有项目
                         if( $link['property'] == 1 ) {
                             $privacy_class = 'property';
@@ -97,7 +97,7 @@
                                 <img src="<?php echo geticourl($IconAPI,$link); ?>" alt="HUAN" width="16" height="16" />
                                     <strong><?php echo $link['title']; ?></strong>
                                 </a>
-                                <p class="overflowClip_2"><?php echo $link['description']; ?></p>
+                                <p class="overflowClip_2"><?php echo format_card_description($link['description']); ?></p>
                             </div>
                         </div>
                     </div>

@@ -152,6 +152,17 @@
             </div>
             <div class="layui-form-mid layui-word-aux">微信/QQ内访问时提示使用外部浏览器打开，防止被举报导致域名变红</div>
         </div>
+        <?php if($udb->get("user","Level",["User"=>$u]) == 999){ ?>
+        <div class="layui-form-item">
+            <label class="layui-form-label">站点地图</label>
+            <div class="layui-input-inline" style="width:auto;">
+                <button type="button" class="layui-btn layui-btn-normal" id="buildSitemap">生成 sitemap.xml</button>
+                <a href="./sitemap.xml" target="_blank" class="layui-btn layui-btn-primary">查看</a>
+                <button type="button" class="layui-btn layui-btn-danger" id="delSitemap">删除</button>
+            </div>
+            <div class="layui-form-mid layui-word-aux" id="sitemapStatus"><?php echo file_exists('./sitemap.xml') ? '上次生成：' . date('Y-m-d H:i:s', filemtime('./sitemap.xml')) : '尚未生成（也可访问 /sitemap.php 自动生成）'; ?></div>
+        </div>
+        <?php } ?>
         <div class="layui-form-item">
             <button class="layui-btn" lay-submit lay-filter="edit_homepage">保存</button>
         </div>

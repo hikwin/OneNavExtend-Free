@@ -239,7 +239,7 @@ function geturl($link){
 if (getconfig('urlz')  == 'on' && empty($link['url_standby'])){
     return $link['url'];
 }else{
-    return "./index.php?c=click&id={$link['id']}&u={$u}";
+    return get_click_url($link['id'], $u);
 }}
 
 //写入配置(如果不存在则创建)
@@ -585,4 +585,321 @@ function check_antired(){
         require('./templates/admin/antired.php');
         exit();
     }
+}
+
+// 可选的伪静态 URL 规则列表 (默认按链接 ID 生成 .html)
+function get_rewrite_rules(){
+    return [
+        'site_slash' => [
+            'label'  => '/site/{id}.html（默认）',
+            'single' => 'site/{id}.html',
+            'multi'  => 'site/{u}/{id}.html',
+            'nginx'  => "rewrite ^/site/([0-9]+)\\.html$ /index.php?c=click&id=\$1 last;\nrewrite ^/site/([^/]+)/([0-9]+)\\.html$ /index.php?c=click&u=\$1&id=\$2 last;",
+            'apache' => "RewriteEngine On\nRewriteRule '^site\\/([0-9]+)\\.html$' /index.php?c=click&id=\$1 [L,QSA]\nRewriteRule '^site\\/([^\\/]+)\\/([0-9]+)\\.html$' /index.php?c=click&u=\$1&id=\$2 [L,QSA]"
+        ],
+        'site_dash' => [
+            'label'  => '/site-{id}.html',
+            'single' => 'site-{id}.html',
+            'multi'  => 'site-{u}-{id}.html',
+            'nginx'  => "rewrite ^/site-([0-9]+)\\.html$ /index.php?c=click&id=\$1 last;\nrewrite ^/site-([^/-]+)-([0-9]+)\\.html$ /index.php?c=click&u=\$1&id=\$2 last;",
+            'apache' => "RewriteEngine On\nRewriteRule '^site-([0-9]+)\\.html$' /index.php?c=click&id=\$1 [L,QSA]\nRewriteRule '^site-([^\\/-]+)-([0-9]+)\\.html$' /index.php?c=click&u=\$1&id=\$2 [L,QSA]"
+        ],
+        'site_under' => [
+            'label'  => '/site_{id}.html',
+            'single' => 'site_{id}.html',
+            'multi'  => 'site_{u}_{id}.html',
+            'nginx'  => "rewrite ^/site_([0-9]+)\\.html$ /index.php?c=click&id=\$1 last;\nrewrite ^/site_([^/_]+)_([0-9]+)\\.html$ /index.php?c=click&u=\$1&id=\$2 last;",
+            'apache' => "RewriteEngine On\nRewriteRule '^site_([0-9]+)\\.html$' /index.php?c=click&id=\$1 [L,QSA]\nRewriteRule '^site_([^\\/_]+)_([0-9]+)\\.html$' /index.php?c=click&u=\$1&id=\$2 [L,QSA]"
+        ],
+        'id_root' => [
+            'label'  => '/{id}.html',
+            'single' => '{id}.html',
+            'multi'  => '{u}/{id}.html',
+            'nginx'  => "rewrite ^/([0-9]+)\\.html$ /index.php?c=click&id=\$1 last;\nrewrite ^/([^/]+)/([0-9]+)\\.html$ /index.php?c=click&u=\$1&id=\$2 last;",
+            'apache' => "RewriteEngine On\nRewriteRule '^([0-9]+)\\.html$' /index.php?c=click&id=\$1 [L,QSA]\nRewriteRule '^([^\\/]+)\\/([0-9]+)\\.html$' /index.php?c=click&u=\$1&id=\$2 [L,QSA]"
+        ]
+    ];
+}
+
+// 按所选伪静态规则拼出相对路径 (不含前缀 ./)
+function format_rewrite_path($id, $u = '', $Duser = 'admin', $ruleKey = ''){
+    $rules = get_rewrite_rules();
+    if($ruleKey === '' || !isset($rules[$ruleKey])){
+        $ruleKey = (string)getconfig('rewrite_rule', 'site_slash');
+    }
+    if(!isset($rules[$ruleKey])){ $ruleKey = 'site_slash'; }
+    $tpl = ($u !== '' && $u !== $Duser) ? $rules[$ruleKey]['multi'] : $rules[$ruleKey]['single'];
+    return str_replace(['{id}', '{u}'], [intval($id), rawurlencode($u)], $tpl);
+}
+
+// 生成链接跳转/详情页 URL (开启伪静态后按所选规则生成 .html 地址)
+function get_click_url($id, $u = ''){
+    global $Duser;
+    $id = intval($id);
+    $defaultUser = !empty($Duser) ? $Duser : 'admin';
+    $rewrite = (string)getconfig('rewrite', 'off');
+    if($rewrite === 'on'){
+        return './' . format_rewrite_path($id, $u, $defaultUser);
+    }
+    return './index.php?c=click&id=' . $id . ($u !== '' ? '&u=' . urlencode($u) : '');
+}
+
+// 生成站点地图 XML 并写入根目录 sitemap.xml (仅收录公开分类下的公开链接)
+function generate_sitemap_xml($db, $u = 'admin', $Duser = 'admin'){
+    $http_type = ((isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on') || (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https')) ? 'https://' : 'http://';
+    $host = isset($_SERVER['HTTP_HOST']) ? $_SERVER['HTTP_HOST'] : 'localhost';
+    $scriptDir = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/')), '/');
+    $baseUrl = $http_type . $host . ($scriptDir === '' ? '' : $scriptDir) . '/';
+
+    // 筛选公开分类 (父分类为私有则其子分类也排除)
+    $allCats = $db->select('on_categorys', ['id', 'fid', 'property']);
+    $catMap = [];
+    if(is_array($allCats)){
+        foreach($allCats as $c){
+            $catMap[intval($c['id'])] = $c;
+        }
+    }
+    $publicCatIds = [];
+    foreach($catMap as $cid => $c){
+        if(intval($c['property']) !== 0){ continue; }
+        $fid = intval($c['fid']);
+        if($fid > 0 && isset($catMap[$fid]) && intval($catMap[$fid]['property']) !== 0){ continue; }
+        $publicCatIds[] = $cid;
+    }
+
+    $links = [];
+    if(!empty($publicCatIds)){
+        $rows = $db->select('on_links', ['id', 'fid', 'add_time', 'up_time'], [
+            'property' => 0,
+            'fid' => $publicCatIds,
+            'ORDER' => ['weight' => 'DESC', 'id' => 'DESC']
+        ]);
+        if(is_array($rows)){ $links = $rows; }
+    }
+
+    $today = date('Y-m-d');
+    $rewrite = (string)getconfig('rewrite', 'off');
+    $uParam = ($u !== '' && $u !== $Duser) ? '&u=' . urlencode($u) : '';
+    $homeLoc = $baseUrl . ($uParam !== '' ? '?u=' . urlencode($u) : '');
+
+    $lines = [];
+    $lines[] = '<?xml version="1.0" encoding="UTF-8"?>';
+    $lines[] = '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
+    $lines[] = '  <url>';
+    $lines[] = '    <loc>' . htmlspecialchars($homeLoc, ENT_XML1 | ENT_QUOTES, 'UTF-8') . '</loc>';
+    $lines[] = '    <lastmod>' . $today . '</lastmod>';
+    $lines[] = '    <changefreq>daily</changefreq>';
+    $lines[] = '    <priority>1.0</priority>';
+    $lines[] = '  </url>';
+
+    foreach($links as $link){
+        $ts = !empty($link['up_time']) ? intval($link['up_time']) : (!empty($link['add_time']) ? intval($link['add_time']) : 0);
+        $lastmod = $ts > 0 ? date('Y-m-d', $ts) : $today;
+        if($rewrite === 'on'){
+            $loc = $baseUrl . format_rewrite_path($link['id'], $u, $Duser);
+        }else{
+            $loc = $baseUrl . 'index.php?c=click&id=' . intval($link['id']) . $uParam;
+        }
+        $lines[] = '  <url>';
+        $lines[] = '    <loc>' . htmlspecialchars($loc, ENT_XML1 | ENT_QUOTES, 'UTF-8') . '</loc>';
+        $lines[] = '    <lastmod>' . $lastmod . '</lastmod>';
+        $lines[] = '    <changefreq>weekly</changefreq>';
+        $lines[] = '    <priority>0.8</priority>';
+        $lines[] = '  </url>';
+    }
+    $lines[] = '</urlset>';
+    $xml = implode("\n", $lines) . "\n";
+
+    $ok = @file_put_contents('./sitemap.xml', $xml, LOCK_EX) !== false;
+    return [
+        'ok' => $ok,
+        'count' => count($links) + 1,
+        'links' => count($links),
+        'xml' => $xml,
+        'url' => $baseUrl . 'sitemap.xml',
+        'time' => date('Y-m-d H:i:s')
+    ];
+}
+
+// 检测文本是否包含常见 Markdown 语法
+function is_markdown_text($text){
+    $text = str_replace(["\r\n", "\r"], "\n", (string)$text);
+    if(trim($text) === ''){ return false; }
+    $patterns = [
+        '/^#{1,6}\s+\S/m',                                      // 标题
+        '/```/',                                                 // 代码块
+        '/^>\s+\S/m',                                            // 引用
+        '/^(?:[-*+])\s+\S/m',                                    // 无序列表
+        '/^\d+\.\s+\S/m',                                        // 有序列表
+        '/^(?:---+|\*\*\*+|___+)\s*$/m',                         // 分割线
+        '/!?\[[^\]]+\]\((?:https?:\/\/|\/)[^\s)]+\)/i',          // 链接或图片
+        '/\*\*[^*\n]+\*\*|~~[^~\n]+~~|`[^`\n]+`/'                // 加粗/删除线/行内代码
+    ];
+    foreach($patterns as $p){
+        if(preg_match($p, $text)){ return true; }
+    }
+    return false;
+}
+
+// 将 Markdown 转为纯文本摘要 (用于 meta description 与短摘要)
+function markdown_to_plain($text){
+    $t = str_replace(["\r\n", "\r"], "\n", (string)$text);
+    $t = preg_replace('/```[\s\S]*?```/', ' ', $t);
+    $t = preg_replace('/!\[([^\]]*)\]\([^)]+\)/', '$1', $t);
+    $t = preg_replace('/\[([^\]]+)\]\([^)]+\)/', '$1', $t);
+    $t = preg_replace('/^#{1,6}\s+/m', '', $t);
+    $t = preg_replace('/^>\s?/m', '', $t);
+    $t = preg_replace('/^(?:[-*+]|\d+\.)\s+/m', '', $t);
+    $t = preg_replace('/^(?:---+|\*\*\*+|___+)\s*$/m', ' ', $t);
+    $t = preg_replace('/(\*\*|__|~~|`|\*)/', '', $t);
+    $t = preg_replace('/\s+/', ' ', $t);
+    return trim($t);
+}
+
+// 行内 Markdown 安全解析 (先转义 HTML，再仅放行安全协议链接/图片)
+function render_markdown_inline($line){
+    $codes = [];
+    // 先提取行内代码避免内部符号被二次解析
+    $line = preg_replace_callback('/`([^`\n]+)`/', function($m) use (&$codes){
+        $key = "\x02CODE" . count($codes) . "\x03";
+        $codes[$key] = '<code>' . htmlspecialchars($m[1], ENT_QUOTES, 'UTF-8') . '</code>';
+        return $key;
+    }, $line);
+
+    $safe = htmlspecialchars($line, ENT_QUOTES, 'UTF-8');
+
+    // 图片 ![alt](url)
+    $safe = preg_replace_callback('/!\[([^\]]*)\]\(((?:https?:\/\/|\/)[^\s)]+)\)/i', function($m){
+        return '<img src="' . $m[2] . '" alt="' . $m[1] . '" loading="lazy" />';
+    }, $safe);
+
+    // 链接 [text](url)
+    $safe = preg_replace_callback('/\[([^\]]+)\]\(((?:https?:\/\/|\/)[^\s)]+)\)/i', function($m){
+        return '<a href="' . $m[2] . '" target="_blank" rel="noopener noreferrer nofollow">' . $m[1] . '</a>';
+    }, $safe);
+
+    // 加粗 / 删除线 / 斜体
+    $safe = preg_replace('/\*\*([^*\n]+)\*\*/', '<strong>$1</strong>', $safe);
+    $safe = preg_replace('/__([^_\n]+)__/', '<strong>$1</strong>', $safe);
+    $safe = preg_replace('/~~([^~\n]+)~~/', '<del>$1</del>', $safe);
+    $safe = preg_replace('/(?<!\*)\*([^*\n]+)\*(?!\*)/', '<em>$1</em>', $safe);
+
+    if(!empty($codes)){
+        $safe = strtr($safe, $codes);
+    }
+    return $safe;
+}
+
+// 块级 Markdown 安全解析 (纯 PHP、零依赖、防 XSS)
+function render_markdown_safe($text){
+    $text = str_replace(["\r\n", "\r"], "\n", (string)$text);
+    $blocks = [];
+    // 提取围栏代码块
+    $text = preg_replace_callback('/```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/', function($m) use (&$blocks){
+        $key = "\x02BLOCK" . count($blocks) . "\x03";
+        $code = htmlspecialchars(rtrim($m[2], "\n"), ENT_QUOTES, 'UTF-8');
+        $blocks[$key] = '<pre><code>' . $code . '</code></pre>';
+        return "\n" . $key . "\n";
+    }, $text);
+
+    $lines = explode("\n", $text);
+    $html = [];
+    $para = [];
+    $listType = '';
+    $quoteLines = [];
+
+    $flushPara = function() use (&$para, &$html){
+        if(!empty($para)){
+            $html[] = '<p>' . implode('<br>', array_map('render_markdown_inline', $para)) . '</p>';
+            $para = [];
+        }
+    };
+    $flushList = function() use (&$listType, &$html){
+        if($listType !== ''){
+            $html[] = '</' . $listType . '>';
+            $listType = '';
+        }
+    };
+    $flushQuote = function() use (&$quoteLines, &$html){
+        if(!empty($quoteLines)){
+            $html[] = '<blockquote>' . implode('<br>', array_map('render_markdown_inline', $quoteLines)) . '</blockquote>';
+            $quoteLines = [];
+        }
+    };
+
+    foreach($lines as $line){
+        $trim = trim($line);
+        if($trim === ''){
+            $flushPara(); $flushList(); $flushQuote();
+            continue;
+        }
+        if(isset($blocks[$trim])){
+            $flushPara(); $flushList(); $flushQuote();
+            $html[] = $blocks[$trim];
+            continue;
+        }
+        if(preg_match('/^(#{1,6})\s+(.+)$/', $line, $m)){
+            $flushPara(); $flushList(); $flushQuote();
+            $lvl = strlen($m[1]);
+            $html[] = '<h' . $lvl . '>' . render_markdown_inline(trim($m[2])) . '</h' . $lvl . '>';
+            continue;
+        }
+        if(preg_match('/^(?:---+|\*\*\*+|___+)\s*$/', $trim)){
+            $flushPara(); $flushList(); $flushQuote();
+            $html[] = '<hr />';
+            continue;
+        }
+        if(preg_match('/^>\s?(.*)$/', $line, $m)){
+            $flushPara(); $flushList();
+            $quoteLines[] = $m[1];
+            continue;
+        }
+        if(preg_match('/^[-*+]\s+(.+)$/', $line, $m)){
+            $flushPara(); $flushQuote();
+            if($listType !== 'ul'){ $flushList(); $html[] = '<ul>'; $listType = 'ul'; }
+            $html[] = '<li>' . render_markdown_inline($m[1]) . '</li>';
+            continue;
+        }
+        if(preg_match('/^\d+\.\s+(.+)$/', $line, $m)){
+            $flushPara(); $flushQuote();
+            if($listType !== 'ol'){ $flushList(); $html[] = '<ol>'; $listType = 'ol'; }
+            $html[] = '<li>' . render_markdown_inline($m[1]) . '</li>';
+            continue;
+        }
+        $flushList(); $flushQuote();
+        $para[] = $line;
+    }
+    $flushPara(); $flushList(); $flushQuote();
+    return implode("\n", $html);
+}
+
+// 自动识别并渲染链接描述 (Markdown 自动解析，普通文本保持原样换行)
+function render_link_description($raw, $fallback = ''){
+    $decoded = trim(htmlspecialchars_decode((string)$raw, ENT_QUOTES));
+    if($decoded === ''){
+        $safeFallback = htmlspecialchars($fallback, ENT_QUOTES, 'UTF-8');
+        return ['is_md' => false, 'html' => $safeFallback, 'plain' => $fallback];
+    }
+    if(is_markdown_text($decoded)){
+        return [
+            'is_md' => true,
+            'html'  => '<div class="md-body">' . render_markdown_safe($decoded) . '</div>',
+            'plain' => markdown_to_plain($decoded)
+        ];
+    }
+    return [
+        'is_md' => false,
+        'html'  => nl2br(htmlspecialchars($decoded, ENT_QUOTES, 'UTF-8')),
+        'plain' => $decoded
+    ];
+}
+
+// 卡片摘要安全输出: Markdown 自动转为纯文本，非 Markdown 原样安全输出
+function format_card_description($raw, $fallback = ''){
+    $decoded = trim(htmlspecialchars_decode((string)$raw, ENT_QUOTES));
+    if($decoded === ''){
+        return htmlspecialchars($fallback, ENT_QUOTES, 'UTF-8');
+    }
+    $plain = is_markdown_text($decoded) ? markdown_to_plain($decoded) : $decoded;
+    return htmlspecialchars($plain, ENT_QUOTES, 'UTF-8');
 }

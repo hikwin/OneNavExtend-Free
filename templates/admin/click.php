@@ -1,10 +1,12 @@
+<?php $desc_parsed = render_link_description($link['description']); ?>
 <!DOCTYPE html>
 <html lang="zh-cn" xmlns="http://www.w3.org/1999/xhtml">
 <head>
 	<meta charset="utf-8" />
+	<base href="<?php echo htmlspecialchars(rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/')), '/') . '/', ENT_QUOTES, 'UTF-8'); ?>" />
 	<title><?php echo $link['title']; ?> - OneNav</title>
 	<meta name="keywords" content="<?php echo $link['title']; ?>" />
-	<meta name="description" content="<?php echo $link['description']; ?>" />
+	<meta name="description" content="<?php echo htmlspecialchars($desc_parsed['plain'], ENT_QUOTES, 'UTF-8'); ?>" />
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
 	<?php if(getconfig('urlz')  == 'Privacy'){echo '<meta name="referrer" content="same-origin">'."\n";}?> 
 	<link rel="stylesheet" href="<?php echo $libs?>/Other/bootstrap.min.css" type="" media=""/>
@@ -134,6 +136,22 @@
 			flex: 1;
 			color: #2c3e50;
 		}
+		.md-body { line-height: 1.75; word-break: break-word; }
+		.md-body h1, .md-body h2, .md-body h3, .md-body h4 { font-weight: 700; margin: 10px 0 6px; }
+		.md-body h1:first-child, .md-body h2:first-child, .md-body h3:first-child, .md-body p:first-child { margin-top: 0; }
+		.md-body h1 { font-size: 1.25rem; }
+		.md-body h2 { font-size: 1.15rem; }
+		.md-body h3 { font-size: 1.05rem; }
+		.md-body p { margin: 6px 0; }
+		.md-body p:last-child { margin-bottom: 0; }
+		.md-body ul, .md-body ol { margin: 6px 0 6px 20px; }
+		.md-body blockquote { margin: 8px 0; padding: 8px 12px; border-left: 3px solid #f1404b; background: rgba(0,0,0,0.04); border-radius: 4px; }
+		.md-body code { font-family: Consolas, Menlo, monospace; font-size: 0.9em; padding: 1px 5px; border-radius: 4px; background: rgba(0,0,0,0.06); }
+		.md-body pre { margin: 8px 0; padding: 10px; border-radius: 6px; background: rgba(0,0,0,0.06); overflow-x: auto; }
+		.md-body pre code { padding: 0; background: transparent; }
+		.md-body a { color: #3b75fb; text-decoration: underline; }
+		.md-body img { max-width: 100%; border-radius: 6px; margin: 6px 0; }
+		body.dark-mode .md-body blockquote, body.dark-mode .md-body code, body.dark-mode .md-body pre { background: rgba(255,255,255,0.08); }
 		
 		.url-link {
 			color: #34495e;
@@ -507,9 +525,9 @@
 					</div>
 					
 					<?php if(!empty($link['description'])) { ?>
-					<div class="info-item">
+					<div class="info-item" style="align-items:flex-start;">
 						<div class="info-label">描述</div>
-						<div class="info-value"><?php echo htmlspecialchars($link['description']); ?></div>
+						<div class="info-value"><?php echo $desc_parsed['html']; ?></div>
 					</div>
 					<?php } ?>
 					
