@@ -30,6 +30,7 @@ if (page == 'edit_homepage'){
     $('#quickAdd').val(document.getElementById('quickAdd-input').value);
     $('#GoAdmin').val(document.getElementById('GoAdmin-input').value);
     $('#LoadIcon').val(document.getElementById('LoadIcon-input').value);
+    $('#antiRed').val(document.getElementById('antiRed-input').value);
     form.render();//重新渲染
     //Hash地址的定位
     var layid = location.hash.replace(/^#tab=/, '');

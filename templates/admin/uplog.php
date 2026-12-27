@@ -1,6 +1,31 @@
 <li class="layui-timeline-item">
     <i class="layui-icon layui-timeline-axis"></i>
     <div class="layui-timeline-content layui-text">
+      <h4 class="layui-timeline-title">2026年12月28日 (v0.9.31-20261227)</h4>
+      <ul>
+        <li>新增「百素Light」主题（侧栏折叠、多引擎搜索、日夜间模式、文字/图片Logo）</li>
+        <li>站点设置 &gt; 功能配置：新增「详情页面」跳转方式与「域名防红」功能</li>
+        <li>链接列表：新增「私有状态」筛选（全部/公开/私有）</li>
+        <li>优化「百素」主题（子分类折叠、移动端交互、多引擎搜索）并修复「百素Two」天气显示</li>
+        <li>版本检测改为从本项目 GitHub 仓库获取</li>
+      </ul>
+    </div>
+</li>
+<li class="layui-timeline-item">
+    <i class="layui-icon layui-timeline-axis"></i>
+    <div class="layui-timeline-content layui-text">
+      <h4 class="layui-timeline-title">2025年10月01日 (v0.9.30-20251001)</h4>
+      <ul>
+        <li>新增上传恢复备份功能</li>
+        <li>优化后台设置我的链接中链接检测功能</li>
+        <li>改进用户界面体验</li>
+        <li>修复已知问题，代码优化和性能提升</li>
+      </ul>
+    </div>
+</li>
+<li class="layui-timeline-item">
+    <i class="layui-icon layui-timeline-axis"></i>
+    <div class="layui-timeline-content layui-text">
       <h4 class="layui-timeline-title">2023年04月03日</h4>
       <ul>
         <li>支持过度升级到TwoNav <a href="https://gitee.com/tznb/OneNav/wikis/pages?sort_id=7955135&doc_id=2439895" target="_blank">升级教程</a></li>

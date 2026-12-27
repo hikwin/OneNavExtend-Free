@@ -141,6 +141,18 @@
             <div class="layui-form-mid layui-word-aux">需主题支持</div>
         </div>
         <div class="layui-form-item">
+            <input id="antiRed-input" type="hidden" value="<?php echo htmlspecialchars((string)getconfig('antiRed','off'), ENT_QUOTES, 'UTF-8');?>">
+            <label class="layui-form-label">域名防红</label>
+            <div class="layui-input-inline">
+                <select lay-verify="required" id="antiRed" name="antiRed" lay-search>
+                    <option value="off">关闭</option>
+                    <option value="wx">仅微信</option>
+                    <option value="on">微信与QQ</option>
+                </select>
+            </div>
+            <div class="layui-form-mid layui-word-aux">微信/QQ内访问时提示使用外部浏览器打开，防止被举报导致域名变红</div>
+        </div>
+        <div class="layui-form-item">
             <button class="layui-btn" lay-submit lay-filter="edit_homepage">保存</button>
         </div>
     </form>

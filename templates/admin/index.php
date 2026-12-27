@@ -2,8 +2,10 @@
 include_once('header.php'); 
 include_once('left.php');
 $HOST = getindexurl();
-$NewVer = $udb->get("config","Value",["Name"=>'NewVer']); //缓存的版本号
-$NewVer = $NewVer =='' ? $version : $NewVer ;  //如果没有记录就使用当前版本!
+$NewVer = (string)$udb->get("config","Value",["Name"=>'NewVer']); //缓存的版本号
+if(!preg_match('/^v.+-(\d{8})$/i',$NewVer,$nm) || (preg_match('/^v.+-(\d{8})$/i',$version,$vm) && intval($nm[1]) < intval($vm[1]))){
+    $NewVer = $version; //无记录或缓存旧于当前版本时使用当前版本
+}
 
 //公告
 function Notice(){

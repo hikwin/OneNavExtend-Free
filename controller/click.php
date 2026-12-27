@@ -1,6 +1,7 @@
 <?php
 if($libs==''){exit('<h3>非法请求</h3>');}//禁止直接访问此接口!
 Visit();//访问控制
+check_antired();//域名防红检测
 //获取link.id
 $id = intval($_GET['id']);
 

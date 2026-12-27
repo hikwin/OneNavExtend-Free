@@ -567,4 +567,22 @@ function initial($User,$PassMD5,$RegTime,$Email,$Elogin,$RegIP){
     Writeconfig('session','360');
     Writeconfig('Skey','1');
     Writeconfig('HttpOnly','1');
+    Writeconfig('antiRed','off');
+}
+
+// 域名防红: 微信/QQ内置浏览器访问前台时提示使用外部浏览器打开
+function check_antired(){
+    $mode = (string)getconfig('antiRed', 'off');
+    if($mode !== 'wx' && $mode !== 'on'){ return; }
+    $ua = isset($_SERVER['HTTP_USER_AGENT']) ? $_SERVER['HTTP_USER_AGENT'] : '';
+    if($ua === ''){ return; }
+    $isWx = stripos($ua, 'MicroMessenger') !== false;
+    $isQq = ($mode === 'on') && (preg_match('/\bQQ\/\d/i', $ua) === 1);
+    if($isWx || $isQq){
+        header('Content-Type: text/html; charset=utf-8');
+        header('Cache-Control: no-store, no-cache, must-revalidate');
+        $antired_app = $isWx ? '微信' : 'QQ';
+        require('./templates/admin/antired.php');
+        exit();
+    }
 }

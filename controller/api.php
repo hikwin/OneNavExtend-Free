@@ -1041,6 +1041,8 @@ function edit_homepage(){
         Writeconfig('quickAdd',     strip_tags($_POST['quickAdd']   ));//快速添加
         Writeconfig('GoAdmin',      strip_tags($_POST['GoAdmin']    ));//后台入口
         Writeconfig('LoadIcon',     strip_tags($_POST['LoadIcon']   ));//加载图标
+        $antiRed = $_POST['antiRed'] ?? 'off';
+        Writeconfig('antiRed',      in_array($antiRed, ['off', 'wx', 'on'], true) ? $antiRed : 'off');//域名防红
         Writeconfig('visitorST',    strip_tags($_POST['visitorST']  ));//访客停留
         Writeconfig('adminST',      strip_tags($_POST['adminST']    ));//管理员停留
         
@@ -2003,56 +2005,54 @@ function Onecheck(){
      msg(-1000,$log);
 }
 
-//获取onenav最新版本号
+//获取onenav最新版本号 (从本项目 GitHub 仓库 main 分支读取 initial/version.txt)
 function get_latest_version() {
     global $udb,$version,$offline;
-    if ( $offline ){ msgA(["code"=> 200,"msg"=>  "offline","data"=>  $version]); } //离线模式
-    
-    $NewVerGetTime = $udb->get("config","Value",["Name"=>'NewVerGetTime']); //上次从Git获取版本号的时间
-    //如果距上次获取时间超过30分钟则重新获取!
-    if($_GET['cache'] === 'no' || time() - intval( $NewVerGetTime ) > 1800 ) {
-                        
-        if(preg_match('/^v.+-(\d{8})$/i',$version,$matches)){
-            $sysver = intval( $matches[1] );
-        }else{
-            msgA(["code" => 200,"msg" => "获取程序版本异常","data" => "null"]);
-        }
-        
-        //加载远程数据
-        $urls = [ "https://update.lm21.top/OneNav/updata.json","https://gitee.com/tznb/OneNav/raw/data/updata.json"];
-        foreach($urls as $url){ 
-            $Res = ccurl($url,3);
-            $data = json_decode($Res["content"], true);
-            if($data["code"] == 200 ){ //如果获取成功
-                break; //跳出循环.
-            } 
-        }
+    if ( $offline ){ msgA(["code"=> 200,"msg"=> "offline","data"=> $version]); } //离线模式
 
-        if($data["code"] != '200'){
-            msgA(["code" => 200,"msg" => "状态码错误","data" => "null"]);
-        }else{
-            //遍历查找合适的版本
-            foreach($data["data"] as $key){
-                if( $sysver >= $key["low"]  && $sysver <= $key["high"] &&  $key["update"] > $sysver){
-                    $NewVer = "v{$key['version']}-{$key['update']}";
+    $sysver = 0;
+    if(preg_match('/^v.+-(\d{8})$/i', $version, $matches)){
+        $sysver = intval($matches[1]);
+    }
+
+    $NewVerGetTime = $udb->get("config","Value",["Name"=>'NewVerGetTime']); //上次从GitHub获取版本号的时间
+    $NewVer = '';
+    $on_line = false;
+
+    //如果距上次获取时间超过30分钟或强制刷新，则重新从 GitHub 获取
+    if(($_GET['cache'] ?? '') === 'no' || time() - intval($NewVerGetTime) > 1800) {
+        $urls = [
+            "https://raw.githubusercontent.com/hikwin/OneNavExtend-Free/main/initial/version.txt",
+            "https://cdn.jsdelivr.net/gh/hikwin/OneNavExtend-Free@main/initial/version.txt"
+        ];
+        foreach($urls as $url){
+            $Res = ccurl($url, 3);
+            if(!empty($Res) && intval($Res["code"] ?? 0) === 200 && !empty($Res["content"])){
+                $remote = trim($Res["content"]);
+                if(preg_match('/^v.+-(\d{8})$/i', $remote, $rm)){
+                    $NewVer = intval($rm[1]) >= $sysver ? $remote : $version;
+                    $on_line = true;
                     break;
                 }
             }
         }
-        //如果获取成功则写入数据库!
-        if(preg_match('/^v.+-(\d{8})$/i',$NewVer,$matches)){
-            $NewVerGetTime = time();
+        if($on_line){
             Writeconfigd($udb,'config','NewVer',$NewVer);
-            Writeconfigd($udb,'config','NewVerGetTime',$NewVerGetTime);
-            $on_line = true;
+            Writeconfigd($udb,'config','NewVerGetTime',time());
         }else{
+            //远程请求失败时兜底使用当前版本
             $NewVer = $version;
         }
     }else{
-        $NewVer = $NewVer = $udb->get("config","Value",["Name"=>'NewVer']);
+        $cached = (string)$udb->get("config","Value",["Name"=>'NewVer']);
+        if(preg_match('/^v.+-(\d{8})$/i', $cached, $cm) && intval($cm[1]) >= $sysver){
+            $NewVer = $cached;
+        }else{
+            $NewVer = $version;
+        }
     }
 
-    msgA(["code" => 200,"msg" => ( $on_line ? 'on-line' : 'cache' ),"data" => $NewVer]);
+    msgA(["code" => 200,"msg" => ($on_line ? 'on-line' : 'cache'),"data" => $NewVer]);
 }
 //一键更新/系统升级
 function System_Upgrade() {
