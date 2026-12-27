@@ -12,7 +12,7 @@ if(empty($id)) {
 }
 
 //查询链接信息
-$link = $db->get('on_links',['id','fid','url','url_standby','property','click','title','description','tagid'],[
+$link = $db->get('on_links',['id','fid','url','url_standby','property','click','title','description','tagid','add_time','up_time','iconurl'],[
     'id'    =>  $id
 ]);
 
@@ -34,9 +34,9 @@ if(empty($Themeo) || $Themeo == 'defaulto' ||!file_exists($path) ){
 $is_login = is_login2();
 
 //查询该ID的父及ID信息
-$category = $db->get('on_categorys',['id','property','fid'],['id' => $link['fid']]);
-if(!empty($category['fid']) && $category['property'] == 0){
-    $fcategory = $db->get('on_categorys',['id','property','fid'],['id' => $category['fid']]);
+$category = $db->get('on_categorys',['id','property','fid','name','Icon'],['id' => $link['fid']]);
+if(!empty($category['fid'])){
+    $fcategory = $db->get('on_categorys',['id','property','fid','name','Icon'],['id' => $category['fid']]);
 }
 //标签组>特定条件下允许访问私有链接
 if( getconfig('tag_private')=='on' && !empty($link['tagid'])){
@@ -65,6 +65,28 @@ if( (( $link['property'] == 0 ) && ($category['property'] == 0 ) && ($fcategory[
     ]);
     //如果更新成功
     if($update) {
+        // 详情页模式
+        if ($urlz == 'Detail') {
+            $site_title = getconfig('title', 'OneNav');
+            $tag_name = '';
+            if (!empty($link['tagid'])) {
+                $tag_row = isset($tag_info) ? $tag_info : $db->get('lm_tag', ['name'], ['id' => $link['tagid']]);
+                if (!empty($tag_row['name'])) { $tag_name = $tag_row['name']; }
+            }
+            $rel_where = ['fid' => $link['fid'], 'id[!]' => $id, 'ORDER' => ['click' => 'DESC', 'weight' => 'DESC'], 'LIMIT' => 6];
+            if (!$is_login) { $rel_where['property'] = 0; }
+            $related_links = $db->select('on_links', ['id', 'title', 'description', 'url', 'iconurl', 'click'], $rel_where);
+            // 站内热门排行 (右侧边栏)
+            $hot_where = ['id[!]' => $id, 'ORDER' => ['click' => 'DESC', 'weight' => 'DESC'], 'LIMIT' => 6];
+            if (!$is_login) { $hot_where['property'] = 0; }
+            $hot_links = $db->select('on_links', ['id', 'title', 'url', 'iconurl', 'click'], $hot_where);
+            // 快捷分类导航 (右侧边栏)
+            $cat_where = ['fid' => 0, 'ORDER' => ['weight' => 'DESC'], 'LIMIT' => 16];
+            if (!$is_login) { $cat_where['property'] = 0; }
+            $nav_categories = $db->select('on_categorys', ['id', 'name', 'Icon'], $cat_where);
+            require('./templates/admin/detail.php');
+            exit;
+        }
         // 如果存在备用链接则优先使用过渡页
         if( !empty($link['url_standby']) ) {
             require($path);
