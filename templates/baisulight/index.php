@@ -172,11 +172,6 @@ $SBimg = getconfig($config.'SBimg');
 				<button type="button" class="icon-btn theme-mode-btn" title="切换日间/夜间模式">
 					<i class="fa fa-moon-o"></i>
 				</button>
-				<?php if( $is_login && $site['quickAdd'] ) { ?>
-				<button type="button" class="icon-btn" id="addsiteTop" title="快速添加链接">
-					<i class="fa fa-plus"></i>
-				</button>
-				<?php } ?>
 				<?php if( $is_login ) { ?>
 				<a href="./index.php?c=admin&u=<?php echo $u?>" target="_blank" class="icon-btn" title="管理后台">
 					<i class="fa fa-user-circle-o"></i>

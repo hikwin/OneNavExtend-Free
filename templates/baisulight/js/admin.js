@@ -60,8 +60,8 @@ layui.use(['dropdown', 'layer', 'form'], function() {
 		}
 	});
 
-	// 添加链接弹窗 (右下角 + 顶部栏按钮)
-	$('#addsite, #addsiteTop').click(function() {
+	// 添加链接弹窗
+	$('#addsite').click(function() {
 		layer.open({
 			type: 1,
 			title: false,
