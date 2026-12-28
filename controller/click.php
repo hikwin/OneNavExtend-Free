@@ -77,10 +77,30 @@ if( (( $link['property'] == 0 ) && ($category['property'] == 0 ) && ($fcategory[
             $rel_where = ['fid' => $link['fid'], 'id[!]' => $id, 'ORDER' => ['click' => 'DESC', 'weight' => 'DESC'], 'LIMIT' => 6];
             if (!$is_login) { $rel_where['property'] = 0; }
             $related_links = $db->select('on_links', ['id', 'title', 'description', 'url', 'iconurl', 'click'], $rel_where);
-            // 站内热门排行 (右侧边栏)
+            // 站内热门排行 (右侧边栏，未登录时同步过滤私有分类及父分类为私有的链接)
             $hot_where = ['id[!]' => $id, 'ORDER' => ['click' => 'DESC', 'weight' => 'DESC'], 'LIMIT' => 6];
-            if (!$is_login) { $hot_where['property'] = 0; }
-            $hot_links = $db->select('on_links', ['id', 'title', 'url', 'iconurl', 'click'], $hot_where);
+            $hot_links = [];
+            if (!$is_login) {
+                $allCats = $db->select('on_categorys', ['id', 'fid', 'property']);
+                $catMap = [];
+                if (is_array($allCats)) {
+                    foreach ($allCats as $c) { $catMap[intval($c['id'])] = $c; }
+                }
+                $publicCatIds = [];
+                foreach ($catMap as $cid => $c) {
+                    if (intval($c['property']) !== 0) { continue; }
+                    $cfid = intval($c['fid']);
+                    if ($cfid > 0 && isset($catMap[$cfid]) && intval($catMap[$cfid]['property']) !== 0) { continue; }
+                    $publicCatIds[] = $cid;
+                }
+                if (!empty($publicCatIds)) {
+                    $hot_where['property'] = 0;
+                    $hot_where['fid'] = $publicCatIds;
+                    $hot_links = $db->select('on_links', ['id', 'title', 'url', 'iconurl', 'click'], $hot_where);
+                }
+            } else {
+                $hot_links = $db->select('on_links', ['id', 'title', 'url', 'iconurl', 'click'], $hot_where);
+            }
             // 快捷分类导航 (右侧边栏)
             $cat_where = ['fid' => 0, 'ORDER' => ['weight' => 'DESC'], 'LIMIT' => 16];
             if (!$is_login) { $cat_where['property'] = 0; }

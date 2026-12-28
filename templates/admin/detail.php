@@ -1,5 +1,5 @@
 <?php
-$link_title = htmlspecialchars($link['title'], ENT_QUOTES, 'UTF-8');
+$link_title = htmlspecialchars($link['title'], ENT_QUOTES, 'UTF-8', false);
 $desc_parsed = render_link_description($link['description'], '站长暂未填写该站点的详细介绍，点击“链接直达”即可访问官网了解更多内容。');
 $link_desc = htmlspecialchars($desc_parsed['plain'], ENT_QUOTES, 'UTF-8');
 $link_desc_html = $desc_parsed['html'];
@@ -10,9 +10,9 @@ $link_host = !empty($parsed['host']) ? htmlspecialchars($parsed['host'], ENT_QUO
 $is_https = isset($parsed['scheme']) && strtolower($parsed['scheme']) === 'https';
 $icon_src = htmlspecialchars(geticourl($IconAPI, $link), ENT_QUOTES, 'UTF-8');
 $home_url = './?u=' . urlencode($u);
-$site_title_safe = htmlspecialchars($site_title, ENT_QUOTES, 'UTF-8');
-$cat_name = !empty($category['name']) ? htmlspecialchars($category['name'], ENT_QUOTES, 'UTF-8') : '未分类';
-$fcat_name = !empty($fcategory['name']) ? htmlspecialchars($fcategory['name'], ENT_QUOTES, 'UTF-8') : '';
+$site_title_safe = htmlspecialchars($site_title, ENT_QUOTES, 'UTF-8', false);
+$cat_name = !empty($category['name']) ? htmlspecialchars($category['name'], ENT_QUOTES, 'UTF-8', false) : '未分类';
+$fcat_name = !empty($fcategory['name']) ? htmlspecialchars($fcategory['name'], ENT_QUOTES, 'UTF-8', false) : '';
 $add_date = !empty($link['add_time']) ? date('Y-m-d', intval($link['add_time'])) : '';
 $up_date = !empty($link['up_time']) ? date('Y-m-d', intval($link['up_time'])) : '';
 $base_href = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/')), '/') . '/';
@@ -907,8 +907,8 @@ $base_href = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/'
 				<h2 class="panel-title">同类推荐</h2>
 				<div class="related-grid">
 					<?php foreach ($related_links as $rel) {
-						$r_title = htmlspecialchars($rel['title'], ENT_QUOTES, 'UTF-8');
-						$r_desc = trim((string)$rel['description']) !== '' ? htmlspecialchars($rel['description'], ENT_QUOTES, 'UTF-8') : '暂无站点描述';
+						$r_title = htmlspecialchars($rel['title'], ENT_QUOTES, 'UTF-8', false);
+						$r_desc = format_card_description($rel['description'], '暂无站点描述');
 						$r_ico = htmlspecialchars(geticourl($IconAPI, $rel), ENT_QUOTES, 'UTF-8');
 						$r_href = get_click_url($rel['id'], $u);
 					?>
@@ -934,7 +934,7 @@ $base_href = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/'
 				<h2 class="panel-title">站内热门</h2>
 				<div class="hot-list">
 					<?php $rank = 1; foreach ($hot_links as $hot) {
-						$h_title = htmlspecialchars($hot['title'], ENT_QUOTES, 'UTF-8');
+						$h_title = htmlspecialchars($hot['title'], ENT_QUOTES, 'UTF-8', false);
 						$h_ico = htmlspecialchars(geticourl($IconAPI, $hot), ENT_QUOTES, 'UTF-8');
 						$h_href = get_click_url($hot['id'], $u);
 					?>
@@ -958,7 +958,7 @@ $base_href = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/'
 					<?php foreach ($nav_categories as $nc) { ?>
 					<a href="<?php echo $home_url . '#category-' . intval($nc['id']); ?>" class="cat-chip">
 						<?php echo geticon($nc['Icon']); ?>
-						<span><?php echo htmlspecialchars($nc['name'], ENT_QUOTES, 'UTF-8'); ?></span>
+						<span><?php echo htmlspecialchars($nc['name'], ENT_QUOTES, 'UTF-8', false); ?></span>
 					</a>
 					<?php } ?>
 				</div>
