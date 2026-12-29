@@ -1370,7 +1370,9 @@ header("Content-Security-Policy: default-src 'none'; script-src 'self' 'nonce-{$
 						var pkt;
 						try { pkt = JSON.parse(ev.data); } catch (e) { return; }
 						if (pkt.t === 'msg') {
-							appendMsg('peer', pkt.text);
+							if (typeof pkt.text !== 'string') return;
+							var msgTxt = pkt.text.length > MAX_CHAT_TEXT_BYTES ? pkt.text.slice(0, MAX_CHAT_TEXT_BYTES) : pkt.text;
+							appendMsg('peer', msgTxt);
 							bumpBadge('chat');
 							notifyIncoming();
 						} else if (pkt.t === 'img-start') {
@@ -1883,6 +1885,7 @@ header("Content-Security-Policy: default-src 'none'; script-src 'self' 'nonce-{$
 					.replace(/[\x00-\x1f\x7f\\/:*?"<>|]+/g, '_')
 					.replace(/^\.+/, '')
 					.trim();
+				if (/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\.|$)/i.test(s)) s = '_' + s;
 				return s.slice(0, 180) || 'download';
 			}
 			async function uniqueFileHandle(dir, baseName) {

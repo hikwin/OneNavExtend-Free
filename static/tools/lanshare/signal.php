@@ -226,7 +226,8 @@ function buildDynamicIceServers($client, $sigDir, $now) {
             'credential' => $credential,
         ];
         $hasTurn = true;
-    } elseif (!empty($cfg['rest_api']['url'])) {
+    } elseif (!empty($cfg['rest_api']['url']) && stripos(trim((string)$cfg['rest_api']['url']), 'https://') === 0) {
+        $apiUrl = trim((string)$cfg['rest_api']['url']);
         // 方式 B：第三方 TURN REST API 服务端代理（短期文件缓存 + 临期提前刷新，API Key 不下发给前端）
         $cacheFile = $sigDir . DIRECTORY_SEPARATOR . 'turn_cache.json';
         $cacheTtl = max(30, min(180, (int)$cfg['rest_api']['cache_ttl']));
@@ -266,7 +267,7 @@ function buildDynamicIceServers($client, $sigDir, $now) {
                     'verify_peer_name' => true,
                 ],
             ];
-            $respRaw = @file_get_contents($cfg['rest_api']['url'], false, stream_context_create($opts));
+            $respRaw = @file_get_contents($apiUrl, false, stream_context_create($opts));
             if (is_string($respRaw) && $respRaw !== '') {
                 $parsed = json_decode($respRaw, true);
                 if (is_array($parsed)) {
