@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+	<meta charset="utf-8" />
+	<script>if (!/\/$|\.html?$/i.test(location.pathname)) location.replace(location.pathname + '/' + location.search + location.hash);</script>
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+	<title>在线颜色转换与调色板 - HEX/RGB/HSL互转与图片取色 - 实用工具箱</title>
+	<meta name="description" content="免费在线颜色代码转换与调色板工具，支持 HEX、RGB、HSL 双向实时互转、同色系明暗色阶生成、WCAG 对比度检测，以及粘贴或上传图片提取主色与像素精准取色。" />
+	<meta name="keywords" content="颜色转换,HEX转RGB,RGB转HSL,在线调色板,WCAG对比度检测,图片取色器,网页配色工具" />
+	<meta name="robots" content="index, follow" />
+	<meta property="og:type" content="website" />
+	<meta property="og:locale" content="zh_CN" />
+	<meta property="og:title" content="在线颜色转换与调色板 - 实用工具箱" />
+	<meta property="og:description" content="HEX/RGB/HSL 互转、WCAG 对比度检测与图片主色/像素取色，离线可用。" />
+	<meta name="twitter:card" content="summary" />
+	<meta name="twitter:title" content="在线颜色转换与调色板 - 实用工具箱" />
+	<meta name="twitter:description" content="HEX/RGB/HSL 互转、WCAG 对比度检测与图片取色工具。" />
+	<script type="application/ld+json">
+	{
+		"@context": "https://schema.org",
+		"@type": "WebApplication",
+		"name": "颜色转换与调色板",
+		"description": "支持 HEX/RGB/HSL 互转、同色系色阶、WCAG 对比度检测与图片取色的离线配色工具。",
+		"applicationCategory": "DesignApplication",
+		"operatingSystem": "Any",
+		"offers": { "@type": "Offer", "price": "0", "priceCurrency": "CNY" }
+	}
+	</script>
+	<style>
+		:root {
+			--bg: #f4f6f9;
+			--surface: #ffffff;
+			--surface-soft: #f7f8fb;
+			--border: #eaedf2;
+			--text: #1f2329;
+			--text-sec: #4e5969;
+			--text-muted: #86909c;
+			--accent: #f1404b;
+			--accent-soft: rgba(241, 64, 75, 0.09);
+			--safe: #00b42a;
+			--safe-soft: rgba(0, 180, 42, 0.12);
+			--shadow-sm: 0 2px 12px rgba(24, 34, 51, 0.04);
+		}
+		body.dark-mode {
+			--bg: #141619;
+			--surface: #1e2126;
+			--surface-soft: #262a30;
+			--border: #2e333b;
+			--text: #eceff4;
+			--text-sec: #c2c8d1;
+			--text-muted: #868f9c;
+			--accent-soft: rgba(241, 64, 75, 0.18);
+			--safe-soft: rgba(0, 180, 42, 0.18);
+			--shadow-sm: 0 2px 12px rgba(0, 0, 0, 0.28);
+		}
+		* { margin: 0; padding: 0; box-sizing: border-box; }
+		body {
+			font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+			background: var(--bg); color: var(--text); min-height: 100vh;
+			display: flex; flex-direction: column; line-height: 1.6;
+			transition: background-color 0.25s, color 0.25s;
+		}
+		a { color: inherit; text-decoration: none; }
+		button, input { font-family: inherit; }
+
+		.topbar {
+			position: sticky; top: 0; z-index: 100; height: 58px;
+			background: rgba(255,255,255,0.88); backdrop-filter: blur(12px);
+			border-bottom: 1px solid var(--border);
+		}
+		body.dark-mode .topbar { background: rgba(30,33,38,0.88); }
+		.topbar-inner {
+			max-width: 1140px; height: 100%; margin: 0 auto; padding: 0 20px;
+			display: flex; align-items: center; justify-content: space-between; gap: 12px;
+		}
+		.brand { font-size: 16px; font-weight: 700; display: inline-flex; align-items: center; gap: 8px; }
+		.brand-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+		.topbar-right { display: flex; align-items: center; gap: 8px; }
+		.top-btn {
+			display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+			height: 34px; padding: 0 13px; border-radius: 17px; font-size: 13px;
+			background: var(--surface-soft); border: 1px solid var(--border); color: var(--text-sec);
+			cursor: pointer; transition: all 0.2s;
+		}
+		.top-btn:hover { color: var(--accent); border-color: var(--accent); }
+		.top-btn.icon { width: 34px; padding: 0; border-radius: 50%; }
+
+		.wrap {
+			flex: 1; max-width: 1140px; width: 100%; margin: 22px auto 40px; padding: 0 20px;
+			display: flex; flex-direction: column; gap: 20px;
+		}
+		.top-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+		.panel {
+			background: var(--surface); border: 1px solid var(--border);
+			border-radius: 14px; padding: 20px; box-shadow: var(--shadow-sm);
+		}
+		.panel-title {
+			font-size: 15px; font-weight: 700; margin-bottom: 16px;
+			padding-left: 10px; border-left: 3px solid var(--accent); line-height: 1.2;
+		}
+
+		/* 颜色转换 */
+		.swatch-head { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; }
+		.big-swatch {
+			width: 78px; height: 78px; border-radius: 14px; border: 1px solid var(--border);
+			cursor: pointer; position: relative; overflow: hidden; flex-shrink: 0;
+			box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+		}
+		.big-swatch input[type="color"] {
+			position: absolute; inset: -10px; width: calc(100% + 20px); height: calc(100% + 20px);
+			border: none; cursor: pointer; opacity: 0;
+		}
+		.format-list { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+		.fmt-row {
+			display: flex; align-items: center; gap: 8px;
+			background: var(--surface-soft); border: 1px solid var(--border);
+			border-radius: 8px; padding: 4px 8px 4px 12px;
+		}
+		.fmt-row span { font-size: 12px; font-weight: 700; color: var(--text-muted); width: 34px; }
+		.fmt-row input {
+			flex: 1; min-width: 0; height: 30px; border: none; background: transparent;
+			color: var(--text); font-family: Consolas, Menlo, monospace; font-size: 13px; outline: none;
+		}
+		.copy-sm {
+			border: none; background: var(--surface); color: var(--text-sec);
+			border: 1px solid var(--border); border-radius: 6px; padding: 4px 10px;
+			font-size: 12px; cursor: pointer;
+		}
+		.copy-sm:hover { color: var(--accent); border-color: var(--accent); }
+
+		/* 调色板色阶 */
+		.shades-row {
+			display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 6px; margin-top: 10px;
+		}
+		.shade-chip {
+			height: 44px; border-radius: 8px; cursor: pointer; position: relative;
+			border: 1px solid rgba(0,0,0,0.06); transition: transform 0.15s;
+			display: flex; align-items: flex-end; justify-content: center; padding-bottom: 4px;
+			font-size: 10px; font-family: Consolas, Menlo, monospace; font-weight: 600;
+		}
+		.shade-chip:hover { transform: translateY(-3px); }
+
+		/* 对比度检测 */
+		.contrast-pickers { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; margin-bottom: 14px; }
+		.mini-pick {
+			display: flex; align-items: center; gap: 8px; padding: 6px 10px;
+			border-radius: 8px; border: 1px solid var(--border); background: var(--surface-soft);
+		}
+		.mini-pick input[type="color"] { width: 28px; height: 24px; border: none; background: transparent; cursor: pointer; }
+		.mini-pick input[type="text"] {
+			width: 100%; border: none; background: transparent; color: var(--text);
+			font-family: Consolas, Menlo, monospace; font-size: 13px; outline: none;
+		}
+		.swap-btn {
+			width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--border);
+			background: var(--surface-soft); color: var(--text-sec); cursor: pointer; font-size: 14px;
+		}
+		.swap-btn:hover { color: var(--accent); border-color: var(--accent); }
+		.contrast-preview {
+			border-radius: 10px; padding: 18px 16px; border: 1px solid var(--border); margin-bottom: 14px;
+		}
+		.contrast-preview .big-t { font-size: 18px; font-weight: 700; margin-bottom: 4px; }
+		.contrast-preview .sm-t { font-size: 13px; }
+		.ratio-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+		.ratio-val { font-size: 24px; font-weight: 800; font-family: Consolas, Menlo, monospace; }
+		.wcag-badges { display: flex; flex-wrap: wrap; gap: 6px; }
+		.wcag-pill {
+			padding: 3px 10px; border-radius: 12px; font-size: 12px; font-weight: 600;
+			background: var(--accent-soft); color: var(--accent);
+		}
+		.wcag-pill.pass { background: var(--safe-soft); color: var(--safe); }
+
+		/* 图片取色区 */
+		.img-pick-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+		.img-drop {
+			border: 2px dashed var(--border); border-radius: 12px; padding: 24px 16px;
+			text-align: center; cursor: pointer; background: var(--surface-soft); transition: all 0.2s;
+		}
+		.img-drop:hover, .img-drop.drag { border-color: var(--accent); background: var(--accent-soft); }
+		.img-drop p { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+		.img-drop span { font-size: 12px; color: var(--text-muted); }
+		.canvas-box {
+			position: relative; display: none; border-radius: 10px; overflow: hidden;
+			border: 1px solid var(--border); background: var(--surface-soft); text-align: center;
+		}
+		.canvas-box canvas { max-width: 100%; max-height: 360px; display: block; margin: 0 auto; cursor: crosshair; }
+		.hover-loupe {
+			position: absolute; pointer-events: none; display: none;
+			padding: 4px 10px; border-radius: 14px; background: rgba(20,24,31,0.88); color: #fff;
+			font-family: Consolas, Menlo, monospace; font-size: 12px;
+			align-items: center; gap: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+		}
+		.hover-loupe i { width: 12px; height: 12px; border-radius: 50%; border: 1px solid #fff; display: inline-block; }
+		.palette-grid {
+			display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;
+		}
+		.pal-item {
+			display: flex; align-items: center; gap: 10px; padding: 8px 10px;
+			border-radius: 10px; background: var(--surface-soft); border: 1px solid var(--border);
+			cursor: pointer; transition: all 0.18s;
+		}
+		.pal-item:hover { border-color: var(--accent); transform: translateY(-2px); }
+		.pal-dot { width: 32px; height: 32px; border-radius: 8px; border: 1px solid rgba(0,0,0,0.08); flex-shrink: 0; }
+		.pal-hex { font-family: Consolas, Menlo, monospace; font-size: 13px; font-weight: 600; }
+		.pal-rgb { font-family: Consolas, Menlo, monospace; font-size: 11px; color: var(--text-muted); }
+
+		.toast {
+			position: fixed; left: 50%; bottom: 30px; transform: translateX(-50%) translateY(14px);
+			background: rgba(24,28,36,0.92); color: #fff; padding: 8px 18px; border-radius: 20px;
+			font-size: 13px; opacity: 0; pointer-events: none; transition: all 0.25s; z-index: 999;
+		}
+		.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+		@media (max-width: 860px) {
+			.top-grid, .img-pick-grid { grid-template-columns: 1fr; }
+			.shades-row { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+		}
+	</style>
+</head>
+<body>
+	<script>
+		(function(){
+			function ck(n){var m=document.cookie.match(new RegExp('(?:^|;\\s*)'+n+'=([^;]*)'));return m?decodeURIComponent(m[1]):'';}
+			var d=false;
+			try{var a=localStorage.getItem('baisulight_mode'),b=localStorage.getItem('onenav_theme_mode');if(a==='dark'||a==='light')d=a==='dark';else if(b==='dark'||b==='light')d=b==='dark';else if(ck('theme')==='dark')d=true;else d=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches;}catch(e){}
+			if(d)document.body.classList.add('dark-mode');
+		})();
+	</script>
+
+	<header class="topbar">
+		<div class="topbar-inner">
+			<h1 class="brand"><span class="brand-dot"></span>颜色转换与调色板</h1>
+			<div class="topbar-right">
+				<a href="../index.html" class="top-btn">← 工具箱</a>
+				<a href="../../../" class="top-btn">主页</a>
+				<button type="button" class="top-btn icon" id="themeToggle" title="切换日间/夜间模式"></button>
+			</div>
+		</div>
+	</header>
+
+	<main class="wrap">
+		<div class="top-grid">
+			<!-- 左: HEX / RGB / HSL 互转与色阶 -->
+			<section class="panel">
+				<div class="panel-title">HEX / RGB / HSL 互转与同色系色阶</div>
+				<div class="swatch-head">
+					<div class="big-swatch" id="bigSwatch" title="点击拾取颜色">
+						<input type="color" id="nativePicker" value="#f1404b" />
+					</div>
+					<div class="format-list">
+						<div class="fmt-row">
+							<span>HEX</span>
+							<input type="text" id="hexInput" value="#F1404B" />
+							<button type="button" class="copy-sm" data-copy="hexInput">复制</button>
+						</div>
+						<div class="fmt-row">
+							<span>RGB</span>
+							<input type="text" id="rgbInput" value="rgb(241, 64, 75)" />
+							<button type="button" class="copy-sm" data-copy="rgbInput">复制</button>
+						</div>
+						<div class="fmt-row">
+							<span>HSL</span>
+							<input type="text" id="hslInput" value="hsl(356, 86%, 60%)" />
+							<button type="button" class="copy-sm" data-copy="hslInput">复制</button>
+						</div>
+					</div>
+				</div>
+				<div style="font-size:12px;color:var(--text-muted);">同色系明暗色阶（点击色块复制并选用）：</div>
+				<div class="shades-row" id="shadesRow"></div>
+			</section>
+
+			<!-- 右: WCAG 对比度检测 -->
+			<section class="panel">
+				<div class="panel-title">WCAG 对比度检测（主题配色参考）</div>
+				<div class="contrast-pickers">
+					<div class="mini-pick">
+						<input type="color" id="cFgPick" value="#2f3640" />
+						<input type="text" id="cFgHex" value="#2F3640" />
+					</div>
+					<button type="button" class="swap-btn" id="swapColors" title="交换前景色与背景色">⇄</button>
+					<div class="mini-pick">
+						<input type="color" id="cBgPick" value="#ffffff" />
+						<input type="text" id="cBgHex" value="#FFFFFF" />
+					</div>
+				</div>
+				<div class="contrast-preview" id="contrastPreview">
+					<div class="big-t">标题文字预览 · Contrast Preview</div>
+					<div class="sm-t">这是一段正文可读性示例文本，用于检查当前文字颜色与背景色是否清晰易读。</div>
+				</div>
+				<div class="ratio-row">
+					<div>
+						<div style="font-size:12px;color:var(--text-muted);">对比度比值</div>
+						<div class="ratio-val" id="ratioVal">11.9 : 1</div>
+					</div>
+					<div class="wcag-badges">
+						<span class="wcag-pill" id="wAALarge">AA 大字</span>
+						<span class="wcag-pill" id="wAANorm">AA 正文</span>
+						<span class="wcag-pill" id="wAAANorm">AAA 增强</span>
+					</div>
+				</div>
+			</section>
+		</div>
+
+		<!-- 粘贴/上传图片识别颜色 -->
+		<section class="panel">
+			<div class="panel-title">图片识色（支持 Ctrl+V 粘贴截图 / 拖拽 / 选择图片）</div>
+			<div class="img-pick-grid">
+				<div>
+					<div class="img-drop" id="imgDrop">
+						<p>直接按 Ctrl+V 粘贴图片，或点击/拖拽上传</p>
+						<span>上传后自动提取主色调色板，点击图片任意位置可精准取色</span>
+						<input type="file" id="imgFile" accept="image/*" style="display:none;" />
+					</div>
+					<div class="canvas-box" id="canvasBox">
+						<canvas id="pickCanvas"></canvas>
+						<div class="hover-loupe" id="hoverLoupe"><i></i><span>#000000</span></div>
+					</div>
+					<div style="margin-top:8px;display:none;" id="reuploadRow">
+						<button type="button" class="copy-sm" id="reuploadBtn">更换图片</button>
+						<span style="font-size:12px;color:var(--text-muted);margin-left:8px;">提示：在图片上移动预览像素色，点击直接拾取并复制到剪贴板</span>
+					</div>
+				</div>
+				<div>
+					<div style="font-size:13px;font-weight:600;margin-bottom:10px;color:var(--text-sec);">图片主色调色板（点击复制并同步到左侧转换器）</div>
+					<div class="palette-grid" id="paletteGrid">
+						<div style="grid-column:1/-1;font-size:13px;color:var(--text-muted);padding:24px 0;text-align:center;">粘贴或上传图片后，将在此自动提取代表色</div>
+					</div>
+				</div>
+			</div>
+		</section>
+	</main>
+
+	<div class="toast" id="toast"></div>
+
+	<script>
+		(function() {
+			var toggleBtn = document.getElementById('themeToggle');
+			var SUN = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>';
+			var MOON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+			function syncThemeIcon() { toggleBtn.innerHTML = document.body.classList.contains('dark-mode') ? SUN : MOON; }
+			syncThemeIcon();
+			toggleBtn.addEventListener('click', function() {
+				var dark = document.body.classList.toggle('dark-mode');
+				syncThemeIcon();
+				try { localStorage.setItem('baisulight_mode', dark ? 'dark' : 'light'); localStorage.setItem('onenav_theme_mode', dark ? 'dark' : 'light'); } catch (e) {}
+			});
+			window.addEventListener('storage', function(e) {
+				if (e.key === 'baisulight_mode' || e.key === 'onenav_theme_mode') {
+					document.body.classList.toggle('dark-mode', e.newValue === 'dark');
+					syncThemeIcon();
+				}
+			});
+
+			var toast = document.getElementById('toast');
+			var toastTimer = null;
+			function showToast(msg) {
+				toast.textContent = msg; toast.classList.add('show');
+				clearTimeout(toastTimer);
+				toastTimer = setTimeout(function() { toast.classList.remove('show'); }, 1600);
+			}
+			function copyText(txt) {
+				function fallback() {
+					var ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select();
+					try { document.execCommand('copy'); showToast('已复制 ' + txt); } catch (e) { showToast('复制失败，请手动复制'); }
+					document.body.removeChild(ta);
+				}
+				if (navigator.clipboard && navigator.clipboard.writeText) {
+					navigator.clipboard.writeText(txt).then(function() { showToast('已复制 ' + txt); }, fallback);
+				} else {
+					fallback();
+				}
+			}
+
+			// 颜色数学工具
+			function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+			function rgbToHex(r, g, b) {
+				return '#' + [r, g, b].map(function(x) { return clamp(Math.round(x), 0, 255).toString(16).padStart(2, '0'); }).join('').toUpperCase();
+			}
+			function hexToRgb(hex) {
+				hex = hex.trim().replace(/^#/, '');
+				if (hex.length === 3) hex = hex.split('').map(function(c) { return c + c; }).join('');
+				if (!/^[0-9a-fA-F]{6}$/.test(hex)) return null;
+				return [parseInt(hex.slice(0,2),16), parseInt(hex.slice(2,4),16), parseInt(hex.slice(4,6),16)];
+			}
+			function rgbToHsl(r, g, b) {
+				r /= 255; g /= 255; b /= 255;
+				var max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+				var h = 0, s = 0, l = (max + min) / 2;
+				if (d !== 0) {
+					s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+					if (max === r) h = ((g - b) / d + (g < b ? 6 : 0));
+					else if (max === g) h = ((b - r) / d + 2);
+					else h = ((r - g) / d + 4);
+					h *= 60;
+				}
+				return [Math.round(h), Math.round(s * 100), Math.round(l * 100)];
+			}
+			function hslToRgb(h, s, l) {
+				h = ((h % 360) + 360) % 360; s /= 100; l /= 100;
+				var c = (1 - Math.abs(2 * l - 1)) * s;
+				var x = c * (1 - Math.abs((h / 60) % 2 - 1));
+				var m = l - c / 2, r = 0, g = 0, b = 0;
+				if (h < 60) { r = c; g = x; } else if (h < 120) { r = x; g = c; }
+				else if (h < 180) { g = c; b = x; } else if (h < 240) { g = x; b = c; }
+				else if (h < 300) { r = x; b = c; } else { r = c; b = x; }
+				return [Math.round((r + m) * 255), Math.round((g + m) * 255), Math.round((b + m) * 255)];
+			}
+			function relLum(rgb) {
+				var a = rgb.map(function(v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+				return 0.2126 * a[0] + 0.7152 * a[1] + 0.0722 * a[2];
+			}
+
+			// 主颜色转换器
+			var bigSwatch = document.getElementById('bigSwatch');
+			var nativePicker = document.getElementById('nativePicker');
+			var hexInput = document.getElementById('hexInput');
+			var rgbInput = document.getElementById('rgbInput');
+			var hslInput = document.getElementById('hslInput');
+			var shadesRow = document.getElementById('shadesRow');
+
+			function setMainRgb(r, g, b, skip) {
+				var hex = rgbToHex(r, g, b);
+				var hsl = rgbToHsl(r, g, b);
+				bigSwatch.style.background = hex;
+				nativePicker.value = hex.toLowerCase();
+				if (skip !== 'hex') hexInput.value = hex;
+				if (skip !== 'rgb') rgbInput.value = 'rgb(' + r + ', ' + g + ', ' + b + ')';
+				if (skip !== 'hsl') hslInput.value = 'hsl(' + hsl[0] + ', ' + hsl[1] + '%, ' + hsl[2] + '%)';
+
+				// 生成 9 级明暗色阶
+				shadesRow.innerHTML = '';
+				[92, 82, 72, 62, 52, 42, 32, 22, 14].forEach(function(lv) {
+					var sr = hslToRgb(hsl[0], hsl[1], lv);
+					var sh = rgbToHex(sr[0], sr[1], sr[2]);
+					var el = document.createElement('div');
+					el.className = 'shade-chip';
+					el.style.background = sh;
+					el.style.color = lv > 55 ? '#1f2329' : '#ffffff';
+					el.title = '点击复制 ' + sh;
+					el.textContent = sh.slice(1);
+					el.addEventListener('click', function() {
+						setMainRgb(sr[0], sr[1], sr[2]);
+						copyText(sh);
+					});
+					shadesRow.appendChild(el);
+				});
+			}
+
+			nativePicker.addEventListener('input', function() {
+				var rgb = hexToRgb(this.value);
+				if (rgb) setMainRgb(rgb[0], rgb[1], rgb[2]);
+			});
+			hexInput.addEventListener('input', function() {
+				var rgb = hexToRgb(this.value);
+				if (rgb) setMainRgb(rgb[0], rgb[1], rgb[2], 'hex');
+			});
+			rgbInput.addEventListener('input', function() {
+				var m = this.value.match(/(\d+)\D+(\d+)\D+(\d+)/);
+				if (m) setMainRgb(clamp(+m[1],0,255), clamp(+m[2],0,255), clamp(+m[3],0,255), 'rgb');
+			});
+			hslInput.addEventListener('input', function() {
+				var m = this.value.match(/(\d+)\D+(\d+)\D+(\d+)/);
+				if (m) {
+					var rgb = hslToRgb(+m[1], clamp(+m[2],0,100), clamp(+m[3],0,100));
+					setMainRgb(rgb[0], rgb[1], rgb[2], 'hsl');
+				}
+			});
+			document.querySelectorAll('[data-copy]').forEach(function(btn) {
+				btn.addEventListener('click', function() { copyText(document.getElementById(this.dataset.copy).value); });
+			});
+			setMainRgb(241, 64, 75);
+
+			// WCAG 对比度
+			var cFgPick = document.getElementById('cFgPick'), cFgHex = document.getElementById('cFgHex');
+			var cBgPick = document.getElementById('cBgPick'), cBgHex = document.getElementById('cBgHex');
+			var contrastPreview = document.getElementById('contrastPreview');
+			var ratioVal = document.getElementById('ratioVal');
+
+			function updateContrast() {
+				var fg = hexToRgb(cFgHex.value), bg = hexToRgb(cBgHex.value);
+				if (!fg || !bg) return;
+				contrastPreview.style.color = rgbToHex(fg[0], fg[1], fg[2]);
+				contrastPreview.style.background = rgbToHex(bg[0], bg[1], bg[2]);
+				var l1 = relLum(fg), l2 = relLum(bg);
+				var ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+				ratioVal.textContent = ratio.toFixed(2) + ' : 1';
+				document.getElementById('wAALarge').classList.toggle('pass', ratio >= 3);
+				document.getElementById('wAANorm').classList.toggle('pass', ratio >= 4.5);
+				document.getElementById('wAAANorm').classList.toggle('pass', ratio >= 7);
+			}
+			cFgPick.addEventListener('input', function() { cFgHex.value = this.value.toUpperCase(); updateContrast(); });
+			cBgPick.addEventListener('input', function() { cBgHex.value = this.value.toUpperCase(); updateContrast(); });
+			cFgHex.addEventListener('input', function() {
+				var rgb = hexToRgb(this.value);
+				if (rgb) { cFgPick.value = rgbToHex(rgb[0], rgb[1], rgb[2]).toLowerCase(); updateContrast(); }
+			});
+			cBgHex.addEventListener('input', function() {
+				var rgb = hexToRgb(this.value);
+				if (rgb) { cBgPick.value = rgbToHex(rgb[0], rgb[1], rgb[2]).toLowerCase(); updateContrast(); }
+			});
+			document.getElementById('swapColors').addEventListener('click', function() {
+				var t = cFgHex.value; cFgHex.value = cBgHex.value; cBgHex.value = t;
+				var fgRgb = hexToRgb(cFgHex.value), bgRgb = hexToRgb(cBgHex.value);
+				if (fgRgb) cFgPick.value = rgbToHex(fgRgb[0], fgRgb[1], fgRgb[2]).toLowerCase();
+				if (bgRgb) cBgPick.value = rgbToHex(bgRgb[0], bgRgb[1], bgRgb[2]).toLowerCase();
+				updateContrast();
+			});
+			updateContrast();
+
+			// 图片识色 & 像素取色器
+			var imgDrop = document.getElementById('imgDrop');
+			var imgFile = document.getElementById('imgFile');
+			var canvasBox = document.getElementById('canvasBox');
+			var pickCanvas = document.getElementById('pickCanvas');
+			var hoverLoupe = document.getElementById('hoverLoupe');
+			var paletteGrid = document.getElementById('paletteGrid');
+			var reuploadRow = document.getElementById('reuploadRow');
+			var pCtx = pickCanvas.getContext('2d', { willReadFrequently: true });
+
+			imgDrop.addEventListener('click', function() { imgFile.click(); });
+			document.getElementById('reuploadBtn').addEventListener('click', function() { imgFile.click(); });
+			imgDrop.addEventListener('dragover', function(e) { e.preventDefault(); imgDrop.classList.add('drag'); });
+			imgDrop.addEventListener('dragleave', function() { imgDrop.classList.remove('drag'); });
+			imgDrop.addEventListener('drop', function(e) {
+				e.preventDefault(); imgDrop.classList.remove('drag');
+				if (e.dataTransfer.files[0]) loadPickImage(e.dataTransfer.files[0]);
+			});
+			imgFile.addEventListener('change', function() {
+				if (this.files[0]) loadPickImage(this.files[0]);
+				this.value = '';
+			});
+			document.addEventListener('paste', function(e) {
+				var clip = e.clipboardData && e.clipboardData.items;
+				if (!clip) return;
+				for (var i = 0; i < clip.length; i++) {
+					if (clip[i].type.indexOf('image/') === 0) {
+						var f = clip[i].getAsFile();
+						if (f) { loadPickImage(f); break; }
+					}
+				}
+			});
+
+			function loadPickImage(file) {
+				var reader = new FileReader();
+				reader.onload = function(ev) {
+					var img = new Image();
+					img.onload = function() {
+						var maxW = 640, maxH = 420;
+						var scale = Math.min(1, maxW / img.naturalWidth, maxH / img.naturalHeight);
+						pickCanvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+						pickCanvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+						pCtx.drawImage(img, 0, 0, pickCanvas.width, pickCanvas.height);
+						imgDrop.style.display = 'none';
+						canvasBox.style.display = 'block';
+						reuploadRow.style.display = 'block';
+						extractPalette();
+						showToast('图片加载完成，已提取主色调色板');
+					};
+					img.src = ev.target.result;
+				};
+				reader.readAsDataURL(file);
+			}
+
+			// 量化提取 Top 8 代表色 (按色相与距离去重)
+			function extractPalette() {
+				var data = pCtx.getImageData(0, 0, pickCanvas.width, pickCanvas.height).data;
+				var buckets = Object.create(null);
+				var step = Math.max(1, Math.floor((data.length / 4) / 6000));
+				for (var i = 0; i < data.length; i += 4 * step) {
+					if (data[i + 3] < 128) continue;
+					var r = Math.round(data[i] / 24) * 24;
+					var g = Math.round(data[i + 1] / 24) * 24;
+					var b = Math.round(data[i + 2] / 24) * 24;
+					var key = r + ',' + g + ',' + b;
+					if (!buckets[key]) buckets[key] = { r: 0, g: 0, b: 0, n: 0 };
+					buckets[key].r += data[i]; buckets[key].g += data[i + 1]; buckets[key].b += data[i + 2]; buckets[key].n++;
+				}
+				var list = Object.keys(buckets).map(function(k) {
+					var o = buckets[k];
+					return { r: Math.round(o.r / o.n), g: Math.round(o.g / o.n), b: Math.round(o.b / o.n), n: o.n };
+				}).sort(function(a, b) { return b.n - a.n; });
+
+				var picked = [];
+				for (var j = 0; j < list.length && picked.length < 8; j++) {
+					var c = list[j];
+					var tooClose = picked.some(function(p) {
+						return Math.hypot(p.r - c.r, p.g - c.g, p.b - c.b) < 42;
+					});
+					if (!tooClose) picked.push(c);
+				}
+
+				paletteGrid.innerHTML = '';
+				if (!picked.length) {
+					paletteGrid.innerHTML = '<div style="grid-column:1/-1;font-size:13px;color:var(--text-muted);padding:24px 0;text-align:center;">未检测到有效不透明像素（图片可能为全透明）</div>';
+					return;
+				}
+				picked.forEach(function(c) {
+					var hex = rgbToHex(c.r, c.g, c.b);
+					var el = document.createElement('div');
+					el.className = 'pal-item';
+					el.innerHTML = '<div class="pal-dot" style="background:' + hex + '"></div><div><div class="pal-hex">' + hex + '</div><div class="pal-rgb">rgb(' + c.r + ', ' + c.g + ', ' + c.b + ')</div></div>';
+					el.addEventListener('click', function() {
+						setMainRgb(c.r, c.g, c.b);
+						copyText(hex);
+					});
+					paletteGrid.appendChild(el);
+				});
+			}
+
+			function getPixelAt(e) {
+				var rect = pickCanvas.getBoundingClientRect();
+				var x = clamp(Math.floor((e.clientX - rect.left) * (pickCanvas.width / rect.width)), 0, pickCanvas.width - 1);
+				var y = clamp(Math.floor((e.clientY - rect.top) * (pickCanvas.height / rect.height)), 0, pickCanvas.height - 1);
+				return pCtx.getImageData(x, y, 1, 1).data;
+			}
+			pickCanvas.addEventListener('mousemove', function(e) {
+				var px = getPixelAt(e);
+				var hex = rgbToHex(px[0], px[1], px[2]);
+				var boxRect = canvasBox.getBoundingClientRect();
+				hoverLoupe.style.display = 'inline-flex';
+				hoverLoupe.style.left = Math.min(boxRect.width - 110, Math.max(8, e.clientX - boxRect.left + 12)) + 'px';
+				hoverLoupe.style.top = Math.max(8, e.clientY - boxRect.top - 32) + 'px';
+				hoverLoupe.querySelector('i').style.background = hex;
+				hoverLoupe.querySelector('span').textContent = hex;
+			});
+			pickCanvas.addEventListener('mouseleave', function() { hoverLoupe.style.display = 'none'; });
+			pickCanvas.addEventListener('click', function(e) {
+				var px = getPixelAt(e);
+				var hex = rgbToHex(px[0], px[1], px[2]);
+				setMainRgb(px[0], px[1], px[2]);
+				copyText(hex);
+			});
+		})();
+	</script>
+
+	<footer class="site-copyright" style="width:100%;text-align:center;padding:12px 16px 16px;font-size:12px;line-height:1.5;color:inherit;opacity:0.65;flex-shrink:0;">© 2026 <a href="https://hik.win" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:none;">hik.win</a> · 版权所有</footer>
+</body>
+</html>

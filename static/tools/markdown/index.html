@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+	<meta charset="utf-8" />
+	<script>if (!/\/$|\.html?$/i.test(location.pathname)) location.replace(location.pathname + '/' + location.search + location.hash);</script>
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+	<title>在线 Markdown 实时编辑器 - 左右分栏预览/一键复制富文本/导出HTML与MD - 实用工具箱</title>
+	<meta name="description" content="免费离线 Markdown 实时编辑器，支持左右分栏编辑与渲染预览、GFM 表格/任务列表/代码块、一键复制富文本（兼容公众号与文档）、复制 HTML 源码及导出 .md/.html 文件。" />
+	<meta name="keywords" content="Markdown在线编辑器,Markdown实时预览,Markdown转HTML,Markdown复制富文本,离线写作工具" />
+	<meta name="robots" content="index, follow" />
+	<meta property="og:type" content="website" />
+	<meta property="og:locale" content="zh_CN" />
+	<meta property="og:title" content="在线 Markdown 实时编辑器 - 实用工具箱" />
+	<meta property="og:description" content="左右分栏实时渲染预览，支持一键复制富文本及导出 HTML / .md 文件，纯本地离线运行。" />
+	<meta name="twitter:card" content="summary" />
+	<meta name="twitter:title" content="在线 Markdown 实时编辑器 - 实用工具箱" />
+	<meta name="twitter:description" content="左右分栏 Markdown 实时编辑器，支持复制富文本与导出 HTML/.md。" />
+	<script type="application/ld+json">
+	{
+		"@context": "https://schema.org",
+		"@type": "WebApplication",
+		"name": "Markdown 实时编辑器",
+		"description": "离线可用的左右分栏 Markdown 实时编辑器，支持一键复制富文本、HTML 源码及导出 .md / .html 文件。",
+		"applicationCategory": "UtilitiesApplication",
+		"operatingSystem": "Any",
+		"offers": { "@type": "Offer", "price": "0", "priceCurrency": "CNY" }
+	}
+	</script>
+	<style>
+		:root {
+			--bg: #f4f6f9;
+			--surface: #ffffff;
+			--surface-soft: #f7f8fb;
+			--border: #eaedf2;
+			--text: #1f2329;
+			--text-sec: #4e5969;
+			--text-muted: #86909c;
+			--accent: #f1404b;
+			--accent-soft: rgba(241, 64, 75, 0.09);
+			--code-bg: #f3f5f8;
+			--shadow-sm: 0 2px 12px rgba(24, 34, 51, 0.04);
+		}
+		body.dark-mode {
+			--bg: #141619;
+			--surface: #1e2126;
+			--surface-soft: #262a30;
+			--border: #2e333b;
+			--text: #eceff4;
+			--text-sec: #c2c8d1;
+			--text-muted: #868f9c;
+			--accent-soft: rgba(241, 64, 75, 0.18);
+			--code-bg: #262b33;
+			--shadow-sm: 0 2px 12px rgba(0, 0, 0, 0.28);
+		}
+		* { margin: 0; padding: 0; box-sizing: border-box; }
+		body {
+			font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+			background: var(--bg); color: var(--text); min-height: 100vh;
+			display: flex; flex-direction: column; line-height: 1.6;
+			transition: background-color 0.25s, color 0.25s;
+		}
+		a { color: inherit; text-decoration: none; }
+		button, textarea { font-family: inherit; }
+
+		.topbar {
+			position: sticky; top: 0; z-index: 100; height: 58px;
+			background: rgba(255,255,255,0.88); backdrop-filter: blur(12px);
+			border-bottom: 1px solid var(--border);
+		}
+		body.dark-mode .topbar { background: rgba(30,33,38,0.88); }
+		.topbar-inner {
+			max-width: 1320px; height: 100%; margin: 0 auto; padding: 0 20px;
+			display: flex; align-items: center; justify-content: space-between; gap: 12px;
+		}
+		h1.brand { font-size: 16px; font-weight: 700; display: inline-flex; align-items: center; gap: 8px; }
+		.brand-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+		.topbar-right { display: flex; align-items: center; gap: 8px; }
+		.top-btn {
+			display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+			height: 34px; padding: 0 13px; border-radius: 17px; font-size: 13px;
+			background: var(--surface-soft); border: 1px solid var(--border); color: var(--text-sec);
+			cursor: pointer; transition: all 0.2s;
+		}
+		.top-btn:hover { color: var(--accent); border-color: var(--accent); }
+		.top-btn.icon { width: 34px; padding: 0; border-radius: 50%; }
+
+		.wrap {
+			flex: 1; max-width: 1320px; width: 100%; margin: 14px auto 26px; padding: 0 20px;
+			display: flex; flex-direction: column; gap: 12px;
+		}
+		.toolbar {
+			background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+			padding: 10px 14px; box-shadow: var(--shadow-sm);
+			display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+		}
+		.tb-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+		.btn {
+			height: 30px; padding: 0 10px; border-radius: 7px; border: 1px solid var(--border);
+			background: var(--surface-soft); color: var(--text-sec); font-size: 12.5px; cursor: pointer;
+			transition: all 0.16s;
+		}
+		.btn:hover { border-color: var(--accent); color: var(--accent); }
+		.btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+		.btn.primary:hover { opacity: 0.9; color: #fff; }
+
+		.h-menu-wrap { position: relative; display: inline-block; }
+		.h-dropdown {
+			display: none; position: absolute; left: 0; top: calc(100% + 5px); z-index: 200;
+			min-width: 150px; padding: 5px; border-radius: 10px;
+			background: var(--surface); border: 1px solid var(--border);
+			box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+		}
+		body.dark-mode .h-dropdown { box-shadow: 0 10px 28px rgba(0, 0, 0, 0.48); }
+		.h-menu-wrap.open .h-dropdown { display: flex; flex-direction: column; gap: 2px; }
+		.h-opt {
+			display: flex; align-items: center; justify-content: space-between; gap: 10px;
+			padding: 6px 10px; border: none; border-radius: 7px; background: transparent;
+			color: var(--text); cursor: pointer; text-align: left; font-weight: 700;
+			transition: background 0.15s, color 0.15s;
+		}
+		.h-opt:hover { background: var(--accent-soft); color: var(--accent); }
+		.h-opt span { font-size: 11px; font-weight: 400; color: var(--text-muted); font-family: Consolas, Menlo, monospace; }
+
+		.split {
+			flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; min-height: calc(100vh - 175px);
+		}
+		.pane {
+			background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+			display: flex; flex-direction: column; overflow: hidden; box-shadow: var(--shadow-sm);
+		}
+		.pane-head {
+			padding: 10px 16px; border-bottom: 1px solid var(--border);
+			display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; color: var(--text-muted);
+		}
+		.pane-head b { color: var(--text); font-size: 13px; }
+		textarea#mdInput {
+			flex: 1; width: 100%; min-height: 460px; padding: 16px; border: none;
+			background: transparent; color: var(--text); outline: none; resize: none;
+			font-family: Consolas, Menlo, "PingFang SC", "Microsoft YaHei", monospace;
+			font-size: 14px; line-height: 1.75; tab-size: 2;
+		}
+
+		/* Markdown 预览排版 */
+		.md-preview {
+			flex: 1; padding: 18px 22px; overflow-y: auto; max-height: calc(100vh - 220px);
+			font-size: 14.5px; line-height: 1.8; word-break: break-word;
+		}
+		.md-preview h1, .md-preview h2, .md-preview h3, .md-preview h4 { margin: 16px 0 8px; line-height: 1.35; font-weight: 700; }
+		.md-preview h1 { font-size: 24px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+		.md-preview h2 { font-size: 19px; padding-bottom: 4px; border-bottom: 1px dashed var(--border); }
+		.md-preview h3 { font-size: 16px; }
+		.md-preview p { margin: 8px 0; }
+		.md-preview a { color: var(--accent); text-decoration: underline; }
+		.md-preview ul, .md-preview ol { margin: 8px 0; padding-left: 24px; }
+		.md-preview li { margin: 3px 0; }
+		.md-preview blockquote {
+			margin: 10px 0; padding: 8px 14px; border-left: 3px solid var(--accent);
+			background: var(--surface-soft); color: var(--text-sec); border-radius: 0 8px 8px 0;
+		}
+		.md-preview code {
+			font-family: Consolas, Menlo, monospace; font-size: 13px;
+			padding: 2px 6px; border-radius: 5px; background: var(--code-bg); color: var(--accent);
+		}
+		.md-preview pre {
+			margin: 10px 0; padding: 12px 14px; border-radius: 9px;
+			background: var(--code-bg); border: 1px solid var(--border); overflow-x: auto;
+		}
+		.md-preview pre code { padding: 0; background: transparent; color: var(--text); }
+		.md-preview table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 13.5px; }
+		.md-preview th, .md-preview td { border: 1px solid var(--border); padding: 7px 11px; text-align: left; }
+		.md-preview th { background: var(--surface-soft); font-weight: 700; }
+		.md-preview hr { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
+		.md-preview img { max-width: 100%; border-radius: 8px; }
+
+		.toast {
+			position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%) translateY(16px);
+			background: #1f2329; color: #fff; padding: 8px 16px; border-radius: 20px;
+			font-size: 13px; opacity: 0; pointer-events: none; transition: all 0.22s; z-index: 999;
+		}
+		body.dark-mode .toast { background: #eceff4; color: #141619; }
+		.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+		@media (max-width: 860px) { .split { grid-template-columns: 1fr; } }
+	</style>
+</head>
+<body>
+	<script>
+		(function(){
+			function ck(n){var m=document.cookie.match(new RegExp('(?:^|;\\s*)'+n+'=([^;]*)'));return m?decodeURIComponent(m[1]):'';}
+			var d=false;
+			try{var a=localStorage.getItem('baisulight_mode'),b=localStorage.getItem('onenav_theme_mode');if(a==='dark'||a==='light')d=a==='dark';else if(b==='dark'||b==='light')d=b==='dark';else if(ck('theme')==='dark')d=true;else d=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches;}catch(e){}
+			if(d)document.body.classList.add('dark-mode');
+		})();
+	</script>
+
+	<header class="topbar">
+		<div class="topbar-inner">
+			<h1 class="brand"><span class="brand-dot"></span>Markdown 实时编辑器</h1>
+			<div class="topbar-right">
+				<a href="../index.html" class="top-btn">← 工具箱</a>
+				<a href="../../../" class="top-btn">主页</a>
+				<button type="button" class="top-btn icon" id="themeToggle" title="切换日间/夜间模式"></button>
+			</div>
+		</div>
+	</header>
+
+	<main class="wrap">
+		<div class="toolbar">
+			<div class="tb-group">
+				<div class="h-menu-wrap" id="hMenuWrap">
+					<button type="button" class="btn" id="hMenuBtn">H 标题 ▾</button>
+					<div class="h-dropdown" id="hDropdown">
+						<button type="button" class="h-opt" data-h="1" style="font-size:17px;">一级标题 <span>#</span></button>
+						<button type="button" class="h-opt" data-h="2" style="font-size:15.5px;">二级标题 <span>##</span></button>
+						<button type="button" class="h-opt" data-h="3" style="font-size:14.5px;">三级标题 <span>###</span></button>
+						<button type="button" class="h-opt" data-h="4" style="font-size:13.5px;">四级标题 <span>####</span></button>
+						<button type="button" class="h-opt" data-h="5" style="font-size:12.5px;">五级标题 <span>#####</span></button>
+						<button type="button" class="h-opt" data-h="6" style="font-size:12px;">六级标题 <span>######</span></button>
+					</div>
+				</div>
+				<button type="button" class="btn" data-ins="bold"><b>B</b> 粗体</button>
+				<button type="button" class="btn" data-ins="italic"><i>I</i> 斜体</button>
+				<button type="button" class="btn" data-ins="code">代码块</button>
+				<button type="button" class="btn" data-ins="quote">引用</button>
+				<button type="button" class="btn" data-ins="link">链接</button>
+				<button type="button" class="btn" data-ins="table">表格</button>
+				<button type="button" class="btn" data-ins="task">任务列表</button>
+			</div>
+			<div class="tb-group">
+				<button type="button" class="btn primary" id="btnCopyRich">复制富文本</button>
+				<button type="button" class="btn" id="btnCopyHtml">复制 HTML</button>
+				<button type="button" class="btn" id="btnExpMd">导出 .md</button>
+				<button type="button" class="btn" id="btnExpHtml">导出 .html</button>
+				<button type="button" class="btn" id="btnClear">清空</button>
+			</div>
+		</div>
+
+		<div class="split">
+			<section class="pane">
+				<div class="pane-head">
+					<b>Markdown 源码</b>
+					<span id="mdStats">0 字 · 0 行</span>
+				</div>
+				<textarea id="mdInput" spellcheck="false" placeholder="在此编写 Markdown..."></textarea>
+			</section>
+			<section class="pane">
+				<div class="pane-head">
+					<b>实时渲染预览</b>
+					<span>支持 GFM 表格与任务列表</span>
+				</div>
+				<article class="md-preview" id="mdPreview"></article>
+			</section>
+		</div>
+	</main>
+
+	<div class="toast" id="toast">已复制</div>
+
+	<script>
+		(function() {
+			var toggleBtn = document.getElementById('themeToggle');
+			var SUN = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>';
+			var MOON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+			function syncThemeIcon() { toggleBtn.innerHTML = document.body.classList.contains('dark-mode') ? SUN : MOON; }
+			syncThemeIcon();
+			toggleBtn.addEventListener('click', function() {
+				var dark = document.body.classList.toggle('dark-mode');
+				syncThemeIcon();
+				try { localStorage.setItem('baisulight_mode', dark ? 'dark' : 'light'); localStorage.setItem('onenav_theme_mode', dark ? 'dark' : 'light'); } catch (e) {}
+			});
+			window.addEventListener('storage', function(e) {
+				if (e.key === 'baisulight_mode' || e.key === 'onenav_theme_mode') {
+					document.body.classList.toggle('dark-mode', e.newValue === 'dark');
+					syncThemeIcon();
+				}
+			});
+
+			var toast = document.getElementById('toast'), toastTimer = null;
+			function showToast(msg) {
+				toast.textContent = msg; toast.classList.add('show');
+				clearTimeout(toastTimer);
+				toastTimer = setTimeout(function() { toast.classList.remove('show'); }, 1700);
+			}
+
+			function esc(s) {
+				return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+			}
+			function safeUrl(u) {
+				u = u.trim();
+				return /^(https?:\/\/|mailto:|\/|#)/i.test(u) ? esc(u) : '#';
+			}
+
+			function parseInline(s) {
+				var codes = [];
+				s = s.replace(/`([^`]+)`/g, function(_, c) {
+					codes.push('<code>' + esc(c) + '</code>');
+					return '\x00C' + (codes.length - 1) + '\x00';
+				});
+				s = esc(s);
+				s = s.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, function(_, alt, url) {
+					return '<img src="' + safeUrl(url) + '" alt="' + alt + '" />';
+				});
+				s = s.replace(/\[([^\]]+)\]\(([^)]+)\)/g, function(_, txt, url) {
+					return '<a href="' + safeUrl(url) + '" target="_blank" rel="noopener noreferrer">' + txt + '</a>';
+				});
+				s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+				s = s.replace(/~~([^~]+)~~/g, '<del>$1</del>');
+				s = s.replace(/(^|[^*])\*([^*]+)\*/g, '$1<em>$2</em>');
+				s = s.replace(/\x00C(\d+)\x00/g, function(_, i) { return codes[+i]; });
+				return s;
+			}
+
+			function renderMarkdown(md) {
+				var lines = md.replace(/\r\n/g, '\n').split('\n');
+				var out = [], i = 0;
+
+				while (i < lines.length) {
+					var prevI = i;
+					var line = lines[i];
+					if (!line.trim()) { i++; continue; }
+
+					// 代码块
+					if (/^```/.test(line.trim())) {
+						var codeLines = [];
+						i++;
+						while (i < lines.length && !/^```/.test(lines[i].trim())) { codeLines.push(lines[i]); i++; }
+						if (i < lines.length) i++;
+						out.push('<pre><code>' + esc(codeLines.join('\n')) + '</code></pre>');
+						continue;
+					}
+					// 标题
+					var hm = line.match(/^(#{1,6})\s+(.*)$/);
+					if (hm) {
+						var lv = hm[1].length;
+						out.push('<h' + lv + '>' + parseInline(hm[2]) + '</h' + lv + '>');
+						i++; continue;
+					}
+					// 分割线
+					if (/^(\*{3,}|-{3,}|_{3,})$/.test(line.trim())) {
+						out.push('<hr />'); i++; continue;
+					}
+					// 引用
+					if (/^>\s?/.test(line)) {
+						var q = [];
+						while (i < lines.length && /^>\s?/.test(lines[i])) { q.push(lines[i].replace(/^>\s?/, '')); i++; }
+						out.push('<blockquote>' + q.map(parseInline).join('<br />') + '</blockquote>');
+						continue;
+					}
+					// GFM 表格
+					if (line.indexOf('|') !== -1 && i + 1 < lines.length && /^\s*\|?[\s:-]+\|[\s|:-]*$/.test(lines[i + 1])) {
+						var parseRow = function(r) { return r.trim().replace(/^\||\|$/g, '').split('|').map(function(c) { return c.trim(); }); };
+						var ths = parseRow(line);
+						i += 2;
+						var bodyRows = [];
+						while (i < lines.length && lines[i].indexOf('|') !== -1 && lines[i].trim()) { bodyRows.push(parseRow(lines[i])); i++; }
+						var tbl = '<table><thead><tr>' + ths.map(function(c) { return '<th>' + parseInline(c) + '</th>'; }).join('') + '</tr></thead><tbody>';
+						bodyRows.forEach(function(r) { tbl += '<tr>' + r.map(function(c) { return '<td>' + parseInline(c) + '</td>'; }).join('') + '</tr>'; });
+						tbl += '</tbody></table>';
+						out.push(tbl); continue;
+					}
+					// 无序/任务列表
+					if (/^\s*[-*+]\s+/.test(line)) {
+						var lis = [];
+						while (i < lines.length && /^\s*[-*+]\s+/.test(lines[i])) {
+							var item = lines[i].replace(/^\s*[-*+]\s+/, '');
+							if (/^\[x\]\s+/i.test(item)) lis.push('<li style="list-style:none;">☑ ' + parseInline(item.slice(4)) + '</li>');
+							else if (/^\[\s\]\s+/.test(item)) lis.push('<li style="list-style:none;">☐ ' + parseInline(item.slice(4)) + '</li>');
+							else lis.push('<li>' + parseInline(item) + '</li>');
+							i++;
+						}
+						out.push('<ul>' + lis.join('') + '</ul>'); continue;
+					}
+					// 有序列表
+					if (/^\s*\d+\.\s+/.test(line)) {
+						var olis = [];
+						while (i < lines.length && /^\s*\d+\.\s+/.test(lines[i])) {
+							olis.push('<li>' + parseInline(lines[i].replace(/^\s*\d+\.\s+/, '')) + '</li>');
+							i++;
+						}
+						out.push('<ol>' + olis.join('') + '</ol>'); continue;
+					}
+					// 普通段落（至少推进 1 行，杜绝死循环）
+					var para = [lines[i++]];
+					while (i < lines.length && lines[i].trim() && !/^(```|#{1,6}\s|>\s?|\s*[-*+]\s|\s*\d+\.\s|(\*{3,}|-{3,}|_{3,})\s*$)/.test(lines[i])) {
+						para.push(lines[i]); i++;
+					}
+					out.push('<p>' + para.map(parseInline).join('<br />') + '</p>');
+					if (i === prevI) i++;
+				}
+				return out.join('\n');
+			}
+
+			var mdInput = document.getElementById('mdInput');
+			var mdPreview = document.getElementById('mdPreview');
+			var mdStats = document.getElementById('mdStats');
+			var lastHtml = '';
+			var DRAFT_KEY = '_onenav_md_draft';
+			var DEMO_MD = '# Markdown 实时编辑器\n\n支持 **左右分栏实时预览**、*斜体*、~~删除线~~、`行内代码` 以及一键复制富文本。\n\n## 功能特性\n\n- [x] 纯前端离线运行，数据不上传\n- [x] 支持 GFM 表格与任务列表\n- [x] 一键导出 `.md` 与独立 `.html`\n\n> 提示：点击右上角「复制富文本」，可直接粘贴到 Word、飞书或微信公众号编辑器。\n\n| 快捷键/功能 | 说明 |\n| --- | --- |\n| Tab 缩进 | 编辑器内插入两个空格 |\n| 复制 HTML | 复制干净的 HTML 片段 |\n';
+
+			function update() {
+				var v = mdInput.value;
+				lastHtml = renderMarkdown(v);
+				mdPreview.innerHTML = lastHtml || '<p style="color:var(--text-muted);">在左侧输入 Markdown 内容，此处实时渲染预览...</p>';
+				var lines = v ? v.split(/\r?\n/).length : 0;
+				mdStats.textContent = v.length + ' 字 · ' + lines + ' 行';
+				try { localStorage.setItem(DRAFT_KEY, v); } catch (e) {}
+			}
+
+			var updTimer = null;
+			mdInput.addEventListener('input', function() {
+				clearTimeout(updTimer);
+				updTimer = setTimeout(update, 50);
+			});
+			mdInput.addEventListener('keydown', function(e) {
+				if (e.key === 'Tab') {
+					e.preventDefault();
+					var s = this.selectionStart, end = this.selectionEnd;
+					this.value = this.value.slice(0, s) + '  ' + this.value.slice(end);
+					this.selectionStart = this.selectionEnd = s + 2;
+					update();
+				}
+			});
+
+			// 标题级别下拉选择 (H1 ~ H6)
+			var hMenuWrap = document.getElementById('hMenuWrap');
+			var hNames = ['', '一级标题', '二级标题', '三级标题', '四级标题', '五级标题', '六级标题'];
+			document.getElementById('hMenuBtn').addEventListener('click', function(e) {
+				e.stopPropagation();
+				hMenuWrap.classList.toggle('open');
+			});
+			document.getElementById('hDropdown').addEventListener('click', function(e) {
+				var opt = e.target.closest('[data-h]');
+				if (!opt) return;
+				var lv = parseInt(opt.dataset.h, 10);
+				var prefix = '#'.repeat(lv) + ' ';
+				var s = mdInput.selectionStart, end = mdInput.selectionEnd;
+				var selected = mdInput.value.slice(s, end);
+				var needsNl = s > 0 && mdInput.value[s - 1] !== '\n' ? '\n' : '';
+				var text = selected || hNames[lv];
+				var ins = needsNl + prefix + text + (selected ? '' : '\n');
+				mdInput.value = mdInput.value.slice(0, s) + ins + mdInput.value.slice(end);
+				mdInput.focus();
+				var textStart = s + needsNl.length + prefix.length;
+				mdInput.selectionStart = textStart;
+				mdInput.selectionEnd = textStart + text.length;
+				hMenuWrap.classList.remove('open');
+				update();
+			});
+			document.addEventListener('click', function() { hMenuWrap.classList.remove('open'); });
+
+			// 快捷插入
+			var SNIPPETS = {
+				bold: '**加粗文字**',
+				italic: '*斜体文字*',
+				code: '\n```js\nconsole.log("Hello OneNav");\n```\n',
+				quote: '\n> 这是一段引用说明\n',
+				link: '[链接文字](https://example.com)',
+				table: '\n| 项目 | 说明 | 状态 |\n| --- | --- | --- |\n| 离线运行 | 纯前端处理 | ✓ |\n',
+				task: '\n- [x] 已完成任务\n- [ ] 待办任务\n'
+			};
+			document.querySelectorAll('[data-ins]').forEach(function(btn) {
+				btn.addEventListener('click', function() {
+					var s = mdInput.selectionStart, e = mdInput.selectionEnd;
+					var ins = SNIPPETS[btn.dataset.ins] || '';
+					mdInput.value = mdInput.value.slice(0, s) + ins + mdInput.value.slice(e);
+					mdInput.focus();
+					mdInput.selectionStart = mdInput.selectionEnd = s + ins.length;
+					update();
+				});
+			});
+
+			document.getElementById('btnCopyRich').addEventListener('click', function() {
+				if (!lastHtml) { showToast('内容为空'); return; }
+				if (navigator.clipboard && typeof ClipboardItem !== 'undefined') {
+					var htmlBlob = new Blob([lastHtml], { type: 'text/html' });
+					var txtBlob = new Blob([mdPreview.innerText], { type: 'text/plain' });
+					navigator.clipboard.write([new ClipboardItem({ 'text/html': htmlBlob, 'text/plain': txtBlob })]).then(function() {
+						showToast('已复制富文本（可直接粘贴到公众号/文档）');
+					}, fallbackRich);
+				} else { fallbackRich(); }
+				function fallbackRich() {
+					var range = document.createRange();
+					range.selectNodeContents(mdPreview);
+					var sel = window.getSelection();
+					sel.removeAllRanges(); sel.addRange(range);
+					try { document.execCommand('copy'); showToast('已复制富文本'); } catch (e) { showToast('复制失败'); }
+					sel.removeAllRanges();
+				}
+			});
+			document.getElementById('btnCopyHtml').addEventListener('click', function() {
+				if (!lastHtml) { showToast('内容为空'); return; }
+				function fb() {
+					var ta = document.createElement('textarea'); ta.value = lastHtml; document.body.appendChild(ta); ta.select();
+					try { document.execCommand('copy'); showToast('已复制 HTML 源码'); } catch (e) {}
+					document.body.removeChild(ta);
+				}
+				if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(lastHtml).then(function() { showToast('已复制 HTML 源码'); }, fb);
+				else fb();
+			});
+			function downloadFile(content, name, mime) {
+				var blob = new Blob([content], { type: mime });
+				var url = URL.createObjectURL(blob);
+				var a = document.createElement('a'); a.href = url; a.download = name; a.click();
+				setTimeout(function() { URL.revokeObjectURL(url); }, 100);
+			}
+			document.getElementById('btnExpMd').addEventListener('click', function() {
+				downloadFile(mdInput.value, 'document.md', 'text/markdown;charset=utf-8');
+				showToast('已导出 document.md');
+			});
+			document.getElementById('btnExpHtml').addEventListener('click', function() {
+				var full = '<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Markdown 导出文档</title><style>body{max-width:820px;margin:32px auto;padding:0 20px;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;line-height:1.8;color:#1f2329}pre{background:#f5f7fa;padding:14px;border-radius:8px;overflow:auto}code{background:#f5f7fa;padding:2px 6px;border-radius:4px}blockquote{border-left:3px solid #f1404b;padding:6px 14px;background:#f8f9fb;margin:10px 0}table{border-collapse:collapse;width:100%}th,td{border:1px solid #e5e7eb;padding:8px 10px;text-align:left}</style></head><body>' + lastHtml + '</body></html>';
+				downloadFile(full, 'document.html', 'text/html;charset=utf-8');
+				showToast('已导出 document.html');
+			});
+			document.getElementById('btnClear').addEventListener('click', function() { mdInput.value = ''; update(); });
+
+			// 恢复上次草稿或载入默认示例
+			var savedDraft = null;
+			try { savedDraft = localStorage.getItem(DRAFT_KEY); } catch (e) {}
+			mdInput.value = savedDraft !== null ? savedDraft : DEMO_MD;
+			update();
+		})();
+	</script>
+
+	<footer class="site-copyright" style="width:100%;text-align:center;padding:12px 16px 16px;font-size:12px;line-height:1.5;color:inherit;opacity:0.65;flex-shrink:0;">© 2026 <a href="https://hik.win" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:none;">hik.win</a> · 版权所有</footer>
+</body>
+</html>

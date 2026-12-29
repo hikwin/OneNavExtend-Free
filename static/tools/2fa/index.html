@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+	<script>if (!/\/$|\.html?$/i.test(location.pathname)) location.replace(location.pathname + '/' + location.search + location.hash);</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>极盾 2FA 验证码生成器 - 在线 TOTP 双重认证工具 - 实用工具箱</title>
+  <meta name="description" content="免费离线极盾 2FA 双重认证验证码生成器，支持标准 TOTP、Base32 密钥与 otpauth 链接解析、本地加密存储与密码保护导入导出，纯前端运算更安全。" />
+  <meta name="keywords" content="2FA验证码,TOTP生成器,双重认证,谷歌验证器在线,离线2FA工具,安全工具" />
+  <meta name="robots" content="index, follow" />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:title" content="极盾 2FA 验证码生成器 - 实用工具箱" />
+  <meta property="og:description" content="支持本地加密存储与离线使用的 TOTP 双重认证验证码生成器。" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="极盾 2FA 验证码生成器 - 实用工具箱" />
+  <meta name="twitter:description" content="支持本地加密存储与离线使用的 TOTP 双重认证验证码生成器。" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "极盾 2FA 验证码生成器",
+    "description": "支持标准 TOTP、本地加密存储与密码保护导入导出的离线双重认证验证码生成器。",
+    "applicationCategory": "SecurityApplication",
+    "operatingSystem": "Any",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "CNY" }
+  }
+  </script>
+  <link rel="stylesheet" href="fonts.css">
+  <link rel="stylesheet" href="app.css">
+  <script>
+    (function() {
+      function getCookie(n) {
+        var m = document.cookie.match(new RegExp('(?:^|;\\s*)' + n + '=([^;]*)'));
+        return m ? decodeURIComponent(m[1]) : '';
+      }
+      var mode = '';
+      try { mode = localStorage.getItem('baisulight_mode') || localStorage.getItem('onenav_theme_mode') || ''; } catch (e) {}
+      if (!mode && getCookie('theme') === 'dark') { mode = 'dark'; }
+      if (!mode) { try { mode = localStorage.getItem('_2fa_theme') || ''; } catch (e) {} }
+      if (!mode && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) { mode = 'dark'; }
+      if (mode !== 'dark') { document.documentElement.setAttribute('data-theme', 'light'); }
+    })();
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <h1 class="brand"><span class="brand-dot"></span>极盾 2FA 验证码</h1>
+      <div class="topbar-right">
+        <a href="../index.html" class="top-btn">← 工具箱</a>
+        <a href="../../../" class="top-btn">主页</a>
+        <button id="theme-toggle-btn" class="top-btn icon" title="切换主题模式"></button>
+      </div>
+    </div>
+  </header>
+
+  <div class="app-container">
+    <!-- Security Toolbar -->
+    <div class="app-header">
+      <div class="logo-area">
+        <svg class="logo-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M12 2L3 7v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-9-5z" fill="url(#logo-grad)" />
+          <path d="M12 6a4 4 0 00-4 4v2H7a1 1 0 00-1 1v6a1 1 0 001 1h10a1 1 0 001-1v-6a1 1 0 00-1-1h-1v-2a4 4 0 00-4-4zm-2 4a2 2 0 114 0v2h-4v-2z" fill="#ffffff" />
+          <defs>
+            <linearGradient id="logo-grad" x1="3" y1="2" x2="21" y2="25" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#6366f1" />
+              <stop offset="1" stop-color="#a855f7" />
+            </linearGradient>
+          </defs>
+        </svg>
+        <span class="logo-text">极盾 2FA</span>
+      </div>
+
+      <div class="header-actions">
+        <!-- Secure Storage Status & Controller -->
+        <div id="storage-status-badge" class="status-badge state-not-set">
+          <span class="badge-dot"></span>
+          <span id="badge-text" class="badge-text">安全存储未启用</span>
+        </div>
+        <button id="lock-btn" class="icon-btn header-btn" title="加锁/解锁历史" style="display: none;">
+          <!-- SVG Lock (will be updated dynamically, default lock) -->
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+        </button>
+        <button id="setup-master-btn" class="btn btn-secondary" title="配置安全存储">
+          启用安全存储
+        </button>
+      </div>
+    </div>
+
+    <!-- Main Workspace Grid -->
+    <main class="app-workspace">
+      <!-- Left: Generator Panel -->
+      <section class="panel generator-panel">
+        <div class="panel-header">
+          <h2>生成验证码</h2>
+          <span class="panel-subtitle">支持 Base32 密钥或 otpauth:// 链接</span>
+        </div>
+
+        <div class="form-group">
+          <label for="secret-input">密钥 (Secret Key) / 链接 (URI)</label>
+          <div class="input-wrapper">
+            <input type="text" id="secret-input" placeholder="例如: JBSWY3DPEHPK3PXP 或粘贴 otpauth://..." autocomplete="off" spellcheck="false">
+            <button id="clear-input-btn" class="input-action-btn" title="清除">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="algo-select">验证码类型标准</label>
+          <select id="algo-select" class="form-select">
+            <option value="totp-sha1-6d-30s" selected>标准 TOTP (6位 / SHA-1 / 30秒) — 常用 (谷歌、亚马逊、微软、GitHub等)</option>
+            <option value="totp-sha1-8d-30s">标准 TOTP (8位 / SHA-1 / 30秒) — 企业VPN与特定平台</option>
+            <option value="totp-sha256-6d-30s">强安全 TOTP (6位 / SHA-256 / 30秒) — 极盾、FreeIPA等安全平台</option>
+            <option value="totp-sha256-8d-30s">强安全 TOTP (8位 / SHA-256 / 30秒) — 高安全特权账号认证</option>
+            <option value="totp-sha512-6d-30s">超强 TOTP (6位 / SHA-512 / 30秒) — 军工级与超高安全仓库</option>
+            <option value="totp-sha512-8d-30s">超强 TOTP (8位 / SHA-512 / 30秒) — 顶级机密设施及金融专线</option>
+            <option value="totp-sha1-6d-60s">长周期 TOTP (6位 / SHA-1 / 60秒) — 宽限期认证 (防验证码过期频发)</option>
+            <option value="totp-sha1-8d-60s">长周期 TOTP (8位 / SHA-1 / 60秒) — 特殊宽限期企业验证</option>
+          </select>
+        </div>
+
+        <div class="generator-options">
+          <label class="toggle-control">
+            <input type="checkbox" id="auto-save-toggle">
+            <span class="toggle-slider"></span>
+            <span class="toggle-label">自动保存到历史记录</span>
+          </label>
+        </div>
+
+        <button id="generate-btn" class="btn btn-primary btn-block">
+          生成验证码
+        </button>
+
+        <!-- Dynamic Output Display -->
+        <div id="otp-output-card" class="otp-card" style="display: none;">
+          <div class="otp-card-header">
+            <span id="otp-issuer" class="otp-meta-issuer">Account</span>
+            <span id="otp-label" class="otp-meta-label">label@service.com</span>
+          </div>
+          <div class="otp-display-row">
+            <div id="otp-code" class="otp-code-text">000 000</div>
+            <button id="copy-otp-btn" class="btn btn-copy" title="复制验证码">
+              复制
+            </button>
+          </div>
+          <div class="otp-timer-row">
+            <div class="timer-container">
+              <svg class="progress-ring" width="36" height="36">
+                <circle class="progress-ring-circle-bg" stroke="rgba(255, 255, 255, 0.1)" stroke-width="3" fill="transparent" r="15" cx="18" cy="18"/>
+                <circle id="timer-progress" class="progress-ring-circle" stroke="#6366f1" stroke-width="3" fill="transparent" r="15" cx="18" cy="18" stroke-dasharray="94.24" stroke-dashoffset="0"/>
+              </svg>
+              <span id="timer-text" class="timer-text-seconds">30</span>
+            </div>
+            <span class="timer-desc">验证码每 30 秒更新一次</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: Records Panel (History & Favorites) -->
+      <section class="panel records-panel">
+        <div class="panel-header tab-header">
+          <div class="tab-buttons">
+            <button id="tab-history" class="tab-btn active">历史记录</button>
+            <button id="tab-favorites" class="tab-btn">我的收藏</button>
+          </div>
+          <div class="record-actions">
+            <button id="export-btn" class="icon-btn tooltip-btn" title="导出数据">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+            </button>
+            <button id="import-btn" class="icon-btn tooltip-btn" title="导入数据">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+            </button>
+            <button id="clear-vault-btn" class="icon-btn tooltip-btn btn-danger-icon" title="清除所有数据">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="9" y1="9" x2="15" y2="15"></line><line x1="15" y1="9" x2="9" y2="15"></line></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="search-bar">
+          <div class="search-input-wrapper">
+            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+            <input type="text" id="record-search" placeholder="搜索备注、账号或发卡方...">
+          </div>
+        </div>
+
+        <!-- Scrollable list of entries -->
+        <div id="records-list-container" class="records-list">
+          <!-- Active placeholder for Locked, Empty or Loaded state -->
+          <div id="records-placeholder" class="placeholder-view">
+            <div class="placeholder-icon">
+              <!-- Default Icon -->
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+            </div>
+            <div class="placeholder-title">暂无记录</div>
+            <div class="placeholder-desc">启用自动保存或手动生成验证码后将在此记录。</div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="app-footer">
+      <p class="site-copyright">© 2026 <a href="https://hik.win" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:none;">hik.win</a> · 版权所有</p>
+    </footer>
+  </div>
+
+  <!-- ==================== CUSTOM MODALS ==================== -->
+
+  <!-- Modal Backdrop -->
+  <div id="modal-backdrop" class="modal-backdrop" style="display: none;"></div>
+
+  <!-- Modal 1: Setup Master Password -->
+  <div id="setup-master-modal" class="custom-modal" style="display: none;">
+    <div class="modal-header">
+      <h3>启用安全本地存储</h3>
+      <button class="modal-close-btn">&times;</button>
+    </div>
+    <div class="modal-body">
+      <p class="warning-alert">
+        <strong>安全提醒</strong>：为了防止其他恶意程序、浏览器插件或本地木马读取您的 2FA 密钥，您的历史记录将被加密保存在本地。请设置一个主密码，它将作为您加密密钥的解密凭证。
+      </p>
+      <div class="form-group">
+        <label for="setup-password-input">输入主密码 (建议 8 位以上且包含字母数字)</label>
+        <input type="password" id="setup-password-input" class="modal-input" placeholder="设置强主密码">
+      </div>
+      <div class="form-group">
+        <label for="setup-password-confirm">确认主密码</label>
+        <input type="password" id="setup-password-confirm" class="modal-input" placeholder="再次输入主密码">
+      </div>
+      <div class="strength-meter">
+        <div id="strength-bar" class="strength-bar"></div>
+        <span id="strength-text">密码强度：弱</span>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary modal-cancel">取消</button>
+      <button id="confirm-setup-btn" class="btn btn-primary">确定启用</button>
+    </div>
+  </div>
+
+  <!-- Modal 2: Unlock History (Master Password Entry) -->
+  <div id="unlock-modal" class="custom-modal" style="display: none;">
+    <div class="modal-header">
+      <h3>解锁本地记录</h3>
+      <button class="modal-close-btn">&times;</button>
+    </div>
+    <div class="modal-body">
+      <p>历史记录已处于加密锁定状态，请输入主密码解锁访问。</p>
+      <div class="form-group">
+        <label for="unlock-password-input">主密码</label>
+        <input type="password" id="unlock-password-input" class="modal-input" placeholder="输入您的主密码" autofocus>
+      </div>
+      <div id="unlock-error-msg" class="error-msg" style="display: none;">密码错误，解密失败！</div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary modal-cancel">取消</button>
+      <button id="confirm-unlock-btn" class="btn btn-primary">解锁</button>
+    </div>
+  </div>
+
+  <!-- Modal 3: Export Data -->
+  <div id="export-modal" class="custom-modal" style="display: none;">
+    <div class="modal-header">
+      <h3>加密导出数据</h3>
+      <button class="modal-close-btn">&times;</button>
+    </div>
+    <div class="modal-body">
+      <p>为了保障备份安全，导出的备份文件必须进行加密。请输入本次导出的加密密码：</p>
+      <div class="form-group">
+        <label for="export-password-input">加密密码 (请妥善保存，导入时需填入)</label>
+        <input type="password" id="export-password-input" class="modal-input" placeholder="请输入导出加密密码">
+      </div>
+      <div class="form-group">
+        <label for="export-password-confirm">确认加密密码</label>
+        <input type="password" id="export-password-confirm" class="modal-input" placeholder="请再次输入加密密码">
+      </div>
+      <div id="export-error-msg" class="error-msg" style="display: none;"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary modal-cancel">取消</button>
+      <button id="confirm-export-btn" class="btn btn-primary">导出</button>
+    </div>
+  </div>
+
+  <!-- Modal 4: Import Data -->
+  <div id="import-modal" class="custom-modal" style="display: none;">
+    <div class="modal-header">
+      <h3>解密导入数据</h3>
+      <button class="modal-close-btn">&times;</button>
+    </div>
+    <div class="modal-body">
+      <p>请选择加密的 2FA 备份文件，并输入正确的加密密码进行解密导入。</p>
+      <div class="form-group">
+        <label for="import-file-input">选择备份文件 (.json)</label>
+        <input type="file" id="import-file-input" accept=".json" class="modal-input-file">
+      </div>
+      <div class="form-group">
+        <label for="import-password-input">解密密码</label>
+        <input type="password" id="import-password-input" class="modal-input" placeholder="请输入备份文件的解密密码">
+      </div>
+      <div id="import-error-msg" class="error-msg" style="display: none;"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary modal-cancel">取消</button>
+      <button id="confirm-import-btn" class="btn btn-primary">解密导入</button>
+    </div>
+  </div>
+
+  <!-- Modal 5: Edit Remark / Note -->
+  <div id="remark-modal" class="custom-modal" style="display: none;">
+    <div class="modal-header">
+      <h3>修改备注信息</h3>
+      <button class="modal-close-btn">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label for="remark-input">备注 / 描述</label>
+        <input type="text" id="remark-input" class="modal-input" placeholder="输入该账号的备注">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary modal-cancel">取消</button>
+      <button id="confirm-remark-btn" class="btn btn-primary">确定修改</button>
+    </div>
+  </div>
+
+  <!-- Modal 6: Alert/Confirm Message Dialog -->
+  <div id="message-modal" class="custom-modal" style="display: none;">
+    <div class="modal-header">
+      <h3 id="msg-title">提示</h3>
+      <button class="modal-close-btn">&times;</button>
+    </div>
+    <div class="modal-body">
+      <p id="msg-content">操作成功！</p>
+    </div>
+    <div class="modal-footer">
+      <button id="msg-btn-cancel" class="btn btn-secondary" style="display: none;">取消</button>
+      <button id="msg-btn-ok" class="btn btn-primary">确定</button>
+    </div>
+  </div>
+
+  <!-- Modal 7: Clear All Cache Warning -->
+  <div id="clear-vault-modal" class="custom-modal" style="display: none;">
+    <div class="modal-header">
+      <h3 style="color: var(--danger);">危险操作：清空所有缓存数据</h3>
+      <button class="modal-close-btn">&times;</button>
+    </div>
+    <div class="modal-body">
+      <p class="warning-alert" style="background: var(--danger-bg); border-color: hsla(350, 80%, 55%, 0.3); color: hsl(350, 80%, 65%); margin: 0;">
+        <strong>高危警告</strong>：此操作将永久清空您保存在浏览器本地的所有密钥、历史记录和安全设置！此操作不可逆。如果未做加密备份，您的数据将无法找回。
+      </p>
+      <p>为确认您确实要清空所有数据，请在下方输入框中完整输入 <strong>确认清除所有数据</strong>：</p>
+      <div class="form-group">
+        <input type="text" id="clear-confirm-input" class="modal-input" placeholder="输入：确认清除所有数据" autocomplete="off">
+      </div>
+      <div id="clear-error-msg" class="error-msg" style="display: none;">输入的内容不匹配，清空失败。</div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary modal-cancel">取消</button>
+      <button id="confirm-clear-btn" class="btn btn-primary" style="background: var(--danger); box-shadow: 0 4px 15px rgba(239, 68, 68, 0.4);" disabled>确定永久清空</button>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

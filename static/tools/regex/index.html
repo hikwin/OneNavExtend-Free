@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+	<meta charset="utf-8" />
+	<script>if (!/\/$|\.html?$/i.test(location.pathname)) location.replace(location.pathname + '/' + location.search + location.hash);</script>
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+	<title>在线正则表达式测试器 - 实时高亮匹配与捕获分组调试 - 实用工具箱</title>
+	<meta name="description" content="免费在线正则表达式测试与调试工具，支持实时高亮匹配结果、查看捕获分组与命名分组、g/i/m/s 修饰符切换，内置邮箱、手机号、URL、IPv4、日期、身份证等常用正则模板。" />
+	<meta name="keywords" content="正则表达式测试,在线正则调试,Regex测试器,正则匹配高亮,捕获分组,常用正则表达式模板" />
+	<meta name="robots" content="index, follow" />
+	<meta property="og:type" content="website" />
+	<meta property="og:locale" content="zh_CN" />
+	<meta property="og:title" content="在线正则表达式测试器 - 实用工具箱" />
+	<meta property="og:description" content="实时高亮正则匹配结果与捕获分组，内置邮箱/IP/URL/手机号等常用正则模板。" />
+	<meta name="twitter:card" content="summary" />
+	<meta name="twitter:title" content="在线正则表达式测试器 - 实用工具箱" />
+	<meta name="twitter:description" content="实时高亮正则匹配与捕获分组调试工具，内置常用模板。" />
+	<script type="application/ld+json">
+	{
+		"@context": "https://schema.org",
+		"@type": "WebApplication",
+		"name": "正则表达式测试器",
+		"description": "支持实时高亮匹配、捕获分组查看与常用正则模板的离线正则表达式测试工具。",
+		"applicationCategory": "DeveloperApplication",
+		"operatingSystem": "Any",
+		"offers": { "@type": "Offer", "price": "0", "priceCurrency": "CNY" }
+	}
+	</script>
+	<style>
+		:root {
+			--bg: #f4f6f9;
+			--surface: #ffffff;
+			--surface-soft: #f7f8fb;
+			--border: #eaedf2;
+			--text: #1f2329;
+			--text-sec: #4e5969;
+			--text-muted: #86909c;
+			--accent: #f1404b;
+			--accent-soft: rgba(241, 64, 75, 0.09);
+			--hl0: rgba(241, 64, 75, 0.22);
+			--hl0-bd: #f1404b;
+			--hl1: rgba(59, 117, 251, 0.22);
+			--hl1-bd: #3b75fb;
+			--err-bg: rgba(220, 38, 38, 0.08);
+			--err: #dc2626;
+			--shadow-sm: 0 2px 12px rgba(24, 34, 51, 0.04);
+		}
+		body.dark-mode {
+			--bg: #141619;
+			--surface: #1e2126;
+			--surface-soft: #262a30;
+			--border: #2e333b;
+			--text: #eceff4;
+			--text-sec: #c2c8d1;
+			--text-muted: #868f9c;
+			--accent-soft: rgba(241, 64, 75, 0.18);
+			--hl0: rgba(241, 64, 75, 0.36);
+			--hl1: rgba(59, 117, 251, 0.36);
+			--err-bg: rgba(248, 113, 113, 0.14);
+			--err: #f87171;
+			--shadow-sm: 0 2px 12px rgba(0, 0, 0, 0.28);
+		}
+		* { margin: 0; padding: 0; box-sizing: border-box; }
+		body {
+			font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+			background: var(--bg); color: var(--text); min-height: 100vh;
+			display: flex; flex-direction: column; line-height: 1.6;
+			transition: background-color 0.25s, color 0.25s;
+		}
+		a { color: inherit; text-decoration: none; }
+		button, input, textarea { font-family: inherit; }
+
+		.topbar {
+			position: sticky; top: 0; z-index: 100; height: 58px;
+			background: rgba(255,255,255,0.88); backdrop-filter: blur(12px);
+			border-bottom: 1px solid var(--border);
+		}
+		body.dark-mode .topbar { background: rgba(30,33,38,0.88); }
+		.topbar-inner {
+			max-width: 1240px; height: 100%; margin: 0 auto; padding: 0 20px;
+			display: flex; align-items: center; justify-content: space-between; gap: 12px;
+		}
+		.brand { font-size: 16px; font-weight: 700; display: inline-flex; align-items: center; gap: 8px; }
+		.brand-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+		.topbar-right { display: flex; align-items: center; gap: 8px; }
+		.top-btn {
+			display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+			height: 34px; padding: 0 13px; border-radius: 17px; font-size: 13px;
+			background: var(--surface-soft); border: 1px solid var(--border); color: var(--text-sec);
+			cursor: pointer; transition: all 0.2s;
+		}
+		.top-btn:hover { color: var(--accent); border-color: var(--accent); }
+		.top-btn.icon { width: 34px; padding: 0; border-radius: 50%; }
+
+		.wrap {
+			flex: 1; max-width: 1240px; width: 100%; margin: 18px auto 36px; padding: 0 20px;
+			display: flex; flex-direction: column; gap: 14px;
+		}
+		.panel {
+			background: var(--surface); border: 1px solid var(--border);
+			border-radius: 14px; padding: 16px 18px; box-shadow: var(--shadow-sm);
+		}
+
+		.regex-bar {
+			display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+		}
+		.regex-input-wrap {
+			flex: 1; min-width: 240px; display: flex; align-items: center;
+			background: var(--surface-soft); border: 1px solid var(--border);
+			border-radius: 10px; padding: 0 12px; height: 42px; transition: border-color 0.2s;
+		}
+		.regex-input-wrap:focus-within { border-color: var(--accent); }
+		.slash { font-family: Consolas, Menlo, monospace; font-size: 18px; color: var(--accent); font-weight: 700; user-select: none; }
+		#patternInput {
+			flex: 1; border: none; background: transparent; color: var(--text);
+			font-family: Consolas, Menlo, monospace; font-size: 14.5px; padding: 0 8px; outline: none;
+		}
+		.flag-group { display: flex; align-items: center; gap: 6px; }
+		.flag-btn {
+			height: 36px; min-width: 36px; padding: 0 10px; border-radius: 8px;
+			border: 1px solid var(--border); background: var(--surface-soft); color: var(--text-sec);
+			font-family: Consolas, Menlo, monospace; font-size: 13.5px; font-weight: 600;
+			cursor: pointer; transition: all 0.18s;
+		}
+		.flag-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+		.btn {
+			height: 36px; padding: 0 13px; border-radius: 8px; border: 1px solid var(--border);
+			background: var(--surface-soft); color: var(--text-sec); font-size: 13px; cursor: pointer;
+			transition: all 0.18s; white-space: nowrap;
+		}
+		.btn:hover { border-color: var(--accent); color: var(--accent); }
+		.btn.sm { height: 28px; padding: 0 10px; font-size: 12px; }
+
+		.err-box {
+			display: none; margin-top: 10px; padding: 8px 12px; border-radius: 8px;
+			background: var(--err-bg); color: var(--err); font-size: 13px;
+			font-family: Consolas, Menlo, monospace;
+		}
+		.err-box.show { display: block; }
+
+		.presets {
+			display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-top: 12px;
+		}
+		.presets-label { font-size: 12.5px; color: var(--text-muted); margin-right: 4px; }
+		.chip {
+			height: 28px; padding: 0 11px; border-radius: 14px;
+			border: 1px solid var(--border); background: var(--surface-soft); color: var(--text-sec);
+			font-size: 12px; cursor: pointer; transition: all 0.18s;
+		}
+		.chip:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+
+		.main-grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 14px; align-items: start; }
+		.sec-head {
+			display: flex; align-items: center; justify-content: space-between; gap: 8px;
+			margin-bottom: 10px;
+		}
+		.sec-title { font-size: 14px; font-weight: 700; display: inline-flex; align-items: center; gap: 8px; }
+		.badge {
+			font-size: 12px; padding: 1px 8px; border-radius: 10px;
+			background: var(--accent-soft); color: var(--accent); font-weight: 600;
+		}
+
+		textarea.test-in {
+			width: 100%; min-height: 180px; padding: 12px; border-radius: 10px;
+			border: 1px solid var(--border); background: var(--surface-soft); color: var(--text);
+			font-family: Consolas, Menlo, monospace; font-size: 13.5px; line-height: 1.65;
+			resize: vertical; outline: none;
+		}
+		textarea.test-in:focus { border-color: var(--accent); }
+
+		.hl-box {
+			margin-top: 12px; padding: 12px; border-radius: 10px;
+			border: 1px solid var(--border); background: var(--surface-soft);
+			font-family: Consolas, Menlo, monospace; font-size: 13.5px; line-height: 1.7;
+			white-space: pre-wrap; word-break: break-all; min-height: 110px; max-height: 320px; overflow: auto;
+		}
+		.hl-box mark {
+			color: var(--text); padding: 1px 2px; border-radius: 3px;
+		}
+		.hl-box mark.m0 { background: var(--hl0); border-bottom: 2px solid var(--hl0-bd); }
+		.hl-box mark.m1 { background: var(--hl1); border-bottom: 2px solid var(--hl1-bd); }
+		.hl-box .zero-mark {
+			display: inline-block; width: 2px; height: 14px; vertical-align: middle;
+			background: var(--accent); margin: 0 1px;
+		}
+
+		.matches-list {
+			display: flex; flex-direction: column; gap: 8px; max-height: 520px; overflow: auto;
+		}
+		.match-card {
+			background: var(--surface-soft); border: 1px solid var(--border);
+			border-radius: 10px; padding: 10px 12px; font-size: 13px;
+		}
+		.match-head {
+			display: flex; align-items: center; justify-content: space-between; gap: 8px;
+			margin-bottom: 6px; font-size: 12px; color: var(--text-muted);
+		}
+		.match-idx { font-weight: 700; color: var(--accent); }
+		.match-val {
+			font-family: Consolas, Menlo, monospace; font-size: 13px; color: var(--text);
+			background: var(--surface); border: 1px solid var(--border);
+			border-radius: 6px; padding: 5px 8px; word-break: break-all; white-space: pre-wrap;
+		}
+		.groups-wrap { margin-top: 7px; display: flex; flex-direction: column; gap: 4px; }
+		.group-row {
+			display: flex; align-items: baseline; gap: 8px; font-size: 12.5px;
+			font-family: Consolas, Menlo, monospace;
+		}
+		.group-tag {
+			flex-shrink: 0; font-size: 11px; padding: 1px 6px; border-radius: 4px;
+			background: var(--accent-soft); color: var(--accent); font-weight: 600;
+		}
+		.group-val { color: var(--text-sec); word-break: break-all; }
+		.empty-state {
+			text-align: center; padding: 36px 12px; color: var(--text-muted); font-size: 13px;
+		}
+
+		.toast {
+			position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%) translateY(16px);
+			background: #1f2329; color: #fff; padding: 8px 16px; border-radius: 20px;
+			font-size: 13px; opacity: 0; pointer-events: none; transition: all 0.22s; z-index: 999;
+		}
+		body.dark-mode .toast { background: #eceff4; color: #141619; }
+		.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+		@media (max-width: 860px) {
+			.main-grid { grid-template-columns: 1fr; }
+		}
+	</style>
+</head>
+<body>
+	<script>
+		(function(){
+			function ck(n){var m=document.cookie.match(new RegExp('(?:^|;\\s*)'+n+'=([^;]*)'));return m?decodeURIComponent(m[1]):'';}
+			var d=false;
+			try{var a=localStorage.getItem('baisulight_mode'),b=localStorage.getItem('onenav_theme_mode');if(a==='dark'||a==='light')d=a==='dark';else if(b==='dark'||b==='light')d=b==='dark';else if(ck('theme')==='dark')d=true;else d=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches;}catch(e){}
+			if(d)document.body.classList.add('dark-mode');
+		})();
+	</script>
+
+	<header class="topbar">
+		<div class="topbar-inner">
+			<h1 class="brand"><span class="brand-dot"></span>正则表达式测试器</h1>
+			<div class="topbar-right">
+				<a href="../index.html" class="top-btn">← 工具箱</a>
+				<a href="../../../" class="top-btn">主页</a>
+				<button type="button" class="top-btn icon" id="themeBtn" title="切换日间/夜间模式"></button>
+			</div>
+		</div>
+	</header>
+
+	<main class="wrap">
+		<section class="panel">
+			<div class="regex-bar">
+				<div class="regex-input-wrap">
+					<span class="slash">/</span>
+					<input type="text" id="patternInput" placeholder="输入正则表达式，例如 ([a-zA-Z0-9._%+-]+)@([a-zA-Z0-9.-]+\.[a-zA-Z]{2,})" spellcheck="false" />
+					<span class="slash">/</span>
+					<span id="flagsPreview" style="font-family:Consolas,Menlo,monospace;font-size:14px;color:var(--text-muted);margin-left:4px;">g</span>
+				</div>
+				<div class="flag-group" id="flagGroup">
+					<button type="button" class="flag-btn active" data-flag="g" title="全局匹配 (Global)">g</button>
+					<button type="button" class="flag-btn" data-flag="i" title="忽略大小写 (Ignore Case)">i</button>
+					<button type="button" class="flag-btn" data-flag="m" title="多行模式 (Multiline)">m</button>
+					<button type="button" class="flag-btn" data-flag="s" title="点号匹配换行 (DotAll)">s</button>
+				</div>
+				<button type="button" class="btn" id="copyRegexBtn">复制正则</button>
+			</div>
+			<div class="err-box" id="errBox"></div>
+			<div class="presets" id="presetsBar">
+				<span class="presets-label">常用模板：</span>
+			</div>
+		</section>
+
+		<div class="main-grid">
+			<section class="panel">
+				<div class="sec-head">
+					<div class="sec-title">测试文本</div>
+					<button type="button" class="btn sm" id="clearTextBtn">清空文本</button>
+				</div>
+				<textarea class="test-in" id="testText" placeholder="在此粘贴或输入需要测试的文本..." spellcheck="false"></textarea>
+				<div class="sec-head" style="margin-top:14px;">
+					<div class="sec-title">实时高亮预览</div>
+					<span style="font-size:12px;color:var(--text-muted);" id="hlHint">相邻匹配交替着色</span>
+				</div>
+				<div class="hl-box" id="hlPreview"></div>
+			</section>
+
+			<section class="panel">
+				<div class="sec-head">
+					<div class="sec-title">匹配结果与捕获分组 <span class="badge" id="matchCount">0 处</span></div>
+					<button type="button" class="btn sm" id="copyMatchesBtn">提取全部匹配</button>
+				</div>
+				<div class="matches-list" id="matchesList">
+					<div class="empty-state">输入正则表达式和测试文本即可实时查看匹配结果</div>
+				</div>
+			</section>
+		</div>
+	</main>
+
+	<div class="toast" id="toast">已复制</div>
+
+	<script>
+		// 主题同步
+		var themeBtn = document.getElementById('themeBtn');
+		var SUN = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>';
+		var MOON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+		function syncThemeBtn() {
+			themeBtn.innerHTML = document.body.classList.contains('dark-mode') ? SUN : MOON;
+		}
+		syncThemeBtn();
+		themeBtn.addEventListener('click', function() {
+			var dark = document.body.classList.toggle('dark-mode');
+			var mode = dark ? 'dark' : 'light';
+			try {
+				localStorage.setItem('baisulight_mode', mode);
+				localStorage.setItem('onenav_theme_mode', mode);
+			} catch (e) {}
+			syncThemeBtn();
+		});
+		window.addEventListener('storage', function(e) {
+			if (e.key === 'baisulight_mode' || e.key === 'onenav_theme_mode') {
+				document.body.classList.toggle('dark-mode', e.newValue === 'dark');
+				syncThemeBtn();
+			}
+		});
+
+		var toastTimer = null;
+		function showToast(msg) {
+			var t = document.getElementById('toast');
+			t.textContent = msg;
+			t.classList.add('show');
+			clearTimeout(toastTimer);
+			toastTimer = setTimeout(function() { t.classList.remove('show'); }, 1600);
+		}
+		function copyText(text) {
+			if (!text) return;
+			function fallback() {
+				var ta = document.createElement('textarea');
+				ta.value = text;
+				document.body.appendChild(ta);
+				ta.select();
+				try { document.execCommand('copy'); showToast('已复制到剪贴板'); } catch (e) { showToast('复制失败，请手动复制'); }
+				document.body.removeChild(ta);
+			}
+			if (navigator.clipboard && navigator.clipboard.writeText) {
+				navigator.clipboard.writeText(text).then(function() { showToast('已复制到剪贴板'); }, fallback);
+			} else {
+				fallback();
+			}
+		}
+		function escHtml(s) {
+			return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+		}
+
+		// 常用模板
+		var PRESETS = [
+			{
+				name: '邮箱地址',
+				pattern: '([a-zA-Z0-9._%+-]+)@([a-zA-Z0-9.-]+\\.[a-zA-Z]{2,})',
+				flags: 'g',
+				sample: '联系邮箱：admin@example.com，技术支持 support_01@onenav.org，无效地址 test@localhost'
+			},
+			{
+				name: '中国手机号',
+				pattern: '(?<!\\d)(1[3-9]\\d)(\\d{4})(\\d{4})(?!\\d)',
+				flags: 'g',
+				sample: '客服电话：13800138000，备用手机 18612345678，非手机号 12345678901 / 138001380001'
+			},
+			{
+				name: 'URL 网址',
+				pattern: '(https?:\\/\\/)([\\w.-]+)(:[0-9]+)?(\\/[^\\s"\'<>]*)?',
+				flags: 'gi',
+				sample: '项目主页：https://github.com/hikwin/OneNavExtend-Free\n本地测试：http://127.0.0.1:8080/index.php?c=admin'
+			},
+			{
+				name: 'IPv4 地址',
+				pattern: '\\b((?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)\\.){3}(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)\\b',
+				flags: 'g',
+				sample: '内网网关 192.168.1.1，DNS 8.8.8.8，错误示例 999.10.0.1 与 10.0.0.256'
+			},
+			{
+				name: '日期 YYYY-MM-DD',
+				pattern: '(\\d{4})-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])',
+				flags: 'g',
+				sample: '发布日期：2026-12-28，历史版本 2025-10-01，非法日期 2026-13-40'
+			},
+			{
+				name: '身份证号 (18位)',
+				pattern: '\\b([1-9]\\d{5})(19|20)(\\d{2})(0[1-9]|1[0-2])(0[1-9]|[12]\\d|3[01])(\\d{3}[0-9Xx])\\b',
+				flags: 'g',
+				sample: '示例号码：11010519900307123X，另一条 310101200012019876'
+			},
+			{
+				name: '中文字符',
+				pattern: '[\\u4e00-\\u9fa5]+',
+				flags: 'g',
+				sample: 'OneNav 网址导航 v0.9.31 — 纯本地运行的实用工具箱！'
+			},
+			{
+				name: 'HTML 标签',
+				pattern: '<([a-zA-Z][a-zA-Z0-9-]*)\\b[^>]*>(.*?)<\\/\\1>',
+				flags: 'gs',
+				sample: '<div class="card"><h3>标题</h3><p>正文内容</p></div>'
+			},
+			{
+				name: '十六进制颜色',
+				pattern: '#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{3})\\b',
+				flags: 'g',
+				sample: '主题色 #f1404b，背景色 #f4f6f9，纯白 #fff，无效色 #12345z'
+			}
+		];
+
+		var patternInput = document.getElementById('patternInput');
+		var testText = document.getElementById('testText');
+		var flagsPreview = document.getElementById('flagsPreview');
+		var errBox = document.getElementById('errBox');
+		var hlPreview = document.getElementById('hlPreview');
+		var matchesList = document.getElementById('matchesList');
+		var matchCount = document.getElementById('matchCount');
+		var flagBtns = document.querySelectorAll('.flag-btn');
+		var lastMatches = [];
+
+		function getFlags() {
+			var f = '';
+			flagBtns.forEach(function(b) { if (b.classList.contains('active')) f += b.getAttribute('data-flag'); });
+			return f;
+		}
+		function setFlags(str) {
+			flagBtns.forEach(function(b) {
+				b.classList.toggle('active', str.indexOf(b.getAttribute('data-flag')) !== -1);
+			});
+			flagsPreview.textContent = getFlags();
+		}
+
+		// 渲染模板按钮
+		var presetsBar = document.getElementById('presetsBar');
+		PRESETS.forEach(function(p) {
+			var btn = document.createElement('button');
+			btn.type = 'button';
+			btn.className = 'chip';
+			btn.textContent = p.name;
+			btn.addEventListener('click', function() {
+				patternInput.value = p.pattern;
+				setFlags(p.flags);
+				testText.value = p.sample;
+				runTest();
+			});
+			presetsBar.appendChild(btn);
+		});
+
+		flagBtns.forEach(function(btn) {
+			btn.addEventListener('click', function() {
+				btn.classList.toggle('active');
+				flagsPreview.textContent = getFlags();
+				runTest();
+			});
+		});
+
+		function runTest() {
+			var pat = patternInput.value;
+			var flags = getFlags();
+			var text = testText.value;
+			lastMatches = [];
+
+			if (!pat) {
+				errBox.classList.remove('show');
+				hlPreview.innerHTML = escHtml(text) || '<span style="color:var(--text-muted);">（无文本）</span>';
+				matchCount.textContent = '0 处';
+				matchesList.innerHTML = '<div class="empty-state">请输入正则表达式</div>';
+				return;
+			}
+
+			var regex;
+			try {
+				regex = new RegExp(pat, flags);
+				errBox.classList.remove('show');
+			} catch (e) {
+				errBox.textContent = '正则语法错误：' + e.message;
+				errBox.classList.add('show');
+				hlPreview.innerHTML = escHtml(text);
+				matchCount.textContent = '0 处';
+				matchesList.innerHTML = '<div class="empty-state">请修正正则表达式语法</div>';
+				return;
+			}
+
+			var MAX_MATCHES = 1000;
+			var matches = [];
+			if (flags.indexOf('g') !== -1) {
+				var m;
+				while ((m = regex.exec(text)) !== null) {
+					matches.push({
+						index: m.index,
+						text: m[0],
+						groups: m.slice(1),
+						named: m.groups || null
+					});
+					if (m[0].length === 0) regex.lastIndex++;
+					if (matches.length >= MAX_MATCHES) break;
+				}
+			} else {
+				var single = regex.exec(text);
+				if (single) {
+					matches.push({
+						index: single.index,
+						text: single[0],
+						groups: single.slice(1),
+						named: single.groups || null
+					});
+				}
+			}
+
+			lastMatches = matches;
+			matchCount.textContent = matches.length + (matches.length >= MAX_MATCHES ? '+ 处' : ' 处');
+
+			// 高亮预览
+			if (!matches.length) {
+				hlPreview.innerHTML = escHtml(text) || '<span style="color:var(--text-muted);">（无文本）</span>';
+				matchesList.innerHTML = '<div class="empty-state">未匹配到任何内容</div>';
+				return;
+			}
+
+			var html = '';
+			var cursor = 0;
+			for (var i = 0; i < matches.length; i++) {
+				var item = matches[i];
+				if (item.index > cursor) html += escHtml(text.slice(cursor, item.index));
+				if (item.text.length === 0) {
+					html += '<span class="zero-mark" title="零宽匹配 @ ' + item.index + '"></span>';
+				} else {
+					html += '<mark class="m' + (i % 2) + '">' + escHtml(item.text) + '</mark>';
+				}
+				cursor = item.index + item.text.length;
+			}
+			if (cursor < text.length) html += escHtml(text.slice(cursor));
+			hlPreview.innerHTML = html;
+
+			// 匹配列表与分组
+			var cards = '';
+			for (var j = 0; j < matches.length; j++) {
+				var it = matches[j];
+				var grpHtml = '';
+				if (it.groups.length) {
+					grpHtml += '<div class="groups-wrap">';
+					for (var g = 0; g < it.groups.length; g++) {
+						var gv = it.groups[g] === undefined ? '(未匹配)' : escHtml(it.groups[g]);
+						grpHtml += '<div class="group-row"><span class="group-tag">Group ' + (g + 1) + '</span><span class="group-val">' + gv + '</span></div>';
+					}
+					if (it.named) {
+						Object.keys(it.named).forEach(function(k) {
+							var nv = it.named[k] === undefined ? '(未匹配)' : escHtml(it.named[k]);
+							grpHtml += '<div class="group-row"><span class="group-tag">' + escHtml(k) + '</span><span class="group-val">' + nv + '</span></div>';
+						});
+					}
+					grpHtml += '</div>';
+				}
+				cards +=
+					'<div class="match-card">' +
+						'<div class="match-head">' +
+							'<span class="match-idx">#' + (j + 1) + '</span>' +
+							'<span>位置 ' + it.index + ' - ' + (it.index + it.text.length) + '（长度 ' + it.text.length + '）</span>' +
+						'</div>' +
+						'<div class="match-val">' + (it.text.length ? escHtml(it.text) : '<span style="color:var(--text-muted);">(空串 / 零宽匹配)</span>') + '</div>' +
+						grpHtml +
+					'</div>';
+			}
+			matchesList.innerHTML = cards;
+		}
+
+		patternInput.addEventListener('input', runTest);
+		testText.addEventListener('input', runTest);
+		document.getElementById('clearTextBtn').addEventListener('click', function() {
+			testText.value = '';
+			runTest();
+		});
+		document.getElementById('copyRegexBtn').addEventListener('click', function() {
+			var pat = patternInput.value;
+			if (!pat) return;
+			copyText('/' + pat + '/' + getFlags());
+		});
+		document.getElementById('copyMatchesBtn').addEventListener('click', function() {
+			if (!lastMatches.length) { showToast('当前没有匹配结果'); return; }
+			copyText(lastMatches.map(function(m) { return m.text; }).join('\n'));
+		});
+
+		// 默认载入第一个模板作为演示
+		patternInput.value = PRESETS[0].pattern;
+		setFlags(PRESETS[0].flags);
+		testText.value = PRESETS[0].sample;
+		runTest();
+	</script>
+
+	<footer class="site-copyright" style="width:100%;text-align:center;padding:12px 16px 16px;font-size:12px;line-height:1.5;color:inherit;opacity:0.65;flex-shrink:0;">© 2026 <a href="https://hik.win" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:none;">hik.win</a> · 版权所有</footer>
+</body>
+</html>

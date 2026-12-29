@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+	<meta charset="utf-8" />
+	<script>if (!/\/$|\.html?$/i.test(location.pathname)) location.replace(location.pathname + '/' + location.search + location.hash);</script>
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+	<title>在线图片压缩与格式转换 - JPG/PNG/WebP本地无损缩放 - 实用工具箱</title>
+	<meta name="description" content="免费在线本地图片压缩与格式转换工具，基于浏览器 Canvas 支持 JPG、PNG、WebP 互转、画质调节与等比缩放，支持粘贴与批量处理，图片不上传服务器。" />
+	<meta name="keywords" content="在线图片压缩,图片格式转换,JPG转WebP,PNG转JPG,本地图片压缩,Canvas图片缩放,离线工具" />
+	<meta name="robots" content="index, follow" />
+	<meta property="og:type" content="website" />
+	<meta property="og:locale" content="zh_CN" />
+	<meta property="og:title" content="在线图片压缩与格式转换 - 实用工具箱" />
+	<meta property="og:description" content="基于 Canvas 本地压缩与 JPG/PNG/WebP 格式互转，支持画质调节与批量缩放，保护隐私。" />
+	<meta name="twitter:card" content="summary" />
+	<meta name="twitter:title" content="在线图片压缩与格式转换 - 实用工具箱" />
+	<meta name="twitter:description" content="基于 Canvas 本地压缩与 JPG/PNG/WebP 格式互转，图片不上传服务器。" />
+	<script type="application/ld+json">
+	{
+		"@context": "https://schema.org",
+		"@type": "WebApplication",
+		"name": "本地图片压缩与格式转换",
+		"description": "基于浏览器 Canvas 的本地图片压缩与 JPG/PNG/WebP 格式互转工具，支持批量处理与缩放。",
+		"applicationCategory": "MultimediaApplication",
+		"operatingSystem": "Any",
+		"offers": { "@type": "Offer", "price": "0", "priceCurrency": "CNY" }
+	}
+	</script>
+	<style>
+		:root {
+			--bg: #f4f6f9;
+			--surface: #ffffff;
+			--surface-soft: #f7f8fb;
+			--border: #eaedf2;
+			--text: #1f2329;
+			--text-sec: #4e5969;
+			--text-muted: #86909c;
+			--accent: #f1404b;
+			--accent-soft: rgba(241, 64, 75, 0.09);
+			--safe: #00b42a;
+			--safe-soft: rgba(0, 180, 42, 0.1);
+			--shadow-sm: 0 2px 12px rgba(24, 34, 51, 0.04);
+		}
+		body.dark-mode {
+			--bg: #141619;
+			--surface: #1e2126;
+			--surface-soft: #262a30;
+			--border: #2e333b;
+			--text: #eceff4;
+			--text-sec: #c2c8d1;
+			--text-muted: #868f9c;
+			--accent-soft: rgba(241, 64, 75, 0.18);
+			--safe-soft: rgba(0, 180, 42, 0.18);
+			--shadow-sm: 0 2px 12px rgba(0, 0, 0, 0.28);
+		}
+		* { margin: 0; padding: 0; box-sizing: border-box; }
+		body {
+			font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+			background: var(--bg);
+			color: var(--text);
+			min-height: 100vh;
+			display: flex;
+			flex-direction: column;
+			line-height: 1.6;
+			transition: background-color 0.25s, color 0.25s;
+		}
+		a { color: inherit; text-decoration: none; }
+		button, input, select { font-family: inherit; }
+
+		.topbar {
+			position: sticky; top: 0; z-index: 100; height: 58px;
+			background: rgba(255,255,255,0.88); backdrop-filter: blur(12px);
+			border-bottom: 1px solid var(--border);
+		}
+		body.dark-mode .topbar { background: rgba(30,33,38,0.88); }
+		.topbar-inner {
+			max-width: 1140px; height: 100%; margin: 0 auto; padding: 0 20px;
+			display: flex; align-items: center; justify-content: space-between; gap: 12px;
+		}
+		.brand { font-size: 16px; font-weight: 700; display: inline-flex; align-items: center; gap: 8px; }
+		.brand-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+		.topbar-right { display: flex; align-items: center; gap: 8px; }
+		.top-btn {
+			display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+			height: 34px; padding: 0 13px; border-radius: 17px; font-size: 13px;
+			background: var(--surface-soft); border: 1px solid var(--border); color: var(--text-sec);
+			cursor: pointer; transition: all 0.2s;
+		}
+		.top-btn:hover { color: var(--accent); border-color: var(--accent); }
+		.top-btn.icon { width: 34px; padding: 0; border-radius: 50%; }
+
+		.wrap {
+			flex: 1; max-width: 1140px; width: 100%; margin: 22px auto 40px; padding: 0 20px;
+			display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 20px; align-items: start;
+		}
+		.panel {
+			background: var(--surface); border: 1px solid var(--border);
+			border-radius: 14px; padding: 20px; box-shadow: var(--shadow-sm);
+		}
+		.panel-title {
+			font-size: 15px; font-weight: 700; margin-bottom: 16px;
+			padding-left: 10px; border-left: 3px solid var(--accent); line-height: 1.2;
+		}
+
+		.dropzone {
+			border: 2px dashed var(--border); border-radius: 12px; padding: 28px 16px;
+			text-align: center; cursor: pointer; background: var(--surface-soft);
+			transition: all 0.2s; margin-bottom: 18px;
+		}
+		.dropzone:hover, .dropzone.drag { border-color: var(--accent); background: var(--accent-soft); }
+		.dropzone p { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+		.dropzone span { font-size: 12px; color: var(--text-muted); }
+
+		.field { margin-bottom: 14px; }
+		.field label { display: flex; justify-content: space-between; font-size: 13px; color: var(--text-sec); margin-bottom: 6px; font-weight: 500; }
+		.field select, .field input[type="number"] {
+			width: 100%; height: 38px; padding: 0 12px; border-radius: 8px;
+			border: 1px solid var(--border); background: var(--surface-soft); color: var(--text); font-size: 13px; outline: none;
+		}
+		.field select:focus, .field input[type="number"]:focus { border-color: var(--accent); }
+		.field input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+		.dim-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+		.presets { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+		.preset-btn {
+			padding: 3px 9px; border-radius: 12px; border: 1px solid var(--border);
+			background: var(--surface-soft); color: var(--text-sec); font-size: 12px; cursor: pointer;
+		}
+		.preset-btn:hover { border-color: var(--accent); color: var(--accent); }
+		.check-row { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-sec); margin-bottom: 14px; cursor: pointer; }
+		.check-row input { accent-color: var(--accent); }
+
+		.btn-primary {
+			width: 100%; height: 42px; border: none; border-radius: 10px;
+			background: linear-gradient(135deg, #f1404b 0%, #ff6b4a 100%);
+			color: #fff; font-size: 14px; font-weight: 600; cursor: pointer;
+			transition: opacity 0.2s;
+		}
+		.btn-primary:hover { opacity: 0.92; }
+		.btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+		.btn-sub {
+			width: 100%; height: 38px; margin-top: 8px; border-radius: 10px;
+			border: 1px solid var(--border); background: var(--surface-soft);
+			color: var(--text-sec); font-size: 13px; cursor: pointer;
+		}
+		.btn-sub:hover { border-color: var(--accent); color: var(--accent); }
+
+		/* 右侧结果区 */
+		.result-list { display: flex; flex-direction: column; gap: 14px; }
+		.empty-box {
+			text-align: center; padding: 64px 20px; color: var(--text-muted); font-size: 14px;
+		}
+		.img-item {
+			display: grid; grid-template-columns: 110px minmax(0, 1fr) auto; gap: 16px;
+			align-items: center; padding: 14px; border-radius: 12px;
+			background: var(--surface-soft); border: 1px solid var(--border);
+		}
+		.thumb {
+			width: 110px; height: 82px; border-radius: 8px; overflow: hidden;
+			background: repeating-conic-gradient(#d8dce3 0% 25%, transparent 0% 50%) 50% / 14px 14px;
+			display: flex; align-items: center; justify-content: center;
+		}
+		body.dark-mode .thumb { background: repeating-conic-gradient(#2e333b 0% 25%, transparent 0% 50%) 50% / 14px 14px; }
+		.thumb img { max-width: 100%; max-height: 100%; object-fit: contain; }
+		.item-info { min-width: 0; }
+		.item-name { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 6px; }
+		.item-stats { display: flex; flex-wrap: wrap; gap: 8px; font-size: 12px; color: var(--text-muted); }
+		.pill { padding: 2px 8px; border-radius: 10px; background: var(--surface); border: 1px solid var(--border); }
+		.pill.saved { background: var(--safe-soft); color: var(--safe); border-color: transparent; font-weight: 600; }
+		.pill.bigger { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+		.item-acts { display: flex; flex-direction: column; gap: 6px; }
+		.dl-btn {
+			padding: 7px 16px; border-radius: 8px; border: none; background: var(--accent);
+			color: #fff; font-size: 13px; font-weight: 600; cursor: pointer; text-align: center;
+		}
+		.dl-btn:hover { opacity: 0.9; }
+		.rm-btn {
+			padding: 5px 12px; border-radius: 8px; border: 1px solid var(--border);
+			background: var(--surface); color: var(--text-muted); font-size: 12px; cursor: pointer;
+		}
+		.rm-btn:hover { color: var(--accent); border-color: var(--accent); }
+
+		@media (max-width: 820px) {
+			.wrap { grid-template-columns: 1fr; }
+			.img-item { grid-template-columns: 80px minmax(0, 1fr); }
+			.thumb { width: 80px; height: 64px; }
+			.item-acts { grid-column: 1 / -1; flex-direction: row; }
+			.item-acts .dl-btn, .item-acts .rm-btn { flex: 1; }
+		}
+	</style>
+</head>
+<body>
+	<script>
+		(function(){
+			function ck(n){var m=document.cookie.match(new RegExp('(?:^|;\\s*)'+n+'=([^;]*)'));return m?decodeURIComponent(m[1]):'';}
+			var d=false;
+			try{var a=localStorage.getItem('baisulight_mode'),b=localStorage.getItem('onenav_theme_mode');if(a==='dark'||a==='light')d=a==='dark';else if(b==='dark'||b==='light')d=b==='dark';else if(ck('theme')==='dark')d=true;else d=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches;}catch(e){}
+			if(d)document.body.classList.add('dark-mode');
+		})();
+	</script>
+
+	<header class="topbar">
+		<div class="topbar-inner">
+			<h1 class="brand"><span class="brand-dot"></span>本地图片压缩与格式转换</h1>
+			<div class="topbar-right">
+				<a href="../index.html" class="top-btn">← 工具箱</a>
+				<a href="../../../" class="top-btn">主页</a>
+				<button type="button" class="top-btn icon" id="themeToggle" title="切换日间/夜间模式"></button>
+			</div>
+		</div>
+	</header>
+
+	<main class="wrap">
+		<section class="panel">
+			<div class="panel-title">压缩与转换参数</div>
+
+			<div class="dropzone" id="dropzone">
+				<p>点击选择、拖拽或 Ctrl+V 粘贴图片</p>
+				<span>支持 JPG / PNG / WebP / GIF / SVG，可批量处理，100% 本地运算</span>
+				<input type="file" id="fileInput" accept="image/*" multiple style="display:none;" />
+			</div>
+
+			<div class="field">
+				<label><span>输出格式</span></label>
+				<select id="formatSelect">
+					<option value="image/webp">WebP（体积最小，推荐网页用）</option>
+					<option value="image/jpeg">JPG / JPEG（兼容性最好）</option>
+					<option value="image/png">PNG（支持透明背景）</option>
+				</select>
+			</div>
+
+			<div class="field" id="qualityField">
+				<label><span>画质压缩</span><strong id="qualityVal">82%</strong></label>
+				<input type="range" id="qualityRange" min="10" max="100" value="82" />
+			</div>
+
+			<div class="field">
+				<label><span>缩放尺寸（留空保持原尺寸）</span></label>
+				<div class="dim-row">
+					<input type="number" id="maxWidth" min="1" max="8000" placeholder="最大宽度 px" />
+					<input type="number" id="maxHeight" min="1" max="8000" placeholder="最大高度 px" />
+				</div>
+				<div class="presets">
+					<button type="button" class="preset-btn" data-w="" data-h="">原尺寸</button>
+					<button type="button" class="preset-btn" data-w="128" data-h="128">128 图标</button>
+					<button type="button" class="preset-btn" data-w="512" data-h="512">512 Logo</button>
+					<button type="button" class="preset-btn" data-w="1200" data-h="">1200 宽</button>
+					<button type="button" class="preset-btn" data-w="1920" data-h="">1920 宽</button>
+				</div>
+			</div>
+
+			<label class="check-row">
+				<input type="checkbox" id="keepRatio" checked />
+				<span>锁定宽高比（按最大宽高内等比缩放）</span>
+			</label>
+
+			<button type="button" class="btn-primary" id="reprocessBtn" disabled>重新按当前参数转换全部</button>
+			<button type="button" class="btn-sub" id="clearAllBtn">清空列表</button>
+		</section>
+
+		<section class="panel">
+			<div class="panel-title">转换结果（纯浏览器本地 Canvas 处理，不上传服务器）</div>
+			<div class="result-list" id="resultList">
+				<div class="empty-box" id="emptyBox">尚未添加图片，请在左侧选择或直接粘贴图片</div>
+			</div>
+		</section>
+	</main>
+
+	<script>
+		(function() {
+			// 主题切换与同步
+			var toggleBtn = document.getElementById('themeToggle');
+			var SUN = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>';
+			var MOON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+			function syncThemeIcon() { toggleBtn.innerHTML = document.body.classList.contains('dark-mode') ? SUN : MOON; }
+			syncThemeIcon();
+			toggleBtn.addEventListener('click', function() {
+				var dark = document.body.classList.toggle('dark-mode');
+				syncThemeIcon();
+				try { localStorage.setItem('baisulight_mode', dark ? 'dark' : 'light'); localStorage.setItem('onenav_theme_mode', dark ? 'dark' : 'light'); } catch (e) {}
+			});
+			window.addEventListener('storage', function(e) {
+				if (e.key === 'baisulight_mode' || e.key === 'onenav_theme_mode') {
+					document.body.classList.toggle('dark-mode', e.newValue === 'dark');
+					syncThemeIcon();
+				}
+			});
+
+			// 图片处理逻辑
+			var dropzone = document.getElementById('dropzone');
+			var fileInput = document.getElementById('fileInput');
+			var formatSelect = document.getElementById('formatSelect');
+			var qualityRange = document.getElementById('qualityRange');
+			var qualityVal = document.getElementById('qualityVal');
+			var qualityField = document.getElementById('qualityField');
+			var maxWidth = document.getElementById('maxWidth');
+			var maxHeight = document.getElementById('maxHeight');
+			var keepRatio = document.getElementById('keepRatio');
+			var reprocessBtn = document.getElementById('reprocessBtn');
+			var clearAllBtn = document.getElementById('clearAllBtn');
+			var resultList = document.getElementById('resultList');
+			var emptyBox = document.getElementById('emptyBox');
+
+			var items = []; // { id, file, img, origW, origH, outUrl, outBlob, outW, outH, ext }
+
+			function fmtBytes(b) {
+				if (b < 1024) return b + ' B';
+				if (b < 1024 * 1024) return (b / 1024).toFixed(1) + ' KB';
+				return (b / (1024 * 1024)).toFixed(2) + ' MB';
+			}
+
+			qualityRange.addEventListener('input', function() { qualityVal.textContent = this.value + '%'; });
+			formatSelect.addEventListener('change', function() {
+				qualityField.style.opacity = this.value === 'image/png' ? '0.45' : '1';
+			});
+			document.querySelectorAll('.preset-btn').forEach(function(btn) {
+				btn.addEventListener('click', function() {
+					maxWidth.value = this.dataset.w;
+					maxHeight.value = this.dataset.h;
+					if (items.length) processAll();
+				});
+			});
+
+			dropzone.addEventListener('click', function() { fileInput.click(); });
+			dropzone.addEventListener('dragover', function(e) { e.preventDefault(); dropzone.classList.add('drag'); });
+			dropzone.addEventListener('dragleave', function() { dropzone.classList.remove('drag'); });
+			dropzone.addEventListener('drop', function(e) {
+				e.preventDefault(); dropzone.classList.remove('drag');
+				if (e.dataTransfer.files.length) addFiles(e.dataTransfer.files);
+			});
+			fileInput.addEventListener('change', function() {
+				if (this.files.length) addFiles(this.files);
+				this.value = '';
+			});
+			document.addEventListener('paste', function(e) {
+				var clip = e.clipboardData && e.clipboardData.items;
+				if (!clip) return;
+				var files = [];
+				for (var i = 0; i < clip.length; i++) {
+					if (clip[i].type.indexOf('image/') === 0) {
+						var f = clip[i].getAsFile();
+						if (f) files.push(f);
+					}
+				}
+				if (files.length) addFiles(files);
+			});
+
+			function addFiles(fileList) {
+				Array.from(fileList).forEach(function(file) {
+					if (!file.type || file.type.indexOf('image/') !== 0) return;
+					var reader = new FileReader();
+					reader.onload = function(ev) {
+						var img = new Image();
+						img.onload = function() {
+							var entry = {
+								id: Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+								file: file, img: img, origW: img.naturalWidth, origH: img.naturalHeight,
+								outUrl: '', outBlob: null, outW: 0, outH: 0, ext: 'webp'
+							};
+							items.push(entry);
+							convertOne(entry).then(renderList);
+						};
+						img.onerror = function() {
+							alert('无法解码图片「' + (file.name || '未命名') + '」，请确认格式受当前浏览器支持');
+						};
+						img.src = ev.target.result;
+					};
+					reader.readAsDataURL(file);
+				});
+			}
+
+			function convertOne(entry) {
+				return new Promise(function(resolve) {
+					var mime = formatSelect.value;
+					var q = parseInt(qualityRange.value, 10) / 100;
+					var mw = parseInt(maxWidth.value, 10) || 0;
+					var mh = parseInt(maxHeight.value, 10) || 0;
+					var w = entry.origW, h = entry.origH;
+
+					if (mw > 0 || mh > 0) {
+						if (keepRatio.checked) {
+							var rw = mw > 0 ? mw / w : Infinity;
+							var rh = mh > 0 ? mh / h : Infinity;
+							var scale = Math.min(rw, rh);
+							if (scale < 1) { w = Math.max(1, Math.round(w * scale)); h = Math.max(1, Math.round(h * scale)); }
+						} else {
+							w = mw > 0 ? mw : w;
+							h = mh > 0 ? mh : h;
+						}
+					}
+
+					var canvas = document.createElement('canvas');
+					canvas.width = w;
+					canvas.height = h;
+					var ctx = canvas.getContext('2d');
+					if (mime === 'image/jpeg') {
+						ctx.fillStyle = '#ffffff';
+						ctx.fillRect(0, 0, w, h);
+					}
+					ctx.drawImage(entry.img, 0, 0, w, h);
+
+					canvas.toBlob(function(blob) {
+						if (entry.outUrl) URL.revokeObjectURL(entry.outUrl);
+						entry.outBlob = blob;
+						entry.outUrl = blob ? URL.createObjectURL(blob) : '';
+						entry.outW = w;
+						entry.outH = h;
+						entry.ext = mime === 'image/jpeg' ? 'jpg' : (mime === 'image/png' ? 'png' : 'webp');
+						resolve();
+					}, mime, mime === 'image/png' ? undefined : q);
+				});
+			}
+
+			function processAll() {
+				Promise.all(items.map(convertOne)).then(renderList);
+			}
+
+			reprocessBtn.addEventListener('click', processAll);
+			clearAllBtn.addEventListener('click', function() {
+				items.forEach(function(it) { if (it.outUrl) URL.revokeObjectURL(it.outUrl); });
+				items = [];
+				renderList();
+			});
+
+			function renderList() {
+				reprocessBtn.disabled = items.length === 0;
+				resultList.innerHTML = '';
+				if (!items.length) {
+					resultList.appendChild(emptyBox);
+					emptyBox.style.display = 'block';
+					return;
+				}
+				items.forEach(function(it) {
+					var origSize = it.file.size;
+					var newSize = it.outBlob ? it.outBlob.size : 0;
+					var diffPct = origSize > 0 ? Math.round((1 - newSize / origSize) * 100) : 0;
+					var baseName = (it.file.name || 'image').replace(/\.[^.]+$/, '');
+					var dlName = baseName + '.' + it.ext;
+
+					var row = document.createElement('div');
+					row.className = 'img-item';
+
+					var thumb = document.createElement('div');
+					thumb.className = 'thumb';
+					var im = document.createElement('img');
+					if (it.outUrl) { im.src = it.outUrl; }
+					im.alt = dlName;
+					thumb.appendChild(im);
+
+					var info = document.createElement('div');
+					info.className = 'item-info';
+					var nm = document.createElement('div');
+					nm.className = 'item-name';
+					nm.textContent = dlName;
+					var st = document.createElement('div');
+					st.className = 'item-stats';
+					st.innerHTML =
+						'<span class="pill">' + it.origW + '×' + it.origH + ' → ' + it.outW + '×' + it.outH + '</span>' +
+						'<span class="pill">' + fmtBytes(origSize) + ' → ' + fmtBytes(newSize) + '</span>' +
+						'<span class="pill ' + (diffPct >= 0 ? 'saved' : 'bigger') + '">' + (diffPct >= 0 ? '减小 ' + diffPct + '%' : '增大 ' + Math.abs(diffPct) + '%') + '</span>';
+					info.appendChild(nm);
+					info.appendChild(st);
+
+					var acts = document.createElement('div');
+					acts.className = 'item-acts';
+					var dl = document.createElement('a');
+					dl.className = 'dl-btn';
+					if (it.outUrl) {
+						dl.href = it.outUrl;
+						dl.download = dlName;
+						dl.textContent = '下载';
+					} else {
+						dl.href = 'javascript:void(0)';
+						dl.style.opacity = '0.5';
+						dl.style.pointerEvents = 'none';
+						dl.textContent = '导出失败';
+					}
+					var rm = document.createElement('button');
+					rm.type = 'button';
+					rm.className = 'rm-btn';
+					rm.textContent = '移除';
+					rm.addEventListener('click', function() {
+						if (it.outUrl) URL.revokeObjectURL(it.outUrl);
+						items = items.filter(function(x) { return x.id !== it.id; });
+						renderList();
+					});
+					acts.appendChild(dl);
+					acts.appendChild(rm);
+
+					row.appendChild(thumb);
+					row.appendChild(info);
+					row.appendChild(acts);
+					resultList.appendChild(row);
+				});
+			}
+		})();
+	</script>
+
+	<footer class="site-copyright" style="width:100%;text-align:center;padding:12px 16px 16px;font-size:12px;line-height:1.5;color:inherit;opacity:0.65;flex-shrink:0;">© 2026 <a href="https://hik.win" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:none;">hik.win</a> · 版权所有</footer>
+</body>
+</html>

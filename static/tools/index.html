@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+	<meta charset="utf-8" />
+	<script>if (!/\/$|\.html?$/i.test(location.pathname)) location.replace(location.pathname + '/' + location.search + location.hash);</script>
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+	<title>实用工具箱 - 免费在线离线工具集合（2FA/图片压缩/二维码/JSON/Diff/正则/字数统计）</title>
+	<meta name="description" content="免费离线可用的在线实用工具箱集合，内置 2FA 验证码、强密码生成、编解码与MD5/SHA256文件校验、图片压缩/水印/拼接、二维码生成解码、颜色转换、Markdown编辑、JSON/Diff/正则、世界时钟、单位换算与番茄钟。" />
+	<meta name="keywords" content="在线工具箱,实用工具,离线工具,2FA验证码,图片压缩,二维码生成解码,颜色转换,JSON格式化,文本对比,时间戳转换,正则表达式,字符串长度统计" />
+	<meta name="robots" content="index, follow" />
+	<meta property="og:type" content="website" />
+	<meta property="og:locale" content="zh_CN" />
+	<meta property="og:title" content="实用工具箱 - 免费离线在线工具集合" />
+	<meta property="og:description" content="精选 10 款纯本地运算、离线可用的效率与开发小工具，保护隐私，自动同步日间与夜间模式。" />
+	<meta name="twitter:card" content="summary" />
+	<meta name="twitter:title" content="实用工具箱 - 免费离线在线工具集合" />
+	<meta name="twitter:description" content="精选 10 款纯本地运算、离线可用的效率与开发小工具。" />
+	<script type="application/ld+json">
+	{
+		"@context": "https://schema.org",
+		"@type": "CollectionPage",
+		"name": "实用工具箱",
+		"description": "离线可用的在线实用小工具集合，涵盖安全、图片、二维码、配色、文本、JSON、Diff、时间戳与正则测试。",
+		"inLanguage": "zh-CN"
+	}
+	</script>
+	<style>
+		:root {
+			--bg: #f4f6f9;
+			--surface: #ffffff;
+			--surface-soft: #f7f8fb;
+			--border: #eaedf2;
+			--text: #1f2329;
+			--text-sec: #4e5969;
+			--text-muted: #86909c;
+			--accent: #f1404b;
+			--accent-soft: rgba(241, 64, 75, 0.09);
+			--shadow-sm: 0 2px 12px rgba(24, 34, 51, 0.04);
+			--shadow-hover: 0 12px 26px rgba(24, 34, 51, 0.1);
+		}
+		body.dark-mode {
+			--bg: #141619;
+			--surface: #1e2126;
+			--surface-soft: #262a30;
+			--border: #2e333b;
+			--text: #eceff4;
+			--text-sec: #c2c8d1;
+			--text-muted: #868f9c;
+			--accent-soft: rgba(241, 64, 75, 0.18);
+			--shadow-sm: 0 2px 12px rgba(0, 0, 0, 0.25);
+			--shadow-hover: 0 12px 28px rgba(0, 0, 0, 0.45);
+		}
+		* { margin: 0; padding: 0; box-sizing: border-box; }
+		body {
+			font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+			background: var(--bg);
+			color: var(--text);
+			min-height: 100vh;
+			display: flex;
+			flex-direction: column;
+			line-height: 1.6;
+			transition: background-color 0.25s, color 0.25s;
+		}
+		a { color: inherit; text-decoration: none; }
+
+		/* 顶部栏 */
+		.topbar {
+			position: sticky;
+			top: 0;
+			z-index: 100;
+			height: 60px;
+			background: rgba(255, 255, 255, 0.88);
+			backdrop-filter: blur(12px);
+			-webkit-backdrop-filter: blur(12px);
+			border-bottom: 1px solid var(--border);
+		}
+		body.dark-mode .topbar {
+			background: rgba(30, 33, 38, 0.88);
+		}
+		.topbar-inner {
+			max-width: 1200px;
+			height: 100%;
+			margin: 0 auto;
+			padding: 0 18px;
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 14px;
+		}
+		.brand {
+			display: inline-flex;
+			align-items: center;
+			gap: 10px;
+			font-size: 17px;
+			font-weight: 700;
+			color: var(--text);
+		}
+		.brand-badge {
+			width: 32px;
+			height: 32px;
+			border-radius: 9px;
+			background: linear-gradient(135deg, #f1404b 0%, #ff6b4a 100%);
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			color: #fff;
+		}
+		.topbar-right {
+			display: flex;
+			align-items: center;
+			gap: 10px;
+		}
+		.top-btn {
+			display: inline-flex;
+			align-items: center;
+			gap: 6px;
+			height: 34px;
+			padding: 0 14px;
+			border-radius: 18px;
+			background: var(--surface-soft);
+			border: 1px solid var(--border);
+			font-size: 13px;
+			color: var(--text-sec);
+			cursor: pointer;
+			transition: all 0.2s;
+		}
+		.top-btn:hover {
+			color: var(--accent);
+			border-color: var(--accent);
+		}
+		.icon-btn {
+			width: 34px;
+			height: 34px;
+			padding: 0;
+			justify-content: center;
+			border-radius: 50%;
+		}
+
+		/* 头部搜索与说明 */
+		.hero {
+			max-width: 1200px;
+			width: 100%;
+			margin: 18px auto 10px;
+			padding: 0 18px;
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			justify-content: space-between;
+			gap: 12px;
+		}
+		.hero h1 {
+			font-size: 20px;
+			font-weight: 700;
+			margin-bottom: 2px;
+		}
+		.hero p {
+			font-size: 12.5px;
+			color: var(--text-muted);
+		}
+		.search-wrap {
+			position: relative;
+			width: 240px;
+			max-width: 100%;
+		}
+		.search-wrap input {
+			width: 100%;
+			height: 34px;
+			padding: 0 12px 0 34px;
+			border-radius: 17px;
+			border: 1px solid var(--border);
+			background: var(--surface);
+			color: var(--text);
+			font-size: 12.5px;
+			outline: none;
+			transition: border-color 0.2s, box-shadow 0.2s;
+		}
+		.search-wrap input:focus {
+			border-color: var(--accent);
+			box-shadow: 0 0 0 3px var(--accent-soft);
+		}
+		.search-wrap input::placeholder { color: var(--text-muted); }
+		.search-wrap svg {
+			position: absolute;
+			left: 11px;
+			top: 50%;
+			transform: translateY(-50%);
+			width: 14px;
+			height: 14px;
+			color: var(--text-muted);
+			pointer-events: none;
+		}
+
+		/* 工具网格 */
+		.main {
+			flex: 1;
+			max-width: 1200px;
+			width: 100%;
+			margin: 8px auto 28px;
+			padding: 0 18px;
+		}
+		.tools-grid {
+			display: grid;
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+			gap: 12px;
+		}
+		.tool-card {
+			position: relative;
+			display: flex;
+			flex-direction: column;
+			justify-content: space-between;
+			padding: 13px 14px;
+			border-radius: 11px;
+			background: var(--surface);
+			border: 1px solid var(--border);
+			box-shadow: var(--shadow-sm);
+			transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+		}
+		.tool-card:hover {
+			transform: translateY(-3px);
+			box-shadow: var(--shadow-hover);
+			border-color: rgba(241, 64, 75, 0.32);
+		}
+		.card-head {
+			display: flex;
+			align-items: center;
+			gap: 10px;
+			margin-bottom: 8px;
+		}
+		.tool-icon {
+			width: 38px;
+			height: 38px;
+			border-radius: 9px;
+			background: var(--surface-soft);
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			flex-shrink: 0;
+		}
+		.tool-icon svg {
+			width: 22px;
+			height: 22px;
+		}
+		.tool-meta {
+			flex: 1;
+			min-width: 0;
+		}
+		.tool-name {
+			font-size: 14.5px;
+			font-weight: 700;
+			color: var(--text);
+			line-height: 1.3;
+			white-space: nowrap;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			transition: color 0.2s;
+		}
+		.tool-card:hover .tool-name { color: var(--accent); }
+		.tool-cat {
+			display: inline-block;
+			margin-top: 2px;
+			font-size: 10.5px;
+			color: var(--accent);
+			background: var(--accent-soft);
+			padding: 0 6px;
+			border-radius: 8px;
+			line-height: 1.5;
+		}
+		.tool-desc {
+			font-size: 12px;
+			color: var(--text-sec);
+			line-height: 1.5;
+			margin-bottom: 10px;
+			white-space: nowrap;
+			overflow: hidden;
+			text-overflow: ellipsis;
+		}
+		.card-foot {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 6px;
+			padding-top: 9px;
+			border-top: 1px dashed var(--border);
+			font-size: 11.5px;
+			color: var(--text-muted);
+		}
+		.tool-tags {
+			display: flex;
+			gap: 4px;
+			flex-wrap: nowrap;
+			overflow: hidden;
+		}
+		.tool-tags span {
+			background: var(--surface-soft);
+			padding: 1px 6px;
+			border-radius: 5px;
+			white-space: nowrap;
+		}
+		.tool-enter {
+			color: var(--accent);
+			font-weight: 600;
+			display: inline-flex;
+			align-items: center;
+			gap: 2px;
+			white-space: nowrap;
+			flex-shrink: 0;
+		}
+
+		.empty-tip {
+			display: none;
+			text-align: center;
+			padding: 40px 20px;
+			color: var(--text-muted);
+			background: var(--surface);
+			border: 1px solid var(--border);
+			border-radius: 11px;
+		}
+		.empty-tip.show { display: block; }
+
+		footer {
+			text-align: center;
+			padding: 14px 20px;
+			font-size: 12px;
+			color: var(--text-muted);
+			border-top: 1px solid var(--border);
+			background: var(--surface);
+		}
+
+		@media (max-width: 1040px) {
+			.tools-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+		}
+		@media (max-width: 760px) {
+			.tools-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+		}
+		@media (max-width: 560px) {
+			.topbar-inner, .hero, .main { padding: 0 12px; }
+			.hero { margin: 12px auto 8px; gap: 8px; }
+			.hero h1 { font-size: 18px; }
+			.search-wrap { width: 100%; }
+			.tools-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+			.tool-card { padding: 10px; border-radius: 10px; }
+			.card-head { gap: 7px; margin-bottom: 6px; }
+			.tool-icon { width: 32px; height: 32px; border-radius: 8px; }
+			.tool-icon svg { width: 18px; height: 18px; }
+			.tool-name { font-size: 13px; }
+			.tool-cat { font-size: 10px; padding: 0 5px; }
+			.tool-desc { font-size: 11px; margin-bottom: 0; }
+			.card-foot { display: none; }
+		}
+	</style>
+</head>
+<body>
+	<script>
+		(function() {
+			function getCookie(name) {
+				var m = document.cookie.match(new RegExp('(?:^|;\\s*)' + name + '=([^;]*)'));
+				return m ? decodeURIComponent(m[1]) : '';
+			}
+			function detectDark() {
+				try {
+					var m1 = localStorage.getItem('baisulight_mode');
+					if (m1 === 'dark' || m1 === 'light') { return m1 === 'dark'; }
+					var m2 = localStorage.getItem('onenav_theme_mode');
+					if (m2 === 'dark' || m2 === 'light') { return m2 === 'dark'; }
+				} catch (e) {}
+				var ck = getCookie('theme');
+				if (ck === 'dark') { return true; }
+				return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+			}
+			if (detectDark()) { document.body.classList.add('dark-mode'); }
+		})();
+	</script>
+
+	<header class="topbar">
+		<div class="topbar-inner">
+			<div class="brand">
+				<span class="brand-badge" aria-hidden="true">
+					<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+						<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+					</svg>
+				</span>
+				<span>实用工具箱</span>
+			</div>
+			<div class="topbar-right">
+				<a href="../games/index.html" class="top-btn">休闲游戏</a>
+				<a href="../../" class="top-btn">返回主页</a>
+				<button type="button" class="top-btn icon-btn" id="themeToggle" title="切换日间/夜间模式" aria-label="切换日间/夜间模式"></button>
+			</div>
+		</div>
+	</header>
+
+	<section class="hero">
+		<div>
+			<h1>本地小工具</h1>
+			<p>纯前端离线运行，点击卡片直接打开对应工具</p>
+		</div>
+		<div class="search-wrap">
+			<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+				<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+			</svg>
+			<input type="text" id="toolSearch" placeholder="搜索工具名称或描述..." autocomplete="off" />
+		</div>
+	</section>
+
+	<main class="main">
+		<div class="tools-grid" id="toolsGrid"></div>
+		<noscript>
+			<nav aria-label="工具列表" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-top:12px;">
+				<a href="./2fa/index.html">极盾 2FA 验证码</a>
+				<a href="./image/index.html">本地图片压缩与转换</a>
+				<a href="./qrcode/index.html">离线二维码生成与解码</a>
+				<a href="./color/index.html">颜色转换与调色板</a>
+				<a href="./text/index.html">文本批量处理</a>
+				<a href="./strlen/index.html">字符串长度与字符数统计</a>
+				<a href="./json/index.html">JSON 格式化与校验</a>
+				<a href="./diff/index.html">文本对比 (Diff)</a>
+				<a href="./time/index.html">时间戳与进制转换</a>
+				<a href="./regex/index.html">正则表达式测试器</a>
+				<a href="./clock/index.html">世界时钟与时区转换</a>
+				<a href="./password/index.html">强密码生成器</a>
+				<a href="./codec/index.html">编解码与哈希校验</a>
+				<a href="./watermark/index.html">图片本地加水印与拼接</a>
+				<a href="./markdown/index.html">Markdown 实时编辑器</a>
+				<a href="./unit/index.html">常用单位换算器</a>
+				<a href="./pomodoro/index.html">专注番茄钟与倒计时秒表</a>
+				<a href="./keepass/index.html">KeePass 密码库 (.kdbx)</a>
+				<a href="./lanshare/index.html">局域网直传与加密通信</a>
+				<a href="../../txt/">阅后即焚（加密临时消息）</a>
+			</nav>
+		</noscript>
+		<div class="empty-tip" id="emptyTip">未找到匹配的工具</div>
+	</main>
+
+	<script>
+		// 工具列表配置 (以后新增工具只需在此数组追加一项，path 使用相对路径)
+		var TOOLS = [
+			{
+				name: '极盾 2FA 验证码',
+				category: '安全工具',
+				desc: 'TOTP 双重认证生成与本地加密存储',
+				tags: ['离线可用', '本地加密'],
+				path: './2fa/index.html',
+				icon: '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 2L3 7v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-9-5z" fill="url(#g2fa)"/><path d="M12 6a4 4 0 00-4 4v2H7a1 1 0 00-1 1v6a1 1 0 001 1h10a1 1 0 001-1v-6a1 1 0 00-1-1h-1v-2a4 4 0 00-4-4zm-2 4a2 2 0 114 0v2h-4v-2z" fill="#fff"/><defs><linearGradient id="g2fa" x1="3" y1="2" x2="21" y2="25" gradientUnits="userSpaceOnUse"><stop stop-color="#6366f1"/><stop offset="1" stop-color="#a855f7"/></linearGradient></defs></svg>'
+			},
+			{
+				name: '本地图片压缩与转换',
+				category: '图片处理',
+				desc: 'JPG / PNG / WebP 本地压缩与缩放',
+				tags: ['Canvas 本地', '批量处理'],
+				path: './image/index.html',
+				icon: '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#f1404b" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>'
+			},
+			{
+				name: '离线二维码生成与解码',
+				category: '站长工具',
+				desc: '高清 PNG / SVG 生成与粘贴图片解码',
+				tags: ['生成 / 解码', 'PNG / SVG'],
+				path: './qrcode/index.html',
+				icon: '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#3b75fb" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM19 14h2v2M14 19h2v2M19 19h2v2"/></svg>'
+			},
+			{
+				name: '颜色转换与调色板',
+				category: '设计配色',
+				desc: 'HEX / RGB / HSL 互转与图片取色',
+				tags: ['图片取色', '对比度'],
+				path: './color/index.html',
+				icon: '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#ff7a29" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".8" fill="#ff7a29"/><circle cx="17.5" cy="10.5" r=".8" fill="#ff7a29"/><circle cx="8.5" cy="7.5" r=".8" fill="#ff7a29"/><circle cx="6.5" cy="12.5" r=".8" fill="#ff7a29"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.9 0 1.6-.7 1.6-1.6 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.7-1.6 1.6-1.6H16c3.3 0 6-2.7 6-6 0-4.9-4.5-8.6-10-8.6z"/></svg>'
+			},
+			{
+				name: '文本批量处理',
+				category: '效率工具',
+				desc: '按行去重、排序、清空行与批量前后缀',
+				tags: ['去重排序', '查找替换'],
+				path: './text/index.html',
+				icon: '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#00b42a" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h10M4 18h14"/><path d="M18 11v6M15 14h6"/></svg>'
+			},
+			{
+				name: 'JSON 格式化与校验',
+				category: '开发工具',
+				desc: '美化压缩、树形折叠与错误定位',
+				tags: ['树形折叠', '错误定位'],
+				path: './json/index.html',
+				icon: '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#7c3aed" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4H6a2 2 0 0 0-2 2v4a2 2 0 0 1-2 2 2 2 0 0 1 2 2v4a2 2 0 0 0 2 2h2"/><path d="M16 4h2a2 2 0 0 1 2 2v4a2 2 0 0 0 2 2 2 2 0 0 0-2 2v4a2 2 0 0 1-2 2h-2"/></svg>'
+			},
+			{
+				name: '文本对比 (Diff)',
+				category: '开发工具',
+				desc: '代码与配置左右高亮差异比对',
+				tags: ['左右对照', '行内高亮'],
+				path: './diff/index.html',
+				icon: '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#0ea5e9" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="7" height="16" rx="1.5"/><rect x="14" y="4" width="7" height="16" rx="1.5"/><path d="M5.5 9h2M5.5 13h2M16.5 9h2M16.5 13h2M17.5 12v2"/></svg>'
+			},
+			{
+				name: '时间戳与进制转换',
+				category: '开发工具',
+				desc: 'Unix 时间戳与 2/8/10/16 进制互转',
+				tags: ['秒/毫秒', '进制转换'],
+				path: './time/index.html',
+				icon: '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>'
+			},
+			{
+				name: '正则表达式测试器',
+				category: '开发工具',
+				desc: '实时匹配高亮、捕获分组与常用模板',
+				tags: ['捕获分组', '常用模板'],
+				path: './regex/index.html',
+				icon: '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#ec4899" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="6.5" cy="17.5" r="2.5"/><path d="M16 4v10M11.7 6.5l8.6 5M20.3 6.5l-8.6 5"/></svg>'
+			},
+			{
+				name: '字符串长度与字符数统计',
+				category: '效率工具',
+				desc: '字符数、UTF-8 字节与字数限制检测',
+				tags: ['字节统计', '限制检测'],
+				path: './strlen/index.html',
+				icon: '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#14b8a6" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V5h16v2M9 5v14M15 5v14M7 19h10"/></svg>'
+			},
+			{
+				name: '世界时钟与时区转换',
+				category: '效率工具',
+				desc: '全球时区实时查看、会议规划与换算',
+				tags: ['全球时区', '会议规划'],
+				path: './clock/index.html',
+				icon: '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M12 3a14 14 0 0 0 0 18M12 3a14 14 0 0 1 0 18"/></svg>'
+			},
+			{
+				name: '强密码生成器',
+				category: '安全工具',
+				desc: '真随机密码批量生成与熵值强度评估',
+				tags: ['本地真随机', '批量生成'],
+				path: './password/index.html',
+				icon: '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/><circle cx="12" cy="16" r="1.2" fill="#8b5cf6"/></svg>'
+			},
+			{
+				name: '编解码与哈希校验',
+				category: '开发工具',
+				desc: 'Base64/URL 互转与文件 MD5/SHA 校验',
+				tags: ['Base64/URL', '文件哈希'],
+				path: './codec/index.html',
+				icon: '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#0284c7" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h16M4 15h16M10 3L8 21M16 3l-2 18"/></svg>'
+			},
+			{
+				name: '图片加水印与拼接',
+				category: '图片处理',
+				desc: '斜向平铺防盗水印与多图无缝长图拼接',
+				tags: ['防盗水印', '长图拼接'],
+				path: './watermark/index.html',
+				icon: '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#e11d48" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 12h18M12 3v18"/></svg>'
+			},
+			{
+				name: 'Markdown 实时编辑器',
+				category: '效率工具',
+				desc: '分栏实时预览、复制富文本与导出文档',
+				tags: ['复制富文本', '导出HTML'],
+				path: './markdown/index.html',
+				icon: '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 15V9l2.5 3L12 9v6M16 9v6m0 0l-2-2m2 2l2-2"/></svg>'
+			},
+			{
+				name: '常用单位换算器',
+				category: '效率工具',
+				desc: '存储字节、网速、长度、重量与温度换算',
+				tags: ['存储/网速', '长度/温度'],
+				path: './unit/index.html',
+				icon: '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#f97316" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16L16 4l4 4L8 20H4v-4z"/><path d="M13 7l2 2M10 10l2 2M7 13l2 2"/></svg>'
+			},
+			{
+				name: '专注番茄钟与白噪音',
+				category: '效率工具',
+				desc: '番茄专注、雨声海浪白噪音混音与秒表',
+				tags: ['番茄钟', '白噪音'],
+				path: './pomodoro/index.html',
+				icon: '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5M9 2h6M12 2v3"/></svg>'
+			},
+			{
+				name: 'KeePass 密码库',
+				category: '安全工具',
+				desc: '离线读写标准 .kdbx (KDBX 3.1/4.0) 密码库',
+				tags: ['.kdbx 互通', 'Argon2/AES'],
+				path: './keepass/index.html',
+				icon: '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>'
+			},
+			{
+				name: '局域网直传与通信',
+				category: '效率工具',
+				desc: '纯内网 WebRTC 加密聊天与高速传文件',
+				tags: ['P2P 直连', '零公网'],
+				path: './lanshare/index.html',
+				icon: '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="M12 3v12M8 7l4-4 4 4"/></svg>'
+			},
+			{
+				name: '阅后即焚',
+				category: '安全工具',
+				desc: '加密临时消息分享，支持次数/过期自动销毁',
+				tags: ['加密传输', '自动销毁'],
+				path: '../../txt/',
+				icon: '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#f1404b" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2c.5 3.5-2 5.5-2 8.5a4 4 0 0 0 8 0c0-2.5-1.5-4.5-3-6.5"/><path d="M12 22a7 7 0 0 1-7-7c0-3.2 2-5.8 4-8"/></svg>'
+			}
+		];
+
+		(function() {
+			var grid = document.getElementById('toolsGrid');
+			var emptyTip = document.getElementById('emptyTip');
+			var searchInput = document.getElementById('toolSearch');
+
+			function renderTools(kw) {
+				kw = (kw || '').trim().toLowerCase();
+				var basePrefix = /\/$|\.html?$/i.test(location.pathname) ? './' : (location.pathname.split('/').pop() + '/');
+				var html = '';
+				var count = 0;
+				for (var i = 0; i < TOOLS.length; i++) {
+					var t = TOOLS[i];
+					var haystack = (t.name + ' ' + t.category + ' ' + t.desc + ' ' + t.tags.join(' ')).toLowerCase();
+					if (kw && haystack.indexOf(kw) === -1) { continue; }
+					count++;
+					var tagsHtml = t.tags.map(function(tag) { return '<span>' + tag + '</span>'; }).join('');
+					var href = /^\.\.\//.test(t.path) ? t.path : (basePrefix + t.path.replace(/^\.\//, ''));
+					html +=
+						'<a class="tool-card" href="' + href + '">' +
+							'<div>' +
+								'<div class="card-head">' +
+									'<div class="tool-icon">' + t.icon + '</div>' +
+									'<div class="tool-meta">' +
+										'<div class="tool-name">' + t.name + '</div>' +
+										'<span class="tool-cat">' + t.category + '</span>' +
+									'</div>' +
+								'</div>' +
+								'<p class="tool-desc">' + t.desc + '</p>' +
+							'</div>' +
+							'<div class="card-foot">' +
+								'<div class="tool-tags">' + tagsHtml + '</div>' +
+								'<span class="tool-enter">立即打开 →</span>' +
+							'</div>' +
+						'</a>';
+				}
+				grid.innerHTML = html;
+				emptyTip.classList.toggle('show', count === 0);
+			}
+
+			renderTools('');
+			searchInput.addEventListener('input', function() { renderTools(this.value); });
+
+			// 日间/夜间模式图标与同步
+			var toggleBtn = document.getElementById('themeToggle');
+			var SUN_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>';
+			var MOON_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+
+			function syncBtn() {
+				var dark = document.body.classList.contains('dark-mode');
+				toggleBtn.innerHTML = dark ? SUN_SVG : MOON_SVG;
+				toggleBtn.title = dark ? '切换到日间模式' : '切换到夜间模式';
+			}
+			syncBtn();
+
+			toggleBtn.addEventListener('click', function() {
+				var dark = document.body.classList.toggle('dark-mode');
+				var mode = dark ? 'dark' : 'light';
+				syncBtn();
+				try {
+					localStorage.setItem('baisulight_mode', mode);
+					localStorage.setItem('onenav_theme_mode', mode);
+				} catch (e) {}
+			});
+
+			// 跨标签页实时同步主题切换
+			window.addEventListener('storage', function(e) {
+				if (e.key === 'baisulight_mode' || e.key === 'onenav_theme_mode') {
+					document.body.classList.toggle('dark-mode', e.newValue === 'dark');
+					syncBtn();
+				}
+			});
+		})();
+	</script>
+
+	<footer class="site-copyright" style="width:100%;text-align:center;padding:12px 16px 16px;font-size:12px;line-height:1.5;color:inherit;opacity:0.65;flex-shrink:0;">© 2026 <a href="https://hik.win" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:none;">hik.win</a> · 版权所有</footer>
+</body>
+</html>

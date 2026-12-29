@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+	<meta charset="utf-8" />
+	<script>if (!/\/$|\.html?$/i.test(location.pathname)) location.replace(location.pathname + '/' + location.search + location.hash);</script>
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+	<title>在线文本批量处理 - 按行去重/排序/清理空行/批量前后缀 - 实用工具箱</title>
+	<meta name="description" content="免费在线文本批量处理工具，支持实时中英文字数统计、按行去重、多方式排序、空行清理、批量添加前后缀、正则查找替换与多步撤销，纯本地运算无上传。" />
+	<meta name="keywords" content="文本批量处理,在线文本去重,按行排序,清理空行,批量添加前后缀,文本查找替换,在线效率工具" />
+	<meta name="robots" content="index, follow" />
+	<meta property="og:type" content="website" />
+	<meta property="og:locale" content="zh_CN" />
+	<meta property="og:title" content="在线文本批量处理 - 实用工具箱" />
+	<meta property="og:description" content="支持按行去重、排序、空行清理、批量前后缀与正则替换的纯本地文本处理工具。" />
+	<meta name="twitter:card" content="summary" />
+	<meta name="twitter:title" content="在线文本批量处理 - 实用工具箱" />
+	<meta name="twitter:description" content="按行去重、排序、清理空行与批量前后缀处理工具。" />
+	<script type="application/ld+json">
+	{
+		"@context": "https://schema.org",
+		"@type": "WebApplication",
+		"name": "文本批量处理",
+		"description": "支持按行去重、排序、空行清理、批量添加前后缀与正则查找替换的离线文本工具。",
+		"applicationCategory": "UtilitiesApplication",
+		"operatingSystem": "Any",
+		"offers": { "@type": "Offer", "price": "0", "priceCurrency": "CNY" }
+	}
+	</script>
+	<style>
+		:root {
+			--bg: #f4f6f9;
+			--surface: #ffffff;
+			--surface-soft: #f7f8fb;
+			--border: #eaedf2;
+			--text: #1f2329;
+			--text-sec: #4e5969;
+			--text-muted: #86909c;
+			--accent: #f1404b;
+			--accent-soft: rgba(241, 64, 75, 0.09);
+			--shadow-sm: 0 2px 12px rgba(24, 34, 51, 0.04);
+		}
+		body.dark-mode {
+			--bg: #141619;
+			--surface: #1e2126;
+			--surface-soft: #262a30;
+			--border: #2e333b;
+			--text: #eceff4;
+			--text-sec: #c2c8d1;
+			--text-muted: #868f9c;
+			--accent-soft: rgba(241, 64, 75, 0.18);
+			--shadow-sm: 0 2px 12px rgba(0, 0, 0, 0.28);
+		}
+		* { margin: 0; padding: 0; box-sizing: border-box; }
+		body {
+			font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+			background: var(--bg); color: var(--text); min-height: 100vh;
+			display: flex; flex-direction: column; line-height: 1.6;
+			transition: background-color 0.25s, color 0.25s;
+		}
+		a { color: inherit; text-decoration: none; }
+		button, input, textarea { font-family: inherit; }
+
+		.topbar {
+			position: sticky; top: 0; z-index: 100; height: 58px;
+			background: rgba(255,255,255,0.88); backdrop-filter: blur(12px);
+			border-bottom: 1px solid var(--border);
+		}
+		body.dark-mode .topbar { background: rgba(30,33,38,0.88); }
+		.topbar-inner {
+			max-width: 1140px; height: 100%; margin: 0 auto; padding: 0 20px;
+			display: flex; align-items: center; justify-content: space-between; gap: 12px;
+		}
+		.brand { font-size: 16px; font-weight: 700; display: inline-flex; align-items: center; gap: 8px; }
+		.brand-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+		.topbar-right { display: flex; align-items: center; gap: 8px; }
+		.top-btn {
+			display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+			height: 34px; padding: 0 13px; border-radius: 17px; font-size: 13px;
+			background: var(--surface-soft); border: 1px solid var(--border); color: var(--text-sec);
+			cursor: pointer; transition: all 0.2s;
+		}
+		.top-btn:hover { color: var(--accent); border-color: var(--accent); }
+		.top-btn.icon { width: 34px; padding: 0; border-radius: 50%; }
+
+		.wrap {
+			flex: 1; max-width: 1140px; width: 100%; margin: 20px auto 36px; padding: 0 20px;
+			display: flex; flex-direction: column; gap: 16px;
+		}
+		.panel {
+			background: var(--surface); border: 1px solid var(--border);
+			border-radius: 14px; padding: 18px 20px; box-shadow: var(--shadow-sm);
+		}
+
+		/* 统计条 */
+		.stats-grid {
+			display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px;
+		}
+		.stat-card {
+			background: var(--surface-soft); border-radius: 10px; padding: 10px 12px; text-align: center;
+		}
+		.stat-card .num { font-size: 20px; font-weight: 700; color: var(--text); line-height: 1.2; }
+		.stat-card .lbl { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+		/* 操作工具栏 */
+		.tool-groups { display: flex; flex-direction: column; gap: 12px; }
+		.tool-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+		.row-tag { font-size: 12px; font-weight: 600; color: var(--text-muted); min-width: 58px; }
+		.act-btn {
+			height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--border);
+			background: var(--surface-soft); color: var(--text-sec); font-size: 13px; cursor: pointer;
+			transition: all 0.18s;
+		}
+		.act-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+		.act-btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+		.act-btn.primary:hover { opacity: 0.9; color: #fff; }
+		.mini-input {
+			height: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--border);
+			background: var(--surface-soft); color: var(--text); font-size: 13px; outline: none; width: 140px;
+		}
+		.mini-input:focus { border-color: var(--accent); }
+		.chk-inline { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--text-muted); cursor: pointer; }
+		.chk-inline input { accent-color: var(--accent); }
+
+		/* 文本区 */
+		.editor-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px; }
+		.editor-head h2 { font-size: 15px; font-weight: 700; padding-left: 10px; border-left: 3px solid var(--accent); line-height: 1.2; }
+		.editor-acts { display: flex; gap: 8px; }
+		textarea#textArea {
+			width: 100%; min-height: 340px; padding: 14px 16px; border-radius: 10px;
+			border: 1px solid var(--border); background: var(--surface-soft); color: var(--text);
+			font-family: Consolas, Menlo, "PingFang SC", "Microsoft YaHei", monospace;
+			font-size: 14px; line-height: 1.7; resize: vertical; outline: none;
+		}
+		textarea#textArea:focus { border-color: var(--accent); }
+
+		.toast {
+			position: fixed; left: 50%; bottom: 30px; transform: translateX(-50%) translateY(14px);
+			background: rgba(24,28,36,0.92); color: #fff; padding: 8px 18px; border-radius: 20px;
+			font-size: 13px; opacity: 0; pointer-events: none; transition: all 0.25s; z-index: 999;
+		}
+		.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+		@media (max-width: 760px) {
+			.stats-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+			.mini-input { width: 115px; }
+		}
+	</style>
+</head>
+<body>
+	<script>
+		(function(){
+			function ck(n){var m=document.cookie.match(new RegExp('(?:^|;\\s*)'+n+'=([^;]*)'));return m?decodeURIComponent(m[1]):'';}
+			var d=false;
+			try{var a=localStorage.getItem('baisulight_mode'),b=localStorage.getItem('onenav_theme_mode');if(a==='dark'||a==='light')d=a==='dark';else if(b==='dark'||b==='light')d=b==='dark';else if(ck('theme')==='dark')d=true;else d=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches;}catch(e){}
+			if(d)document.body.classList.add('dark-mode');
+		})();
+	</script>
+
+	<header class="topbar">
+		<div class="topbar-inner">
+			<h1 class="brand"><span class="brand-dot"></span>文本批量处理</h1>
+			<div class="topbar-right">
+				<a href="../index.html" class="top-btn">← 工具箱</a>
+				<a href="../../../" class="top-btn">主页</a>
+				<button type="button" class="top-btn icon" id="themeToggle" title="切换日间/夜间模式"></button>
+			</div>
+		</div>
+	</header>
+
+	<main class="wrap">
+		<section class="panel">
+			<div class="stats-grid">
+				<div class="stat-card"><div class="num" id="stChars">0</div><div class="lbl">总字符数</div></div>
+				<div class="stat-card"><div class="num" id="stNoSpace">0</div><div class="lbl">不含空白</div></div>
+				<div class="stat-card"><div class="num" id="stCn">0</div><div class="lbl">中文字数</div></div>
+				<div class="stat-card"><div class="num" id="stWords">0</div><div class="lbl">英文单词</div></div>
+				<div class="stat-card"><div class="num" id="stLines">0</div><div class="lbl">总行数</div></div>
+				<div class="stat-card"><div class="num" id="stNonEmpty">0</div><div class="lbl">非空行数</div></div>
+			</div>
+		</section>
+
+		<section class="panel">
+			<div class="tool-groups">
+				<div class="tool-row">
+					<span class="row-tag">行清理</span>
+					<button type="button" class="act-btn" data-op="dedupe">按行去重</button>
+					<button type="button" class="act-btn" data-op="dedupe_ci">去重(忽略大小写)</button>
+					<button type="button" class="act-btn" data-op="empty">清理空行</button>
+					<button type="button" class="act-btn" data-op="trim">行首尾去空格</button>
+					<button type="button" class="act-btn" data-op="number">添加行号</button>
+				</div>
+				<div class="tool-row">
+					<span class="row-tag">排序大小写</span>
+					<button type="button" class="act-btn" data-op="sort_asc">升序 A→Z</button>
+					<button type="button" class="act-btn" data-op="sort_desc">降序 Z→A</button>
+					<button type="button" class="act-btn" data-op="sort_len">按长度排序</button>
+					<button type="button" class="act-btn" data-op="reverse">行倒序</button>
+					<button type="button" class="act-btn" data-op="shuffle">随机打乱</button>
+					<button type="button" class="act-btn" data-op="upper">全大写</button>
+					<button type="button" class="act-btn" data-op="lower">全小写</button>
+				</div>
+				<div class="tool-row">
+					<span class="row-tag">前后缀</span>
+					<input type="text" class="mini-input" id="prefixInput" placeholder="输入前缀..." />
+					<input type="text" class="mini-input" id="suffixInput" placeholder="输入后缀..." />
+					<button type="button" class="act-btn primary" id="applyAffix">批量添加</button>
+					<label class="chk-inline"><input type="checkbox" id="skipEmptyAffix" checked /> 跳过空行</label>
+				</div>
+				<div class="tool-row">
+					<span class="row-tag">查找替换</span>
+					<input type="text" class="mini-input" id="findInput" placeholder="查找内容..." />
+					<input type="text" class="mini-input" id="replaceInput" placeholder="替换为..." />
+					<button type="button" class="act-btn primary" id="applyReplace">全部替换</button>
+					<label class="chk-inline"><input type="checkbox" id="useRegex" /> 正则</label>
+				</div>
+			</div>
+		</section>
+
+		<section class="panel">
+			<div class="editor-head">
+				<h2>文本编辑区</h2>
+				<div class="editor-acts">
+					<button type="button" class="act-btn" id="undoBtn">撤销上一步</button>
+					<button type="button" class="act-btn primary" id="copyBtn">复制全部</button>
+					<button type="button" class="act-btn" id="clearBtn">清空</button>
+				</div>
+			</div>
+			<textarea id="textArea" placeholder="在此输入或粘贴需要处理的文本，每行一条..."></textarea>
+		</section>
+	</main>
+
+	<div class="toast" id="toast"></div>
+
+	<script>
+		(function() {
+			var toggleBtn = document.getElementById('themeToggle');
+			var SUN = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>';
+			var MOON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+			function syncThemeIcon() { toggleBtn.innerHTML = document.body.classList.contains('dark-mode') ? SUN : MOON; }
+			syncThemeIcon();
+			toggleBtn.addEventListener('click', function() {
+				var dark = document.body.classList.toggle('dark-mode');
+				syncThemeIcon();
+				try { localStorage.setItem('baisulight_mode', dark ? 'dark' : 'light'); localStorage.setItem('onenav_theme_mode', dark ? 'dark' : 'light'); } catch (e) {}
+			});
+			window.addEventListener('storage', function(e) {
+				if (e.key === 'baisulight_mode' || e.key === 'onenav_theme_mode') {
+					document.body.classList.toggle('dark-mode', e.newValue === 'dark');
+					syncThemeIcon();
+				}
+			});
+
+			var ta = document.getElementById('textArea');
+			var toast = document.getElementById('toast');
+			var toastTimer = null;
+			var historyStack = [];
+
+			function showToast(msg) {
+				toast.textContent = msg;
+				toast.classList.add('show');
+				clearTimeout(toastTimer);
+				toastTimer = setTimeout(function() { toast.classList.remove('show'); }, 1800);
+			}
+
+			function pushUndo() {
+				historyStack.push(ta.value);
+				if (historyStack.length > 30) historyStack.shift();
+			}
+
+			function updateStats() {
+				var v = ta.value;
+				document.getElementById('stChars').textContent = v.length;
+				document.getElementById('stNoSpace').textContent = v.replace(/\s/g, '').length;
+				var cn = v.match(/[\u4e00-\u9fa5]/g);
+				document.getElementById('stCn').textContent = cn ? cn.length : 0;
+				var en = v.match(/[A-Za-z]+(?:['-][A-Za-z]+)*/g);
+				document.getElementById('stWords').textContent = en ? en.length : 0;
+				var lines = v === '' ? [] : v.split(/\r?\n/);
+				document.getElementById('stLines').textContent = lines.length;
+				document.getElementById('stNonEmpty').textContent = lines.filter(function(l) { return l.trim() !== ''; }).length;
+			}
+			ta.addEventListener('input', updateStats);
+			updateStats();
+
+			document.querySelectorAll('[data-op]').forEach(function(btn) {
+				btn.addEventListener('click', function() {
+					if (!ta.value) return;
+					pushUndo();
+					var op = this.dataset.op;
+					var lines = ta.value.split(/\r?\n/);
+					if (op === 'dedupe' || op === 'dedupe_ci') {
+						var seen = Object.create(null);
+						var before = lines.length;
+						lines = lines.filter(function(l) {
+							var k = op === 'dedupe_ci' ? l.toLowerCase() : l;
+							if (seen[k]) return false;
+							seen[k] = true;
+							return true;
+						});
+						ta.value = lines.join('\n');
+						showToast('已去重，移除 ' + (before - lines.length) + ' 行');
+					} else if (op === 'empty') {
+						var beforeE = lines.length;
+						lines = lines.filter(function(l) { return l.trim() !== ''; });
+						ta.value = lines.join('\n');
+						showToast('已清理 ' + (beforeE - lines.length) + ' 个空行');
+					} else if (op === 'trim') {
+						ta.value = lines.map(function(l) { return l.trim(); }).join('\n');
+						showToast('已去除每行首尾空格');
+					} else if (op === 'number') {
+						ta.value = lines.map(function(l, i) { return (i + 1) + '. ' + l; }).join('\n');
+						showToast('已添加行号');
+					} else if (op === 'sort_asc') {
+						lines.sort(function(a, b) { return a.localeCompare(b, 'zh-CN'); });
+						ta.value = lines.join('\n');
+						showToast('已按升序排列');
+					} else if (op === 'sort_desc') {
+						lines.sort(function(a, b) { return b.localeCompare(a, 'zh-CN'); });
+						ta.value = lines.join('\n');
+						showToast('已按降序排列');
+					} else if (op === 'sort_len') {
+						lines.sort(function(a, b) { return a.length - b.length; });
+						ta.value = lines.join('\n');
+						showToast('已按行长度排序');
+					} else if (op === 'reverse') {
+						ta.value = lines.reverse().join('\n');
+						showToast('已倒序排列');
+					} else if (op === 'shuffle') {
+						for (var i = lines.length - 1; i > 0; i--) {
+							var j = Math.floor(Math.random() * (i + 1));
+							var tmp = lines[i]; lines[i] = lines[j]; lines[j] = tmp;
+						}
+						ta.value = lines.join('\n');
+						showToast('已随机打乱');
+					} else if (op === 'upper') {
+						ta.value = ta.value.toUpperCase();
+						showToast('已转为大写');
+					} else if (op === 'lower') {
+						ta.value = ta.value.toLowerCase();
+						showToast('已转为小写');
+					}
+					updateStats();
+				});
+			});
+
+			document.getElementById('applyAffix').addEventListener('click', function() {
+				if (!ta.value) return;
+				var pre = document.getElementById('prefixInput').value;
+				var suf = document.getElementById('suffixInput').value;
+				var skip = document.getElementById('skipEmptyAffix').checked;
+				if (!pre && !suf) { showToast('请先输入前缀或后缀'); return; }
+				pushUndo();
+				ta.value = ta.value.split(/\r?\n/).map(function(l) {
+					if (skip && l.trim() === '') return l;
+					return pre + l + suf;
+				}).join('\n');
+				updateStats();
+				showToast('已批量添加前后缀');
+			});
+
+			document.getElementById('applyReplace').addEventListener('click', function() {
+				var find = document.getElementById('findInput').value;
+				var rep = document.getElementById('replaceInput').value;
+				var isRe = document.getElementById('useRegex').checked;
+				if (!find) { showToast('请先输入要查找的内容'); return; }
+				pushUndo();
+				try {
+					if (isRe) {
+						ta.value = ta.value.replace(new RegExp(find, 'g'), rep);
+					} else {
+						ta.value = ta.value.split(find).join(rep);
+					}
+					updateStats();
+					showToast('替换完成');
+				} catch (e) {
+					showToast('正则表达式语法有误');
+				}
+			});
+
+			document.getElementById('undoBtn').addEventListener('click', function() {
+				if (!historyStack.length) { showToast('没有可撤销的操作'); return; }
+				ta.value = historyStack.pop();
+				updateStats();
+				showToast('已撤销');
+			});
+			document.getElementById('clearBtn').addEventListener('click', function() {
+				if (!ta.value) return;
+				pushUndo();
+				ta.value = '';
+				updateStats();
+			});
+			document.getElementById('copyBtn').addEventListener('click', function() {
+				if (!ta.value) { showToast('内容为空'); return; }
+				function fallback() {
+					ta.select();
+					try { document.execCommand('copy'); showToast('已复制到剪贴板'); } catch (e) { showToast('复制失败，请手动复制'); }
+				}
+				if (navigator.clipboard && navigator.clipboard.writeText) {
+					navigator.clipboard.writeText(ta.value).then(function() { showToast('已复制到剪贴板'); }, fallback);
+				} else {
+					fallback();
+				}
+			});
+		})();
+	</script>
+
+	<footer class="site-copyright" style="width:100%;text-align:center;padding:12px 16px 16px;font-size:12px;line-height:1.5;color:inherit;opacity:0.65;flex-shrink:0;">© 2026 <a href="https://hik.win" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:none;">hik.win</a> · 版权所有</footer>
+</body>
+</html>

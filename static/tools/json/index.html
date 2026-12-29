@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+	<meta charset="utf-8" />
+	<script>if (!/\/$|\.html?$/i.test(location.pathname)) location.replace(location.pathname + '/' + location.search + location.hash);</script>
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+	<title>在线 JSON 格式化与校验 - 美化/压缩/树形折叠/转义/错误定位 - 实用工具箱</title>
+	<meta name="description" content="免费在线 JSON 格式化与语法校验工具，支持美化缩进、一行压缩、按 Key 排序、转义与去转义、行列错误精准定位、可折叠树形视图与点击复制 JSONPath，纯本地运行。" />
+	<meta name="keywords" content="JSON格式化,JSON在线校验,JSON压缩,JSON树形折叠,JSON转义,JSONPath,开发工具" />
+	<meta name="robots" content="index, follow" />
+	<meta property="og:type" content="website" />
+	<meta property="og:locale" content="zh_CN" />
+	<meta property="og:title" content="在线 JSON 格式化与校验 - 实用工具箱" />
+	<meta property="og:description" content="本地 JSON 美化、压缩、排序、转义、错误定位与可折叠树形视图工具。" />
+	<meta name="twitter:card" content="summary" />
+	<meta name="twitter:title" content="在线 JSON 格式化与校验 - 实用工具箱" />
+	<meta name="twitter:description" content="本地 JSON 美化、压缩、错误定位与树形折叠工具。" />
+	<script type="application/ld+json">
+	{
+		"@context": "https://schema.org",
+		"@type": "WebApplication",
+		"name": "JSON 格式化与校验",
+		"description": "纯本地 JSON 美化、压缩、排序、转义、行列错误定位与树形折叠浏览器。",
+		"applicationCategory": "DeveloperApplication",
+		"operatingSystem": "Any",
+		"offers": { "@type": "Offer", "price": "0", "priceCurrency": "CNY" }
+	}
+	</script>
+	<style>
+		:root {
+			--bg: #f4f6f9;
+			--surface: #ffffff;
+			--surface-soft: #f7f8fb;
+			--border: #eaedf2;
+			--text: #1f2329;
+			--text-sec: #4e5969;
+			--text-muted: #86909c;
+			--accent: #f1404b;
+			--accent-soft: rgba(241, 64, 75, 0.09);
+			--safe: #00b42a;
+			--safe-soft: rgba(0, 180, 42, 0.1);
+			--k-color: #c7254e;
+			--s-color: #0b875b;
+			--n-color: #2563eb;
+			--b-color: #d97706;
+			--null-color: #86909c;
+			--shadow-sm: 0 2px 12px rgba(24, 34, 51, 0.04);
+		}
+		body.dark-mode {
+			--bg: #141619;
+			--surface: #1e2126;
+			--surface-soft: #262a30;
+			--border: #2e333b;
+			--text: #eceff4;
+			--text-sec: #c2c8d1;
+			--text-muted: #868f9c;
+			--accent-soft: rgba(241, 64, 75, 0.18);
+			--safe-soft: rgba(0, 180, 42, 0.18);
+			--k-color: #ff7b89;
+			--s-color: #4ade80;
+			--n-color: #60a5fa;
+			--b-color: #fbbf24;
+			--null-color: #9ca3af;
+			--shadow-sm: 0 2px 12px rgba(0, 0, 0, 0.28);
+		}
+		* { margin: 0; padding: 0; box-sizing: border-box; }
+		body {
+			font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+			background: var(--bg); color: var(--text); min-height: 100vh;
+			display: flex; flex-direction: column; line-height: 1.6;
+			transition: background-color 0.25s, color 0.25s;
+		}
+		a { color: inherit; text-decoration: none; }
+		button, select, textarea { font-family: inherit; }
+
+		.topbar {
+			position: sticky; top: 0; z-index: 100; height: 58px;
+			background: rgba(255,255,255,0.88); backdrop-filter: blur(12px);
+			border-bottom: 1px solid var(--border);
+		}
+		body.dark-mode .topbar { background: rgba(30,33,38,0.88); }
+		.topbar-inner {
+			max-width: 1240px; height: 100%; margin: 0 auto; padding: 0 20px;
+			display: flex; align-items: center; justify-content: space-between; gap: 12px;
+		}
+		.brand { font-size: 16px; font-weight: 700; display: inline-flex; align-items: center; gap: 8px; }
+		.brand-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+		.topbar-right { display: flex; align-items: center; gap: 8px; }
+		.top-btn {
+			display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+			height: 34px; padding: 0 13px; border-radius: 17px; font-size: 13px;
+			background: var(--surface-soft); border: 1px solid var(--border); color: var(--text-sec);
+			cursor: pointer; transition: all 0.2s;
+		}
+		.top-btn:hover { color: var(--accent); border-color: var(--accent); }
+		.top-btn.icon { width: 34px; padding: 0; border-radius: 50%; }
+
+		.wrap {
+			flex: 1; max-width: 1240px; width: 100%; margin: 18px auto 36px; padding: 0 20px;
+			display: flex; flex-direction: column; gap: 14px;
+		}
+		.toolbar {
+			background: var(--surface); border: 1px solid var(--border);
+			border-radius: 12px; padding: 12px 16px; box-shadow: var(--shadow-sm);
+			display: flex; flex-wrap: wrap; align-items: center; gap: 8px; justify-content: space-between;
+		}
+		.tb-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+		.btn {
+			height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--border);
+			background: var(--surface-soft); color: var(--text-sec); font-size: 13px; cursor: pointer;
+			transition: all 0.18s;
+		}
+		.btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+		.btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+		.btn.primary:hover { opacity: 0.9; color: #fff; }
+		select.indent-sel {
+			height: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--border);
+			background: var(--surface-soft); color: var(--text); font-size: 13px; outline: none;
+		}
+
+		.status-bar {
+			padding: 10px 14px; border-radius: 10px; font-size: 13px; display: none;
+			font-family: Consolas, Menlo, "Microsoft YaHei", monospace;
+		}
+		.status-bar.ok { display: block; background: var(--safe-soft); color: var(--safe); }
+		.status-bar.err { display: block; background: var(--accent-soft); color: var(--accent); }
+
+		.split {
+			display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: stretch;
+		}
+		.panel {
+			background: var(--surface); border: 1px solid var(--border);
+			border-radius: 14px; padding: 16px; box-shadow: var(--shadow-sm);
+			display: flex; flex-direction: column; min-width: 0;
+		}
+		.panel-head {
+			display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px;
+		}
+		.panel-title {
+			font-size: 14px; font-weight: 700; padding-left: 10px;
+			border-left: 3px solid var(--accent); line-height: 1.2;
+		}
+		textarea#jsonInput {
+			width: 100%; min-height: 460px; flex: 1; padding: 14px; border-radius: 10px;
+			border: 1px solid var(--border); background: var(--surface-soft); color: var(--text);
+			font-family: Consolas, Menlo, monospace; font-size: 13px; line-height: 1.65;
+			resize: vertical; outline: none; tab-size: 2;
+		}
+		textarea#jsonInput:focus { border-color: var(--accent); }
+
+		.tree-box {
+			flex: 1; min-height: 460px; max-height: 620px; overflow: auto;
+			padding: 14px; border-radius: 10px; border: 1px solid var(--border);
+			background: var(--surface-soft); font-family: Consolas, Menlo, monospace;
+			font-size: 13px; line-height: 1.7;
+		}
+		.tree-node { padding-left: 18px; position: relative; }
+		.tree-root > .tree-node { padding-left: 0; }
+		.tree-toggle {
+			cursor: pointer; user-select: none; display: inline-flex; align-items: center; gap: 4px;
+		}
+		.tree-arrow {
+			display: inline-block; width: 14px; text-align: center; color: var(--text-muted);
+			font-size: 11px; transition: transform 0.15s;
+		}
+		.tree-collapsed > .tree-toggle .tree-arrow { transform: rotate(-90deg); }
+		.tree-collapsed > .tree-children { display: none; }
+		.tree-summary { color: var(--text-muted); font-size: 12px; margin-left: 4px; }
+		.j-key { color: var(--k-color); cursor: pointer; }
+		.j-key:hover { text-decoration: underline; }
+		.j-str { color: var(--s-color); word-break: break-all; }
+		.j-num { color: var(--n-color); }
+		.j-bool { color: var(--b-color); font-weight: 600; }
+		.j-null { color: var(--null-color); font-style: italic; }
+		.j-punc { color: var(--text-muted); }
+
+		.toast {
+			position: fixed; left: 50%; bottom: 30px; transform: translateX(-50%) translateY(14px);
+			background: rgba(24,28,36,0.92); color: #fff; padding: 8px 18px; border-radius: 20px;
+			font-size: 13px; opacity: 0; pointer-events: none; transition: all 0.25s; z-index: 999;
+		}
+		.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+		@media (max-width: 860px) {
+			.split { grid-template-columns: 1fr; }
+			textarea#jsonInput, .tree-box { min-height: 280px; }
+		}
+	</style>
+</head>
+<body>
+	<script>
+		(function(){
+			function ck(n){var m=document.cookie.match(new RegExp('(?:^|;\\s*)'+n+'=([^;]*)'));return m?decodeURIComponent(m[1]):'';}
+			var d=false;
+			try{var a=localStorage.getItem('baisulight_mode'),b=localStorage.getItem('onenav_theme_mode');if(a==='dark'||a==='light')d=a==='dark';else if(b==='dark'||b==='light')d=b==='dark';else if(ck('theme')==='dark')d=true;else d=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches;}catch(e){}
+			if(d)document.body.classList.add('dark-mode');
+		})();
+	</script>
+
+	<header class="topbar">
+		<div class="topbar-inner">
+			<h1 class="brand"><span class="brand-dot"></span>JSON 格式化与校验</h1>
+			<div class="topbar-right">
+				<a href="../index.html" class="top-btn">← 工具箱</a>
+				<a href="../../../" class="top-btn">主页</a>
+				<button type="button" class="top-btn icon" id="themeToggle" title="切换日间/夜间模式"></button>
+			</div>
+		</div>
+	</header>
+
+	<main class="wrap">
+		<div class="toolbar">
+			<div class="tb-group">
+				<button type="button" class="btn primary" id="btnFormat">美化格式化</button>
+				<button type="button" class="btn" id="btnMinify">压缩为一行</button>
+				<button type="button" class="btn" id="btnSort">按 Key 排序</button>
+				<button type="button" class="btn" id="btnEscape">转义字符串</button>
+				<button type="button" class="btn" id="btnUnescape">去除转义</button>
+				<select class="indent-sel" id="indentSel" title="缩进方式">
+					<option value="2" selected>2 空格缩进</option>
+					<option value="4">4 空格缩进</option>
+					<option value="tab">Tab 缩进</option>
+				</select>
+			</div>
+			<div class="tb-group">
+				<button type="button" class="btn" id="btnDemo">示例</button>
+				<button type="button" class="btn" id="btnCopy">复制结果</button>
+				<button type="button" class="btn" id="btnClear">清空</button>
+			</div>
+		</div>
+
+		<div class="status-bar" id="statusBar"></div>
+
+		<div class="split">
+			<section class="panel">
+				<div class="panel-head">
+					<div class="panel-title">JSON 源码编辑</div>
+				</div>
+				<textarea id="jsonInput" spellcheck="false" placeholder='粘贴 JSON 内容，例如 {"name": "OneNav", "version": "0.9.31"}...'></textarea>
+			</section>
+
+			<section class="panel">
+				<div class="panel-head">
+					<div class="panel-title">树形折叠视图（点击 Key 复制路径）</div>
+					<div class="tb-group">
+						<button type="button" class="btn" id="btnExpandAll">全部展开</button>
+						<button type="button" class="btn" id="btnCollapseAll">全部折叠</button>
+					</div>
+				</div>
+				<div class="tree-box tree-root" id="treeBox">
+					<span style="color:var(--text-muted);">输入合法 JSON 后将在此自动渲染可折叠树形结构</span>
+				</div>
+			</section>
+		</div>
+	</main>
+
+	<div class="toast" id="toast"></div>
+
+	<script>
+		(function() {
+			var toggleBtn = document.getElementById('themeToggle');
+			var SUN = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>';
+			var MOON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+			function syncThemeIcon() { toggleBtn.innerHTML = document.body.classList.contains('dark-mode') ? SUN : MOON; }
+			syncThemeIcon();
+			toggleBtn.addEventListener('click', function() {
+				var dark = document.body.classList.toggle('dark-mode');
+				syncThemeIcon();
+				try { localStorage.setItem('baisulight_mode', dark ? 'dark' : 'light'); localStorage.setItem('onenav_theme_mode', dark ? 'dark' : 'light'); } catch (e) {}
+			});
+			window.addEventListener('storage', function(e) {
+				if (e.key === 'baisulight_mode' || e.key === 'onenav_theme_mode') {
+					document.body.classList.toggle('dark-mode', e.newValue === 'dark');
+					syncThemeIcon();
+				}
+			});
+
+			var input = document.getElementById('jsonInput');
+			var statusBar = document.getElementById('statusBar');
+			var treeBox = document.getElementById('treeBox');
+			var indentSel = document.getElementById('indentSel');
+			var toast = document.getElementById('toast');
+			var toastTimer = null;
+
+			function showToast(msg) {
+				toast.textContent = msg; toast.classList.add('show');
+				clearTimeout(toastTimer);
+				toastTimer = setTimeout(function() { toast.classList.remove('show'); }, 1600);
+			}
+			function copyText(txt, label) {
+				function fallback() {
+					var ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select();
+					try { document.execCommand('copy'); showToast(label || '已复制'); } catch (e) { showToast('复制失败，请手动复制'); }
+					document.body.removeChild(ta);
+				}
+				if (navigator.clipboard && navigator.clipboard.writeText) {
+					navigator.clipboard.writeText(txt).then(function() { showToast(label || '已复制'); }, fallback);
+				} else {
+					fallback();
+				}
+			}
+
+			function getIndent() {
+				var v = indentSel.value;
+				return v === 'tab' ? '\t' : parseInt(v, 10);
+			}
+
+			function locateError(raw, err) {
+				var msg = err.message || 'JSON 语法错误';
+				var m = msg.match(/position\s+(\d+)/i);
+				if (m) {
+					var pos = parseInt(m[1], 10);
+					var before = raw.slice(0, pos);
+					var lines = before.split('\n');
+					var lineNo = lines.length;
+					var colNo = lines[lines.length - 1].length + 1;
+					return '校验失败（第 ' + lineNo + ' 行，第 ' + colNo + ' 列）：' + msg;
+				}
+				return '校验失败：' + msg;
+			}
+
+			function buildTree(val, keyName, path, isLast) {
+				var wrap = document.createElement('div');
+				wrap.className = 'tree-node';
+				var isArr = Array.isArray(val);
+				var isObj = val !== null && typeof val === 'object';
+
+				if (isObj) {
+					var keys = Object.keys(val);
+					var openCh = isArr ? '[' : '{';
+					var closeCh = isArr ? ']' : '}';
+
+					var head = document.createElement('div');
+					head.className = 'tree-toggle';
+
+					var arrow = document.createElement('span');
+					arrow.className = 'tree-arrow';
+					arrow.textContent = keys.length ? '▼' : '';
+					head.appendChild(arrow);
+
+					if (keyName !== null) {
+						var kSpan = document.createElement('span');
+						kSpan.className = 'j-key';
+						kSpan.textContent = JSON.stringify(keyName);
+						kSpan.title = '点击复制路径: ' + path;
+						kSpan.addEventListener('click', function(e) {
+							e.stopPropagation();
+							copyText(path, '已复制路径 ' + path);
+						});
+						head.appendChild(kSpan);
+						var colon = document.createElement('span');
+						colon.className = 'j-punc';
+						colon.textContent = ': ';
+						head.appendChild(colon);
+					}
+
+					var ob = document.createElement('span');
+					ob.className = 'j-punc';
+					ob.textContent = openCh;
+					head.appendChild(ob);
+
+					var sum = document.createElement('span');
+					sum.className = 'tree-summary';
+					sum.textContent = keys.length === 0 ? closeCh + (isLast ? '' : ',') : (isArr ? keys.length + ' 项' : keys.length + ' 键');
+					head.appendChild(sum);
+
+					wrap.appendChild(head);
+
+					if (keys.length > 0) {
+						var children = document.createElement('div');
+						children.className = 'tree-children';
+						keys.forEach(function(k, idx) {
+							var childPath = isArr ? (path + '[' + k + ']') : (path ? path + '.' + k : k);
+							children.appendChild(buildTree(val[k], isArr ? null : k, childPath, idx === keys.length - 1));
+						});
+						var foot = document.createElement('div');
+						foot.className = 'j-punc';
+						foot.textContent = closeCh + (isLast ? '' : ',');
+						children.appendChild(foot);
+						wrap.appendChild(children);
+
+						head.addEventListener('click', function() {
+							wrap.classList.toggle('tree-collapsed');
+						});
+					}
+					return wrap;
+				}
+
+				// 叶子节点
+				var line = document.createElement('div');
+				if (keyName !== null) {
+					var ks = document.createElement('span');
+					ks.className = 'j-key';
+					ks.textContent = JSON.stringify(keyName);
+					ks.title = '点击复制路径: ' + path;
+					ks.addEventListener('click', function() { copyText(path, '已复制路径 ' + path); });
+					line.appendChild(ks);
+					var cl = document.createElement('span');
+					cl.className = 'j-punc';
+					cl.textContent = ': ';
+					line.appendChild(cl);
+				}
+				var vs = document.createElement('span');
+				if (typeof val === 'string') { vs.className = 'j-str'; vs.textContent = JSON.stringify(val); }
+				else if (typeof val === 'number') { vs.className = 'j-num'; vs.textContent = String(val); }
+				else if (typeof val === 'boolean') { vs.className = 'j-bool'; vs.textContent = String(val); }
+				else { vs.className = 'j-null'; vs.textContent = 'null'; }
+				line.appendChild(vs);
+				if (!isLast) {
+					var cm = document.createElement('span');
+					cm.className = 'j-punc';
+					cm.textContent = ',';
+					line.appendChild(cm);
+				}
+				wrap.appendChild(line);
+				return wrap;
+			}
+
+			function parseAndRender() {
+				var raw = input.value;
+				if (!raw.trim()) {
+					statusBar.className = 'status-bar';
+					treeBox.innerHTML = '<span style="color:var(--text-muted);">输入合法 JSON 后将在此自动渲染可折叠树形结构</span>';
+					return { ok: false };
+				}
+				try {
+					var data = JSON.parse(raw);
+					statusBar.className = 'status-bar ok';
+					var typeName = data === null ? 'null' : (Array.isArray(data) ? '数组（' + data.length + ' 项）' : (typeof data === 'object' ? '对象（' + Object.keys(data).length + ' 个键）' : typeof data));
+					statusBar.textContent = '✓ JSON 语法有效 · 根节点类型：' + typeName + ' · 字符数：' + raw.trim().length;
+					treeBox.innerHTML = '';
+					treeBox.appendChild(buildTree(data, null, '$', true));
+					return { ok: true, data: data };
+				} catch (e) {
+					statusBar.className = 'status-bar err';
+					statusBar.textContent = '✕ ' + locateError(raw, e);
+					return { ok: false };
+				}
+			}
+
+			function sortKeysDeep(v) {
+				if (Array.isArray(v)) return v.map(sortKeysDeep);
+				if (v !== null && typeof v === 'object') {
+					var out = {};
+					Object.keys(v).sort().forEach(function(k) { out[k] = sortKeysDeep(v[k]); });
+					return out;
+				}
+				return v;
+			}
+
+			input.addEventListener('input', parseAndRender);
+
+			document.getElementById('btnFormat').addEventListener('click', function() {
+				var res = parseAndRender();
+				if (res.ok) { input.value = JSON.stringify(res.data, null, getIndent()); parseAndRender(); showToast('已美化格式化'); }
+			});
+			document.getElementById('btnMinify').addEventListener('click', function() {
+				var res = parseAndRender();
+				if (res.ok) { input.value = JSON.stringify(res.data); parseAndRender(); showToast('已压缩'); }
+			});
+			document.getElementById('btnSort').addEventListener('click', function() {
+				var res = parseAndRender();
+				if (res.ok) { input.value = JSON.stringify(sortKeysDeep(res.data), null, getIndent()); parseAndRender(); showToast('已按 Key 升序排列'); }
+			});
+			document.getElementById('btnEscape').addEventListener('click', function() {
+				if (!input.value) return;
+				input.value = JSON.stringify(input.value);
+				parseAndRender();
+				showToast('已转义为 JSON 字符串');
+			});
+			document.getElementById('btnUnescape').addEventListener('click', function() {
+				var raw = input.value.trim();
+				if (!raw) return;
+				try {
+					var res = JSON.parse(raw);
+					if (typeof res === 'string') { input.value = res; parseAndRender(); showToast('已去除转义'); }
+					else { showToast('当前内容不是转义字符串'); }
+				} catch (e) { showToast('无法去转义：格式不正确'); }
+			});
+			document.getElementById('btnExpandAll').addEventListener('click', function() {
+				treeBox.querySelectorAll('.tree-collapsed').forEach(function(n) { n.classList.remove('tree-collapsed'); });
+			});
+			document.getElementById('btnCollapseAll').addEventListener('click', function() {
+				treeBox.querySelectorAll('.tree-node').forEach(function(n, idx) { if (idx > 0 && n.querySelector('.tree-children')) n.classList.add('tree-collapsed'); });
+			});
+			document.getElementById('btnCopy').addEventListener('click', function() {
+				if (!input.value) { showToast('内容为空'); return; }
+				copyText(input.value, '已复制 JSON');
+			});
+			document.getElementById('btnClear').addEventListener('click', function() {
+				input.value = ''; parseAndRender();
+			});
+			document.getElementById('btnDemo').addEventListener('click', function() {
+				input.value = JSON.stringify({
+					name: 'OneNav Extend Free',
+					version: 'v0.9.31-20261227',
+					features: ['百素Light主题', '详情页面', '域名防红', '伪静态', '实用工具箱'],
+					config: { darkMode: true, offline: true, maxItems: 100, extra: null }
+				}, null, getIndent());
+				parseAndRender();
+			});
+		})();
+	</script>
+
+	<footer class="site-copyright" style="width:100%;text-align:center;padding:12px 16px 16px;font-size:12px;line-height:1.5;color:inherit;opacity:0.65;flex-shrink:0;">© 2026 <a href="https://hik.win" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:none;">hik.win</a> · 版权所有</footer>
+</body>
+</html>

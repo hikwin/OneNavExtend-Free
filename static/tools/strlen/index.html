@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+	<meta charset="utf-8" />
+	<script>if (!/\/$|\.html?$/i.test(location.pathname)) location.replace(location.pathname + '/' + location.search + location.hash);</script>
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+	<title>在线字符串长度与字数统计 - UTF-8字节/中英文字符计数 - 实用工具箱</title>
+	<meta name="description" content="免费在线字符串长度与字数统计工具，实时计算字符数、Unicode真实字数、UTF-8/GBK字节数、中文字数、英文单词、行数、段落数、选中片段长度与SEO字数限制检测，纯本地运算保护隐私。" />
+	<meta name="keywords" content="字符串长度统计,字数统计,在线字符计数,UTF-8字节数计算,中文字数统计,文本长度检测,在线工具" />
+	<meta name="robots" content="index, follow" />
+	<meta property="og:type" content="website" />
+	<meta property="og:locale" content="zh_CN" />
+	<meta property="og:title" content="在线字符串长度与字数统计 - 实用工具箱" />
+	<meta property="og:description" content="实时统计字符串长度、UTF-8/GBK字节数、中英文字符、行数段落与字数限制检测，离线可用。" />
+	<meta name="twitter:card" content="summary" />
+	<meta name="twitter:title" content="在线字符串长度与字数统计 - 实用工具箱" />
+	<meta name="twitter:description" content="实时统计字符串长度、UTF-8/GBK字节数、中英文字符、行数段落与字数限制检测。" />
+	<script type="application/ld+json">
+	{
+		"@context": "https://schema.org",
+		"@type": "WebApplication",
+		"name": "在线字符串长度与字数统计",
+		"description": "实时计算字符串长度、Unicode真实字符数、UTF-8/GBK字节数、中英文字数、行数段落与长度限制检测。",
+		"applicationCategory": "UtilitiesApplication",
+		"operatingSystem": "Any",
+		"offers": { "@type": "Offer", "price": "0", "priceCurrency": "CNY" }
+	}
+	</script>
+	<style>
+		:root {
+			--bg: #f4f6f9;
+			--surface: #ffffff;
+			--surface-soft: #f7f8fb;
+			--border: #eaedf2;
+			--text: #1f2329;
+			--text-sec: #4e5969;
+			--text-muted: #86909c;
+			--accent: #f1404b;
+			--accent-soft: rgba(241, 64, 75, 0.09);
+			--ok: #16a34a;
+			--ok-soft: rgba(22, 163, 74, 0.12);
+			--warn: #d97706;
+			--shadow-sm: 0 2px 12px rgba(24, 34, 51, 0.04);
+		}
+		body.dark-mode {
+			--bg: #141619;
+			--surface: #1e2126;
+			--surface-soft: #262a30;
+			--border: #2e333b;
+			--text: #eceff4;
+			--text-sec: #c2c8d1;
+			--text-muted: #868f9c;
+			--accent-soft: rgba(241, 64, 75, 0.18);
+			--ok: #4ade80;
+			--ok-soft: rgba(74, 222, 128, 0.16);
+			--warn: #fbbf24;
+			--shadow-sm: 0 2px 12px rgba(0, 0, 0, 0.28);
+		}
+		* { margin: 0; padding: 0; box-sizing: border-box; }
+		body {
+			font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+			background: var(--bg); color: var(--text); min-height: 100vh;
+			display: flex; flex-direction: column; line-height: 1.6;
+			transition: background-color 0.25s, color 0.25s;
+		}
+		a { color: inherit; text-decoration: none; }
+		button, input, textarea { font-family: inherit; }
+
+		.topbar {
+			position: sticky; top: 0; z-index: 100; height: 58px;
+			background: rgba(255,255,255,0.88); backdrop-filter: blur(12px);
+			border-bottom: 1px solid var(--border);
+		}
+		body.dark-mode .topbar { background: rgba(30,33,38,0.88); }
+		.topbar-inner {
+			max-width: 1180px; height: 100%; margin: 0 auto; padding: 0 20px;
+			display: flex; align-items: center; justify-content: space-between; gap: 12px;
+		}
+		h1.brand { font-size: 16px; font-weight: 700; display: inline-flex; align-items: center; gap: 8px; }
+		.brand-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+		.topbar-right { display: flex; align-items: center; gap: 8px; }
+		.top-btn {
+			display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+			height: 34px; padding: 0 13px; border-radius: 17px; font-size: 13px;
+			background: var(--surface-soft); border: 1px solid var(--border); color: var(--text-sec);
+			cursor: pointer; transition: all 0.2s;
+		}
+		.top-btn:hover { color: var(--accent); border-color: var(--accent); }
+		.top-btn.icon { width: 34px; padding: 0; border-radius: 50%; }
+
+		.wrap {
+			flex: 1; max-width: 1180px; width: 100%; margin: 18px auto 36px; padding: 0 20px;
+			display: flex; flex-direction: column; gap: 14px;
+		}
+		.panel {
+			background: var(--surface); border: 1px solid var(--border);
+			border-radius: 14px; padding: 16px 18px; box-shadow: var(--shadow-sm);
+		}
+		.panel-head {
+			display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+			gap: 10px; margin-bottom: 12px;
+		}
+		.panel-title {
+			font-size: 14.5px; font-weight: 700; padding-left: 10px;
+			border-left: 3px solid var(--accent); line-height: 1.2;
+		}
+
+		/* 核心指标网格 */
+		.hero-stats {
+			display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px;
+			margin-bottom: 10px;
+		}
+		.hero-card {
+			background: var(--surface-soft); border: 1px solid var(--border);
+			border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px;
+		}
+		.hero-card.primary { border-color: rgba(241, 64, 75, 0.35); background: var(--accent-soft); }
+		.hero-num { font-family: Consolas, Menlo, monospace; font-size: 24px; font-weight: 800; line-height: 1.2; }
+		.hero-card.primary .hero-num { color: var(--accent); }
+		.hero-lbl { font-size: 12px; color: var(--text-muted); }
+
+		.sub-stats {
+			display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px;
+		}
+		.sub-card {
+			background: var(--surface-soft); border-radius: 8px; padding: 8px 10px; text-align: center;
+		}
+		.sub-num { font-family: Consolas, Menlo, monospace; font-size: 16px; font-weight: 700; color: var(--text); }
+		.sub-lbl { font-size: 11.5px; color: var(--text-muted); margin-top: 1px; }
+
+		.main-grid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+		.btn-group { display: flex; flex-wrap: wrap; gap: 7px; }
+		.btn {
+			height: 30px; padding: 0 11px; border-radius: 8px; border: 1px solid var(--border);
+			background: var(--surface-soft); color: var(--text-sec); font-size: 12.5px; cursor: pointer;
+			transition: all 0.18s;
+		}
+		.btn:hover { border-color: var(--accent); color: var(--accent); }
+		.btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+		.btn.primary:hover { opacity: 0.9; color: #fff; }
+
+		textarea#strInput {
+			width: 100%; min-height: 320px; padding: 14px; border-radius: 10px;
+			border: 1px solid var(--border); background: var(--surface-soft); color: var(--text);
+			font-family: Consolas, Menlo, "PingFang SC", "Microsoft YaHei", monospace;
+			font-size: 14px; line-height: 1.7; resize: vertical; outline: none;
+		}
+		textarea#strInput:focus { border-color: var(--accent); }
+
+		.sel-bar {
+			margin-top: 10px; padding: 8px 12px; border-radius: 8px;
+			background: var(--surface-soft); border: 1px solid var(--border);
+			font-size: 12.5px; color: var(--text-sec); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px;
+		}
+		.sel-bar strong { color: var(--accent); font-family: Consolas, Menlo, monospace; }
+
+		/* 长度限制检测 */
+		.limit-list { display: flex; flex-direction: column; gap: 9px; }
+		.limit-item { display: flex; flex-direction: column; gap: 4px; }
+		.limit-row { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--text-sec); }
+		.limit-val { font-family: Consolas, Menlo, monospace; font-weight: 600; }
+		.limit-val.over { color: var(--accent); }
+		.limit-val.ok { color: var(--ok); }
+		.bar-track { height: 6px; border-radius: 3px; background: var(--surface-soft); overflow: hidden; border: 1px solid var(--border); }
+		.bar-fill { height: 100%; border-radius: 3px; background: var(--ok); transition: width 0.2s, background-color 0.2s; }
+		.bar-fill.over { background: var(--accent); }
+
+		/* 字符频率 */
+		.freq-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+		.freq-chip {
+			display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px;
+			border-radius: 7px; background: var(--surface-soft); border: 1px solid var(--border);
+			font-family: Consolas, Menlo, monospace; font-size: 12px;
+		}
+		.freq-chip b { color: var(--accent); }
+
+		.toast {
+			position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%) translateY(16px);
+			background: #1f2329; color: #fff; padding: 8px 16px; border-radius: 20px;
+			font-size: 13px; opacity: 0; pointer-events: none; transition: all 0.22s; z-index: 999;
+		}
+		body.dark-mode .toast { background: #eceff4; color: #141619; }
+		.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+		@media (max-width: 900px) {
+			.hero-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+			.sub-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+			.main-grid { grid-template-columns: 1fr; }
+		}
+	</style>
+</head>
+<body>
+	<script>
+		(function(){
+			function ck(n){var m=document.cookie.match(new RegExp('(?:^|;\\s*)'+n+'=([^;]*)'));return m?decodeURIComponent(m[1]):'';}
+			var d=false;
+			try{var a=localStorage.getItem('baisulight_mode'),b=localStorage.getItem('onenav_theme_mode');if(a==='dark'||a==='light')d=a==='dark';else if(b==='dark'||b==='light')d=b==='dark';else if(ck('theme')==='dark')d=true;else d=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches;}catch(e){}
+			if(d)document.body.classList.add('dark-mode');
+		})();
+	</script>
+
+	<header class="topbar">
+		<div class="topbar-inner">
+			<h1 class="brand"><span class="brand-dot"></span>字符串长度与字符数统计</h1>
+			<div class="topbar-right">
+				<a href="../index.html" class="top-btn">← 工具箱</a>
+				<a href="../../../" class="top-btn">主页</a>
+				<button type="button" class="top-btn icon" id="themeToggle" title="切换日间/夜间模式"></button>
+			</div>
+		</div>
+	</header>
+
+	<main class="wrap">
+		<section class="panel">
+			<div class="hero-stats">
+				<div class="hero-card primary">
+					<span class="hero-num" id="stTotal">0</span>
+					<span class="hero-lbl">字符串长度（JS .length）</span>
+				</div>
+				<div class="hero-card">
+					<span class="hero-num" id="stUnicode">0</span>
+					<span class="hero-lbl">真实字符数（Unicode / 含 Emoji）</span>
+				</div>
+				<div class="hero-card">
+					<span class="hero-num" id="stUtf8">0</span>
+					<span class="hero-lbl">UTF-8 字节数（Bytes）</span>
+				</div>
+				<div class="hero-card">
+					<span class="hero-num" id="stGbk">0</span>
+					<span class="hero-lbl">GBK 估算字节数</span>
+				</div>
+			</div>
+			<div class="sub-stats">
+				<div class="sub-card"><div class="sub-num" id="stNoSpace">0</div><div class="sub-lbl">不含空白</div></div>
+				<div class="sub-card"><div class="sub-num" id="stCn">0</div><div class="sub-lbl">中文字数</div></div>
+				<div class="sub-card"><div class="sub-num" id="stEnWords">0</div><div class="sub-lbl">英文单词</div></div>
+				<div class="sub-card"><div class="sub-num" id="stDigits">0</div><div class="sub-lbl">数字个数</div></div>
+				<div class="sub-card"><div class="sub-num" id="stLines">0</div><div class="sub-lbl">总行数</div></div>
+				<div class="sub-card"><div class="sub-num" id="stParas">0</div><div class="sub-lbl">段落数</div></div>
+			</div>
+		</section>
+
+		<div class="main-grid">
+			<section class="panel">
+				<div class="panel-head">
+					<h2 class="panel-title">输入文本</h2>
+					<div class="btn-group">
+						<button type="button" class="btn" id="btnTrim">去除首尾空白</button>
+						<button type="button" class="btn" id="btnDemo">示例</button>
+						<button type="button" class="btn primary" id="btnCopy">复制文本</button>
+						<button type="button" class="btn" id="btnClear">清空</button>
+					</div>
+				</div>
+				<textarea id="strInput" placeholder="在此输入或粘贴任意字符串、文章或代码，实时统计字符数与字节长度..."></textarea>
+				<div class="sel-bar">
+					<span id="selInfo">提示：用鼠标选中文本可实时查看选中片段长度</span>
+					<span id="readTime">预计阅读：0 秒</span>
+				</div>
+			</section>
+
+			<div style="display:flex;flex-direction:column;gap:14px;">
+				<section class="panel">
+					<div class="panel-head">
+						<h2 class="panel-title">常见平台 / 数据库长度限制检测</h2>
+					</div>
+					<div class="limit-list" id="limitList"></div>
+				</section>
+
+				<section class="panel">
+					<div class="panel-head">
+						<h2 class="panel-title">高频字符 Top 10（不含空白）</h2>
+					</div>
+					<div class="freq-grid" id="freqGrid">
+						<span style="font-size:12.5px;color:var(--text-muted);">输入文本后自动统计出现最多的字符</span>
+					</div>
+				</section>
+			</div>
+		</div>
+	</main>
+
+	<div class="toast" id="toast">已复制</div>
+
+	<script>
+		(function() {
+			var toggleBtn = document.getElementById('themeToggle');
+			var SUN = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>';
+			var MOON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+			function syncThemeIcon() { toggleBtn.innerHTML = document.body.classList.contains('dark-mode') ? SUN : MOON; }
+			syncThemeIcon();
+			toggleBtn.addEventListener('click', function() {
+				var dark = document.body.classList.toggle('dark-mode');
+				syncThemeIcon();
+				try { localStorage.setItem('baisulight_mode', dark ? 'dark' : 'light'); localStorage.setItem('onenav_theme_mode', dark ? 'dark' : 'light'); } catch (e) {}
+			});
+			window.addEventListener('storage', function(e) {
+				if (e.key === 'baisulight_mode' || e.key === 'onenav_theme_mode') {
+					document.body.classList.toggle('dark-mode', e.newValue === 'dark');
+					syncThemeIcon();
+				}
+			});
+
+			var toast = document.getElementById('toast');
+			var toastTimer = null;
+			function showToast(msg) {
+				toast.textContent = msg; toast.classList.add('show');
+				clearTimeout(toastTimer);
+				toastTimer = setTimeout(function() { toast.classList.remove('show'); }, 1600);
+			}
+
+			var encoder = new TextEncoder();
+			var input = document.getElementById('strInput');
+			var limitList = document.getElementById('limitList');
+			var freqGrid = document.getElementById('freqGrid');
+			var selInfo = document.getElementById('selInfo');
+			var readTimeEl = document.getElementById('readTime');
+
+			var LIMITS = [
+				{ name: 'SEO 网页标题 (Title)', max: 60, unit: '字符', get: function(s) { return s.unicode; } },
+				{ name: 'SEO 网页描述 (Description)', max: 160, unit: '字符', get: function(s) { return s.unicode; } },
+				{ name: '微信公众号标题', max: 64, unit: '字符', get: function(s) { return s.unicode; } },
+				{ name: 'MySQL VARCHAR(255)', max: 255, unit: '字符', get: function(s) { return s.unicode; } },
+				{ name: 'X / Twitter 推文', max: 280, unit: '字符', get: function(s) { return s.unicode; } },
+				{ name: '单条短信 (UTF-8 70字)', max: 70, unit: '字符', get: function(s) { return s.unicode; } }
+			];
+
+			function calcGbkBytes(str) {
+				var bytes = 0;
+				for (var i = 0; i < str.length; i++) {
+					bytes += str.charCodeAt(i) <= 0x7f ? 1 : 2;
+				}
+				return bytes;
+			}
+
+			function updateAll() {
+				var v = input.value;
+				var chars = Array.from(v);
+				var utf8Bytes = encoder.encode(v).length;
+				var gbkBytes = calcGbkBytes(v);
+				var noSpace = v.replace(/\s/g, '').length;
+				var cnMatch = v.match(/[\u4e00-\u9fa5]/g);
+				var cnCount = cnMatch ? cnMatch.length : 0;
+				var enMatch = v.match(/[A-Za-z]+(?:['-][A-Za-z]+)*/g);
+				var enWords = enMatch ? enMatch.length : 0;
+				var digitMatch = v.match(/\d/g);
+				var digits = digitMatch ? digitMatch.length : 0;
+				var lines = v === '' ? 0 : v.split(/\r?\n/).length;
+				var paras = v.trim() === '' ? 0 : v.trim().split(/(?:\r?\n\s*){2,}/).length;
+
+				document.getElementById('stTotal').textContent = v.length;
+				document.getElementById('stUnicode').textContent = chars.length;
+				document.getElementById('stUtf8').textContent = utf8Bytes;
+				document.getElementById('stGbk').textContent = gbkBytes;
+				document.getElementById('stNoSpace').textContent = noSpace;
+				document.getElementById('stCn').textContent = cnCount;
+				document.getElementById('stEnWords').textContent = enWords;
+				document.getElementById('stDigits').textContent = digits;
+				document.getElementById('stLines').textContent = lines;
+				document.getElementById('stParas').textContent = paras;
+
+				// 阅读时间估算
+				var secs = Math.ceil((cnCount / 400 + enWords / 200) * 60);
+				if (secs <= 0) readTimeEl.textContent = '预计阅读：0 秒';
+				else if (secs < 60) readTimeEl.textContent = '预计阅读：约 ' + secs + ' 秒';
+				else readTimeEl.textContent = '预计阅读：约 ' + Math.floor(secs / 60) + ' 分 ' + (secs % 60) + ' 秒';
+
+				// 长度限制检测
+				var state = { unicode: chars.length, utf8: utf8Bytes };
+				limitList.innerHTML = LIMITS.map(function(it) {
+					var cur = it.get(state);
+					var over = cur > it.max;
+					var pct = Math.min(100, Math.round((cur / it.max) * 100));
+					return '<div class="limit-item">' +
+						'<div class="limit-row"><span>' + it.name + '</span>' +
+						'<span class="limit-val ' + (over ? 'over' : 'ok') + '">' + cur + ' / ' + it.max + ' ' + it.unit + (over ? '（超出 ' + (cur - it.max) + '）' : '') + '</span></div>' +
+						'<div class="bar-track"><div class="bar-fill ' + (over ? 'over' : '') + '" style="width:' + pct + '%"></div></div>' +
+						'</div>';
+				}).join('');
+
+				// 高频字符 Top 10
+				if (!noSpace) {
+					freqGrid.innerHTML = '<span style="font-size:12.5px;color:var(--text-muted);">输入文本后自动统计出现最多的字符</span>';
+				} else {
+					var map = Object.create(null);
+					for (var i = 0; i < chars.length; i++) {
+						var ch = chars[i];
+						if (/\s/.test(ch)) continue;
+						map[ch] = (map[ch] || 0) + 1;
+					}
+					var top = Object.keys(map).sort(function(a, b) { return map[b] - map[a]; }).slice(0, 10);
+					freqGrid.innerHTML = '';
+					top.forEach(function(ch) {
+						var el = document.createElement('span');
+						el.className = 'freq-chip';
+						var k = document.createElement('span');
+						k.textContent = ch;
+						var b = document.createElement('b');
+						b.textContent = '×' + map[ch];
+						el.appendChild(k);
+						el.appendChild(b);
+						freqGrid.appendChild(el);
+					});
+				}
+				updateSelection();
+			}
+
+			function updateSelection() {
+				var start = input.selectionStart, end = input.selectionEnd;
+				if (end > start) {
+					var sub = input.value.slice(start, end);
+					var uLen = Array.from(sub).length;
+					var bLen = encoder.encode(sub).length;
+					selInfo.innerHTML = '当前选中：<strong>' + sub.length + '</strong> 长度 / <strong>' + uLen + '</strong> 字符 / <strong>' + bLen + '</strong> UTF-8 字节';
+				} else {
+					selInfo.textContent = '提示：用鼠标选中文本可实时查看选中片段长度';
+				}
+			}
+
+			input.addEventListener('input', updateAll);
+			input.addEventListener('select', updateSelection);
+			input.addEventListener('keyup', updateSelection);
+			input.addEventListener('mouseup', updateSelection);
+
+			document.getElementById('btnTrim').addEventListener('click', function() {
+				input.value = input.value.trim();
+				updateAll();
+				showToast('已去除首尾空白');
+			});
+			document.getElementById('btnDemo').addEventListener('click', function() {
+				input.value = 'OneNav 实用工具箱 🚀\n支持在线字符串长度统计、UTF-8 字节数计算与中英文字符计数！\n\nHello World 2026 — 100% 本地运算，安全无上传。';
+				updateAll();
+			});
+			document.getElementById('btnClear').addEventListener('click', function() {
+				input.value = '';
+				updateAll();
+			});
+			document.getElementById('btnCopy').addEventListener('click', function() {
+				if (!input.value) { showToast('内容为空'); return; }
+				function fallback() {
+					input.select();
+					try { document.execCommand('copy'); showToast('已复制到剪贴板'); } catch (e) { showToast('复制失败，请手动复制'); }
+				}
+				if (navigator.clipboard && navigator.clipboard.writeText) {
+					navigator.clipboard.writeText(input.value).then(function() { showToast('已复制到剪贴板'); }, fallback);
+				} else {
+					fallback();
+				}
+			});
+
+			updateAll();
+		})();
+	</script>
+
+	<footer class="site-copyright" style="width:100%;text-align:center;padding:12px 16px 16px;font-size:12px;line-height:1.5;color:inherit;opacity:0.65;flex-shrink:0;">© 2026 <a href="https://hik.win" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:none;">hik.win</a> · 版权所有</footer>
+</body>
+</html>

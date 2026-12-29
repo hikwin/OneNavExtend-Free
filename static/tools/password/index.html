@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+	<meta charset="utf-8" />
+	<script>if (!/\/$|\.html?$/i.test(location.pathname)) location.replace(location.pathname + '/' + location.search + location.hash);</script>
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+	<title>在线强密码生成器 - 随机安全密码批量生成与强度评估 - 实用工具箱</title>
+	<meta name="description" content="免费离线强密码生成器，基于浏览器密码学真随机数 (crypto.getRandomValues)，支持自定义长度、大小写、数字、特殊符号、排除易混淆字符、批量生成与熵值强度评估，100%本地生成不联网。" />
+	<meta name="keywords" content="强密码生成器,随机密码生成,安全密码,批量生成密码,密码强度检测,离线密码工具" />
+	<meta name="robots" content="index, follow" />
+	<meta property="og:type" content="website" />
+	<meta property="og:locale" content="zh_CN" />
+	<meta property="og:title" content="在线强密码生成器 - 实用工具箱" />
+	<meta property="og:description" content="基于真随机数的离线强密码生成器，支持自定义字符集、排除易混淆字符与批量生成。" />
+	<meta name="twitter:card" content="summary" />
+	<meta name="twitter:title" content="在线强密码生成器 - 实用工具箱" />
+	<meta name="twitter:description" content="基于真随机数的离线强密码生成器与熵值强度评估工具。" />
+	<script type="application/ld+json">
+	{
+		"@context": "https://schema.org",
+		"@type": "WebApplication",
+		"name": "强密码生成器",
+		"description": "基于浏览器密码学安全随机数的离线强密码生成器，支持自定义字符集、批量生成与强度评估。",
+		"applicationCategory": "SecurityApplication",
+		"operatingSystem": "Any",
+		"offers": { "@type": "Offer", "price": "0", "priceCurrency": "CNY" }
+	}
+	</script>
+	<style>
+		:root {
+			--bg: #f4f6f9;
+			--surface: #ffffff;
+			--surface-soft: #f7f8fb;
+			--border: #eaedf2;
+			--text: #1f2329;
+			--text-sec: #4e5969;
+			--text-muted: #86909c;
+			--accent: #f1404b;
+			--accent-soft: rgba(241, 64, 75, 0.09);
+			--ok: #16a34a;
+			--warn: #d97706;
+			--shadow-sm: 0 2px 12px rgba(24, 34, 51, 0.04);
+		}
+		body.dark-mode {
+			--bg: #141619;
+			--surface: #1e2126;
+			--surface-soft: #262a30;
+			--border: #2e333b;
+			--text: #eceff4;
+			--text-sec: #c2c8d1;
+			--text-muted: #868f9c;
+			--accent-soft: rgba(241, 64, 75, 0.18);
+			--ok: #4ade80;
+			--warn: #fbbf24;
+			--shadow-sm: 0 2px 12px rgba(0, 0, 0, 0.28);
+		}
+		* { margin: 0; padding: 0; box-sizing: border-box; }
+		body {
+			font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+			background: var(--bg); color: var(--text); min-height: 100vh;
+			display: flex; flex-direction: column; line-height: 1.6;
+			transition: background-color 0.25s, color 0.25s;
+		}
+		a { color: inherit; text-decoration: none; }
+		button, input { font-family: inherit; }
+
+		.topbar {
+			position: sticky; top: 0; z-index: 100; height: 58px;
+			background: rgba(255,255,255,0.88); backdrop-filter: blur(12px);
+			border-bottom: 1px solid var(--border);
+		}
+		body.dark-mode .topbar { background: rgba(30,33,38,0.88); }
+		.topbar-inner {
+			max-width: 1040px; height: 100%; margin: 0 auto; padding: 0 20px;
+			display: flex; align-items: center; justify-content: space-between; gap: 12px;
+		}
+		h1.brand { font-size: 16px; font-weight: 700; display: inline-flex; align-items: center; gap: 8px; }
+		.brand-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+		.topbar-right { display: flex; align-items: center; gap: 8px; }
+		.top-btn {
+			display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+			height: 34px; padding: 0 13px; border-radius: 17px; font-size: 13px;
+			background: var(--surface-soft); border: 1px solid var(--border); color: var(--text-sec);
+			cursor: pointer; transition: all 0.2s;
+		}
+		.top-btn:hover { color: var(--accent); border-color: var(--accent); }
+		.top-btn.icon { width: 34px; padding: 0; border-radius: 50%; }
+
+		.wrap {
+			flex: 1; max-width: 1040px; width: 100%; margin: 20px auto 38px; padding: 0 20px;
+			display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 16px; align-items: start;
+		}
+		.panel {
+			background: var(--surface); border: 1px solid var(--border);
+			border-radius: 14px; padding: 18px 20px; box-shadow: var(--shadow-sm);
+		}
+		.panel-title {
+			font-size: 15px; font-weight: 700; margin-bottom: 14px;
+			padding-left: 10px; border-left: 3px solid var(--accent); line-height: 1.2;
+		}
+
+		.field { margin-bottom: 14px; }
+		.field-head { display: flex; justify-content: space-between; font-size: 13px; color: var(--text-sec); margin-bottom: 6px; font-weight: 500; }
+		.field-head strong { color: var(--accent); font-family: Consolas, Menlo, monospace; }
+		input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+		.inp {
+			width: 100%; height: 36px; padding: 0 11px; border-radius: 8px;
+			border: 1px solid var(--border); background: var(--surface-soft); color: var(--text);
+			font-family: Consolas, Menlo, monospace; font-size: 13px; outline: none;
+		}
+		.inp:focus { border-color: var(--accent); }
+
+		.chk-list { display: flex; flex-direction: column; gap: 9px; margin-bottom: 14px; }
+		.chk-item {
+			display: flex; align-items: center; justify-content: space-between;
+			padding: 8px 11px; border-radius: 9px; background: var(--surface-soft);
+			border: 1px solid var(--border); font-size: 13px; cursor: pointer;
+		}
+		.chk-item label { display: flex; align-items: center; gap: 8px; cursor: pointer; flex: 1; }
+		.chk-item input { accent-color: var(--accent); width: 15px; height: 15px; }
+		.chk-sample { font-family: Consolas, Menlo, monospace; font-size: 11.5px; color: var(--text-muted); }
+
+		.btn-primary {
+			width: 100%; height: 40px; border: none; border-radius: 10px; cursor: pointer;
+			background: linear-gradient(135deg, #f1404b 0%, #ff6b4a 100%);
+			color: #fff; font-size: 14px; font-weight: 600; transition: opacity 0.2s;
+		}
+		.btn-primary:hover { opacity: 0.92; }
+		.btn {
+			height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--border);
+			background: var(--surface-soft); color: var(--text-sec); font-size: 12.5px; cursor: pointer;
+			transition: all 0.18s;
+		}
+		.btn:hover { border-color: var(--accent); color: var(--accent); }
+
+		/* 主密码展示 */
+		.hero-pwd {
+			background: var(--surface-soft); border: 1px solid var(--border);
+			border-radius: 12px; padding: 16px; margin-bottom: 14px;
+			display: flex; align-items: center; justify-content: space-between; gap: 12px;
+		}
+		.pwd-text {
+			font-family: Consolas, Menlo, monospace; font-size: 20px; font-weight: 700;
+			word-break: break-all; line-height: 1.4; flex: 1; letter-spacing: 0.5px;
+		}
+		.pwd-text .c-num { color: #2563eb; }
+		.pwd-text .c-sym { color: var(--accent); }
+		body.dark-mode .pwd-text .c-num { color: #60a5fa; }
+
+		.meter-box { margin-bottom: 16px; }
+		.meter-row { display: flex; justify-content: space-between; font-size: 12.5px; margin-bottom: 6px; }
+		.meter-track { height: 7px; border-radius: 4px; background: var(--surface-soft); border: 1px solid var(--border); overflow: hidden; }
+		.meter-fill { height: 100%; border-radius: 4px; transition: width 0.25s, background-color 0.25s; }
+
+		.batch-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+		.batch-list { display: flex; flex-direction: column; gap: 7px; max-height: 380px; overflow-y: auto; }
+		.batch-item {
+			display: flex; align-items: center; justify-content: space-between; gap: 10px;
+			padding: 8px 12px; border-radius: 9px; background: var(--surface-soft);
+			border: 1px solid var(--border); font-family: Consolas, Menlo, monospace; font-size: 13.5px;
+		}
+		.batch-item span { word-break: break-all; flex: 1; }
+
+		.toast {
+			position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%) translateY(16px);
+			background: #1f2329; color: #fff; padding: 8px 16px; border-radius: 20px;
+			font-size: 13px; opacity: 0; pointer-events: none; transition: all 0.22s; z-index: 999;
+		}
+		body.dark-mode .toast { background: #eceff4; color: #141619; }
+		.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+		@media (max-width: 820px) {
+			.wrap { grid-template-columns: 1fr; }
+			.pwd-text { font-size: 17px; }
+		}
+	</style>
+</head>
+<body>
+	<script>
+		(function(){
+			function ck(n){var m=document.cookie.match(new RegExp('(?:^|;\\s*)'+n+'=([^;]*)'));return m?decodeURIComponent(m[1]):'';}
+			var d=false;
+			try{var a=localStorage.getItem('baisulight_mode'),b=localStorage.getItem('onenav_theme_mode');if(a==='dark'||a==='light')d=a==='dark';else if(b==='dark'||b==='light')d=b==='dark';else if(ck('theme')==='dark')d=true;else d=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches;}catch(e){}
+			if(d)document.body.classList.add('dark-mode');
+		})();
+	</script>
+
+	<header class="topbar">
+		<div class="topbar-inner">
+			<h1 class="brand"><span class="brand-dot"></span>强密码生成器</h1>
+			<div class="topbar-right">
+				<a href="../index.html" class="top-btn">← 工具箱</a>
+				<a href="../../../" class="top-btn">主页</a>
+				<button type="button" class="top-btn icon" id="themeToggle" title="切换日间/夜间模式"></button>
+			</div>
+		</div>
+	</header>
+
+	<main class="wrap">
+		<section class="panel">
+			<h2 class="panel-title">生成规则配置</h2>
+			<div class="field">
+				<div class="field-head"><span>密码长度</span><strong id="lenVal">16 位</strong></div>
+				<input type="range" id="lenRange" min="6" max="64" value="16" />
+			</div>
+			<div class="field">
+				<div class="field-head"><span>批量生成数量</span><strong id="cntVal">8 条</strong></div>
+				<input type="range" id="cntRange" min="1" max="20" value="8" />
+			</div>
+
+			<div class="chk-list">
+				<div class="chk-item">
+					<label><input type="checkbox" id="optUpper" checked /> 大写字母</label>
+					<span class="chk-sample">A-Z</span>
+				</div>
+				<div class="chk-item">
+					<label><input type="checkbox" id="optLower" checked /> 小写字母</label>
+					<span class="chk-sample">a-z</span>
+				</div>
+				<div class="chk-item">
+					<label><input type="checkbox" id="optNum" checked /> 数字</label>
+					<span class="chk-sample">0-9</span>
+				</div>
+				<div class="chk-item">
+					<label><input type="checkbox" id="optSym" checked /> 特殊符号</label>
+					<span class="chk-sample">!@#$%^&*</span>
+				</div>
+				<div class="chk-item">
+					<label><input type="checkbox" id="optNoAmb" checked /> 排除易混淆字符</label>
+					<span class="chk-sample">0 O 1 l I</span>
+				</div>
+			</div>
+
+			<div class="field">
+				<div class="field-head"><span>自定义符号集</span></div>
+				<input type="text" class="inp" id="symInput" value="!@#$%^&*()-_=+[]{};:,.?" />
+			</div>
+
+			<button type="button" class="btn-primary" id="genBtn">重新生成安全密码</button>
+		</section>
+
+		<section class="panel">
+			<h2 class="panel-title">生成结果（crypto.getRandomValues 本地真随机）</h2>
+			<div class="hero-pwd">
+				<div class="pwd-text" id="heroPwd">-</div>
+				<div style="display:flex;gap:6px;flex-shrink:0;">
+					<button type="button" class="btn" id="copyHeroBtn">复制</button>
+					<button type="button" class="btn" id="refreshHeroBtn" title="换一个">↻</button>
+				</div>
+			</div>
+
+			<div class="meter-box">
+				<div class="meter-row">
+					<span id="strengthLabel">强度评估：-</span>
+					<span id="entropyLabel" style="font-family:Consolas,Menlo,monospace;color:var(--text-muted);">-</span>
+				</div>
+				<div class="meter-track"><div class="meter-fill" id="meterFill" style="width:0%;"></div></div>
+			</div>
+
+			<div class="batch-head">
+				<span style="font-size:13px;font-weight:600;color:var(--text-sec);">批量候选列表</span>
+				<button type="button" class="btn" id="copyAllBtn">复制全部</button>
+			</div>
+			<div class="batch-list" id="batchList"></div>
+		</section>
+	</main>
+
+	<div class="toast" id="toast">已复制</div>
+
+	<script>
+		(function() {
+			var toggleBtn = document.getElementById('themeToggle');
+			var SUN = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>';
+			var MOON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+			function syncThemeIcon() { toggleBtn.innerHTML = document.body.classList.contains('dark-mode') ? SUN : MOON; }
+			syncThemeIcon();
+			toggleBtn.addEventListener('click', function() {
+				var dark = document.body.classList.toggle('dark-mode');
+				syncThemeIcon();
+				try { localStorage.setItem('baisulight_mode', dark ? 'dark' : 'light'); localStorage.setItem('onenav_theme_mode', dark ? 'dark' : 'light'); } catch (e) {}
+			});
+			window.addEventListener('storage', function(e) {
+				if (e.key === 'baisulight_mode' || e.key === 'onenav_theme_mode') {
+					document.body.classList.toggle('dark-mode', e.newValue === 'dark');
+					syncThemeIcon();
+				}
+			});
+
+			var toast = document.getElementById('toast'), toastTimer = null;
+			function showToast(msg) {
+				toast.textContent = msg; toast.classList.add('show');
+				clearTimeout(toastTimer);
+				toastTimer = setTimeout(function() { toast.classList.remove('show'); }, 1600);
+			}
+			function copyText(txt, msg) {
+				function fb() {
+					var ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select();
+					try { document.execCommand('copy'); showToast(msg || '已复制'); } catch (e) { showToast('复制失败'); }
+					document.body.removeChild(ta);
+				}
+				if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(function() { showToast(msg || '已复制'); }, fb);
+				else fb();
+			}
+
+			// 无模偏差密码学安全随机整数 [0, max)
+			function secureRandInt(max) {
+				var arr = new Uint32Array(1);
+				var limit = Math.floor(0x100000000 / max) * max;
+				do { crypto.getRandomValues(arr); } while (arr[0] >= limit);
+				return arr[0] % max;
+			}
+			function shuffle(arr) {
+				for (var i = arr.length - 1; i > 0; i--) {
+					var j = secureRandInt(i + 1);
+					var t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+				}
+				return arr;
+			}
+			function escHtml(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+			function colorizePwd(pwd) {
+				var out = '';
+				for (var i = 0; i < pwd.length; i++) {
+					var ch = pwd[i], e = escHtml(ch);
+					if (/[0-9]/.test(ch)) out += '<span class="c-num">' + e + '</span>';
+					else if (!/[A-Za-z]/.test(ch)) out += '<span class="c-sym">' + e + '</span>';
+					else out += e;
+				}
+				return out;
+			}
+
+			var lenRange = document.getElementById('lenRange');
+			var cntRange = document.getElementById('cntRange');
+			var lenVal = document.getElementById('lenVal');
+			var cntVal = document.getElementById('cntVal');
+			var optUpper = document.getElementById('optUpper');
+			var optLower = document.getElementById('optLower');
+			var optNum = document.getElementById('optNum');
+			var optSym = document.getElementById('optSym');
+			var optNoAmb = document.getElementById('optNoAmb');
+			var symInput = document.getElementById('symInput');
+			var heroPwdEl = document.getElementById('heroPwd');
+			var batchList = document.getElementById('batchList');
+			var currentPwds = [];
+
+			function getPools() {
+				var amb = /[0O1lI]/g;
+				var pools = [];
+				var add = function(s) {
+					if (optNoAmb.checked) s = s.replace(amb, '');
+					// 去重
+					var uniq = Array.from(new Set(s.split(''))).join('');
+					if (uniq) pools.push(uniq);
+				};
+				if (optUpper.checked) add('ABCDEFGHIJKLMNOPQRSTUVWXYZ');
+				if (optLower.checked) add('abcdefghijklmnopqrstuvwxyz');
+				if (optNum.checked) add('0123456789');
+				if (optSym.checked) add(symInput.value.replace(/\s/g, ''));
+				return pools;
+			}
+
+			function generateOne(len, pools) {
+				var all = pools.join('');
+				var chars = [];
+				for (var i = 0; i < pools.length && chars.length < len; i++) {
+					chars.push(pools[i][secureRandInt(pools[i].length)]);
+				}
+				while (chars.length < len) {
+					chars.push(all[secureRandInt(all.length)]);
+				}
+				return shuffle(chars).join('');
+			}
+
+			function updateMeter(len, poolSize) {
+				var bits = poolSize > 1 ? Math.round(len * Math.log2(poolSize)) : 0;
+				var label, color, pct;
+				if (bits < 40) { label = '弱（易被暴力破解）'; color = '#dc2626'; pct = 22; }
+				else if (bits < 60) { label = '一般（建议增加长度或符号）'; color = '#d97706'; pct = 48; }
+				else if (bits < 80) { label = '强（日常账号安全）'; color = '#16a34a'; pct = 74; }
+				else if (bits < 110) { label = '很强（高安全推荐）'; color = '#059669'; pct = 90; }
+				else { label = '极强（密码库 / 主密码级）'; color = '#2563eb'; pct = 100; }
+
+				document.getElementById('strengthLabel').textContent = '强度评估：' + label;
+				document.getElementById('entropyLabel').textContent = '熵值约 ' + bits + ' bit（字符池 ' + poolSize + '）';
+				var fill = document.getElementById('meterFill');
+				fill.style.width = pct + '%';
+				fill.style.background = color;
+			}
+
+			function generateAll() {
+				var len = parseInt(lenRange.value, 10);
+				var cnt = parseInt(cntRange.value, 10);
+				lenVal.textContent = len + ' 位';
+				cntVal.textContent = cnt + ' 条';
+
+				var pools = getPools();
+				if (!pools.length) {
+					heroPwdEl.textContent = '请至少勾选一种字符类型';
+					batchList.innerHTML = '';
+					currentPwds = [];
+					updateMeter(0, 0);
+					return;
+				}
+				var poolSize = Array.from(new Set(pools.join('').split(''))).length;
+				updateMeter(len, poolSize);
+
+				currentPwds = [];
+				for (var i = 0; i < cnt; i++) currentPwds.push(generateOne(len, pools));
+
+				heroPwdEl.innerHTML = colorizePwd(currentPwds[0]);
+				batchList.innerHTML = '';
+				currentPwds.forEach(function(p) {
+					var row = document.createElement('div');
+					row.className = 'batch-item';
+					var sp = document.createElement('span');
+					sp.innerHTML = colorizePwd(p);
+					var b = document.createElement('button');
+					b.type = 'button'; b.className = 'btn'; b.textContent = '复制';
+					b.addEventListener('click', function() { copyText(p, '已复制密码'); });
+					row.appendChild(sp); row.appendChild(b);
+					batchList.appendChild(row);
+				});
+			}
+
+			[lenRange, cntRange, optUpper, optLower, optNum, optSym, optNoAmb, symInput].forEach(function(el) {
+				el.addEventListener('input', generateAll);
+				el.addEventListener('change', generateAll);
+			});
+			document.getElementById('genBtn').addEventListener('click', generateAll);
+			document.getElementById('refreshHeroBtn').addEventListener('click', generateAll);
+			document.getElementById('copyHeroBtn').addEventListener('click', function() {
+				if (currentPwds[0]) copyText(currentPwds[0], '已复制主密码');
+			});
+			document.getElementById('copyAllBtn').addEventListener('click', function() {
+				if (currentPwds.length) copyText(currentPwds.join('\n'), '已复制全部 ' + currentPwds.length + ' 条密码');
+			});
+
+			generateAll();
+		})();
+	</script>
+
+	<footer class="site-copyright" style="width:100%;text-align:center;padding:12px 16px 16px;font-size:12px;line-height:1.5;color:inherit;opacity:0.65;flex-shrink:0;">© 2026 <a href="https://hik.win" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:none;">hik.win</a> · 版权所有</footer>
+</body>
+</html>

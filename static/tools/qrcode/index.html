@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+	<meta charset="utf-8" />
+	<script>if (!/\/$|\.html?$/i.test(location.pathname)) location.replace(location.pathname + '/' + location.search + location.hash);</script>
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+	<title>在线二维码生成与解码 - 高清PNG/SVG导出与图片识别 - 实用工具箱</title>
+	<meta name="description" content="免费离线二维码生成与解码工具，支持网址与中文文本实时生成高清 PNG/SVG 二维码，自定义配色、尺寸与容错率，并支持粘贴或上传二维码图片本地离线解码。" />
+	<meta name="keywords" content="在线二维码生成,二维码解码,二维码识别,PNG二维码,SVG二维码,离线二维码工具" />
+	<meta name="robots" content="index, follow" />
+	<meta property="og:type" content="website" />
+	<meta property="og:locale" content="zh_CN" />
+	<meta property="og:title" content="在线二维码生成与解码 - 实用工具箱" />
+	<meta property="og:description" content="即时生成高清 PNG/SVG 二维码，支持粘贴或上传二维码图片纯本地离线解码。" />
+	<meta name="twitter:card" content="summary" />
+	<meta name="twitter:title" content="在线二维码生成与解码 - 实用工具箱" />
+	<meta name="twitter:description" content="即时生成高清 PNG/SVG 二维码，并支持离线识别解码。" />
+	<script type="application/ld+json">
+	{
+		"@context": "https://schema.org",
+		"@type": "WebApplication",
+		"name": "离线二维码生成与解码",
+		"description": "支持高清 PNG/SVG 二维码生成与图片粘贴/上传离线解码的纯前端工具。",
+		"applicationCategory": "UtilitiesApplication",
+		"operatingSystem": "Any",
+		"offers": { "@type": "Offer", "price": "0", "priceCurrency": "CNY" }
+	}
+	</script>
+	<style>
+		:root {
+			--bg: #f4f6f9;
+			--surface: #ffffff;
+			--surface-soft: #f7f8fb;
+			--border: #eaedf2;
+			--text: #1f2329;
+			--text-sec: #4e5969;
+			--text-muted: #86909c;
+			--accent: #f1404b;
+			--accent-soft: rgba(241, 64, 75, 0.09);
+			--shadow-sm: 0 2px 12px rgba(24, 34, 51, 0.04);
+		}
+		body.dark-mode {
+			--bg: #141619;
+			--surface: #1e2126;
+			--surface-soft: #262a30;
+			--border: #2e333b;
+			--text: #eceff4;
+			--text-sec: #c2c8d1;
+			--text-muted: #868f9c;
+			--accent-soft: rgba(241, 64, 75, 0.18);
+			--shadow-sm: 0 2px 12px rgba(0, 0, 0, 0.28);
+		}
+		* { margin: 0; padding: 0; box-sizing: border-box; }
+		body {
+			font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+			background: var(--bg); color: var(--text); min-height: 100vh;
+			display: flex; flex-direction: column; line-height: 1.6;
+			transition: background-color 0.25s, color 0.25s;
+		}
+		a { color: inherit; text-decoration: none; }
+		button, input, select, textarea { font-family: inherit; }
+
+		.topbar {
+			position: sticky; top: 0; z-index: 100; height: 58px;
+			background: rgba(255,255,255,0.88); backdrop-filter: blur(12px);
+			border-bottom: 1px solid var(--border);
+		}
+		body.dark-mode .topbar { background: rgba(30,33,38,0.88); }
+		.topbar-inner {
+			max-width: 1060px; height: 100%; margin: 0 auto; padding: 0 20px;
+			display: flex; align-items: center; justify-content: space-between; gap: 12px;
+		}
+		.brand { font-size: 16px; font-weight: 700; display: inline-flex; align-items: center; gap: 8px; }
+		.brand-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+		.topbar-right { display: flex; align-items: center; gap: 8px; }
+		.top-btn {
+			display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+			height: 34px; padding: 0 13px; border-radius: 17px; font-size: 13px;
+			background: var(--surface-soft); border: 1px solid var(--border); color: var(--text-sec);
+			cursor: pointer; transition: all 0.2s;
+		}
+		.top-btn:hover { color: var(--accent); border-color: var(--accent); }
+		.top-btn.icon { width: 34px; padding: 0; border-radius: 50%; }
+
+		.wrap {
+			flex: 1; max-width: 1060px; width: 100%; margin: 24px auto 40px; padding: 0 20px;
+			display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 20px; align-items: start;
+		}
+		.panel {
+			background: var(--surface); border: 1px solid var(--border);
+			border-radius: 14px; padding: 22px; box-shadow: var(--shadow-sm);
+		}
+		.panel-title {
+			font-size: 15px; font-weight: 700; margin-bottom: 16px;
+			padding-left: 10px; border-left: 3px solid var(--accent); line-height: 1.2;
+		}
+
+		.field { margin-bottom: 16px; }
+		.field label { display: flex; justify-content: space-between; font-size: 13px; color: var(--text-sec); margin-bottom: 6px; font-weight: 500; }
+		.field textarea {
+			width: 100%; min-height: 120px; padding: 12px 14px; border-radius: 10px;
+			border: 1px solid var(--border); background: var(--surface-soft); color: var(--text);
+			font-size: 14px; line-height: 1.6; resize: vertical; outline: none;
+		}
+		.field textarea:focus, .field select:focus { border-color: var(--accent); }
+		.field select {
+			width: 100%; height: 38px; padding: 0 12px; border-radius: 8px;
+			border: 1px solid var(--border); background: var(--surface-soft); color: var(--text); font-size: 13px; outline: none;
+		}
+		.field input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+
+		.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+		.color-pick {
+			display: flex; align-items: center; gap: 10px; padding: 6px 10px;
+			border-radius: 8px; border: 1px solid var(--border); background: var(--surface-soft);
+		}
+		.color-pick input[type="color"] { width: 32px; height: 26px; border: none; background: transparent; cursor: pointer; }
+		.color-pick span { font-family: Consolas, Menlo, monospace; font-size: 13px; color: var(--text-sec); }
+
+		.preview-box {
+			display: flex; flex-direction: column; align-items: center; gap: 16px;
+		}
+		.qr-stage {
+			width: 100%; min-height: 280px; border-radius: 12px; padding: 20px;
+			background: var(--surface-soft); border: 1px solid var(--border);
+			display: flex; align-items: center; justify-content: center;
+		}
+		.qr-stage canvas {
+			max-width: 100%; height: auto !important; border-radius: 8px;
+			box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+		}
+		.qr-err { color: var(--accent); font-size: 13px; text-align: center; }
+
+		.dl-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; }
+		.btn-primary {
+			height: 40px; border: none; border-radius: 10px; cursor: pointer;
+			background: linear-gradient(135deg, #f1404b 0%, #ff6b4a 100%);
+			color: #fff; font-size: 14px; font-weight: 600; transition: opacity 0.2s;
+		}
+		.btn-primary:hover { opacity: 0.92; }
+		.btn-sub {
+			height: 40px; border-radius: 10px; border: 1px solid var(--border);
+			background: var(--surface-soft); color: var(--text); font-size: 13px; font-weight: 500;
+			cursor: pointer; transition: all 0.2s;
+		}
+		.btn-sub:hover { border-color: var(--accent); color: var(--accent); }
+
+		.toast {
+			position: fixed; left: 50%; bottom: 30px; transform: translateX(-50%) translateY(14px);
+			background: rgba(24,28,36,0.92); color: #fff; padding: 8px 18px; border-radius: 20px;
+			font-size: 13px; opacity: 0; pointer-events: none; transition: all 0.25s; z-index: 999;
+		}
+		.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+		/* 解码区 */
+		.decode-panel { grid-column: 1 / -1; }
+		.decode-grid { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 18px; align-items: stretch; }
+		.decode-drop {
+			border: 2px dashed var(--border); border-radius: 12px; padding: 20px 14px;
+			text-align: center; cursor: pointer; background: var(--surface-soft);
+			display: flex; flex-direction: column; align-items: center; justify-content: center;
+			gap: 8px; min-height: 180px; transition: all 0.2s;
+		}
+		.decode-drop:hover, .decode-drop.drag { border-color: var(--accent); background: var(--accent-soft); }
+		.decode-drop p { font-size: 13.5px; font-weight: 600; color: var(--text); }
+		.decode-drop span { font-size: 12px; color: var(--text-muted); }
+		.decode-drop img {
+			max-width: 100%; max-height: 150px; border-radius: 8px;
+			border: 1px solid var(--border); display: none;
+		}
+		.decode-out-wrap { display: flex; flex-direction: column; gap: 10px; }
+		.decode-status {
+			font-size: 12.5px; color: var(--text-muted); display: flex; align-items: center; justify-content: space-between; gap: 8px;
+		}
+		.decode-status.ok { color: #16a34a; font-weight: 600; }
+		.decode-status.err { color: var(--accent); font-weight: 600; }
+		.decode-result {
+			width: 100%; flex: 1; min-height: 118px; padding: 12px 14px; border-radius: 10px;
+			border: 1px solid var(--border); background: var(--surface-soft); color: var(--text);
+			font-family: Consolas, Menlo, "PingFang SC", "Microsoft YaHei", monospace;
+			font-size: 13.5px; line-height: 1.6; resize: vertical; outline: none;
+		}
+		.decode-result:focus { border-color: var(--accent); }
+		.decode-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+		.decode-acts .btn-primary, .decode-acts .btn-sub { height: 34px; padding: 0 14px; font-size: 13px; border-radius: 8px; }
+
+		@media (max-width: 820px) {
+			.wrap, .decode-grid { grid-template-columns: 1fr; }
+		}
+	</style>
+</head>
+<body>
+	<script>
+		(function(){
+			function ck(n){var m=document.cookie.match(new RegExp('(?:^|;\\s*)'+n+'=([^;]*)'));return m?decodeURIComponent(m[1]):'';}
+			var d=false;
+			try{var a=localStorage.getItem('baisulight_mode'),b=localStorage.getItem('onenav_theme_mode');if(a==='dark'||a==='light')d=a==='dark';else if(b==='dark'||b==='light')d=b==='dark';else if(ck('theme')==='dark')d=true;else d=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches;}catch(e){}
+			if(d)document.body.classList.add('dark-mode');
+		})();
+	</script>
+
+	<header class="topbar">
+		<div class="topbar-inner">
+			<h1 class="brand"><span class="brand-dot"></span>离线二维码生成与解码</h1>
+			<div class="topbar-right">
+				<a href="../index.html" class="top-btn">← 工具箱</a>
+				<a href="../../../" class="top-btn">主页</a>
+				<button type="button" class="top-btn icon" id="themeToggle" title="切换日间/夜间模式"></button>
+			</div>
+		</div>
+	</header>
+
+	<main class="wrap">
+		<section class="panel">
+			<div class="panel-title">内容与样式设置</div>
+			<div class="field">
+				<label><span>网址或文本内容（支持中文 UTF-8）</span><span id="charCount">0 字</span></label>
+				<textarea id="qrText" placeholder="输入任意网址（如 https://hik.win）或文本内容，实时生成二维码...">https://hik.win</textarea>
+			</div>
+
+			<div class="grid-2">
+				<div class="field">
+					<label><span>前景色</span></label>
+					<div class="color-pick">
+						<input type="color" id="fgColor" value="#1f2329" />
+						<span id="fgHex">#1F2329</span>
+					</div>
+				</div>
+				<div class="field">
+					<label><span>背景色</span></label>
+					<div class="color-pick">
+						<input type="color" id="bgColor" value="#ffffff" />
+						<span id="bgHex">#FFFFFF</span>
+					</div>
+				</div>
+			</div>
+
+			<div class="grid-2">
+				<div class="field">
+					<label><span>输出尺寸</span><strong id="sizeVal">320 px</strong></label>
+					<input type="range" id="qrSize" min="160" max="1024" step="32" value="320" />
+				</div>
+				<div class="field">
+					<label><span>白边留白</span><strong id="marginVal">4 格</strong></label>
+					<input type="range" id="qrMargin" min="0" max="8" step="1" value="4" />
+				</div>
+			</div>
+
+			<div class="field">
+				<label><span>容错级别</span></label>
+				<select id="qrLevel">
+					<option value="1">L — 低容错 (7%，密度最小)</option>
+					<option value="0" selected>M — 中容错 (15%，推荐默认)</option>
+					<option value="3">Q — 较高容错 (25%)</option>
+					<option value="2">H — 高容错 (30%，抗遮挡最强)</option>
+				</select>
+			</div>
+		</section>
+
+		<section class="panel">
+			<div class="panel-title">实时预览与导出</div>
+			<div class="preview-box">
+				<div class="qr-stage" id="qrStage">
+					<canvas id="qrCanvas"></canvas>
+				</div>
+				<div class="dl-row">
+					<button type="button" class="btn-primary" id="dlPng">下载 PNG</button>
+					<button type="button" class="btn-sub" id="dlSvg">下载 SVG</button>
+				</div>
+				<button type="button" class="btn-sub" id="copyImg" style="width:100%;">复制二维码图片</button>
+			</div>
+		</section>
+
+		<section class="panel decode-panel" id="decodePanel">
+			<div class="panel-title">离线二维码解码（支持 Ctrl+V 直接粘贴图片 / 拖拽 / 选择图片）</div>
+			<div class="decode-grid">
+				<div class="decode-drop" id="decodeDrop">
+					<img id="decodePreview" alt="二维码预览" />
+					<p id="decodeTipTitle">按 Ctrl+V 粘贴二维码图片，或点击/拖拽上传</p>
+					<span id="decodeTipSub">100% 本地离线识别，图片不上传服务器</span>
+					<input type="file" id="decodeFile" accept="image/*" style="display:none;" />
+				</div>
+				<div class="decode-out-wrap">
+					<div class="decode-status" id="decodeStatus">等待导入二维码图片...</div>
+					<textarea class="decode-result" id="decodeResult" readonly placeholder="解码后的网址或文本内容将显示在这里..."></textarea>
+					<div class="decode-acts">
+						<button type="button" class="btn-primary" id="copyDecodeBtn">复制解码内容</button>
+						<a class="btn-sub" id="openDecodeLink" href="#" target="_blank" rel="noopener noreferrer" style="display:none;align-items:center;">打开链接</a>
+						<button type="button" class="btn-sub" id="fillToGenBtn">填入上方生成</button>
+						<button type="button" class="btn-sub" id="clearDecodeBtn">清空</button>
+					</div>
+				</div>
+			</div>
+		</section>
+	</main>
+
+	<div class="toast" id="toast"></div>
+
+	<script src="qr-core.js"></script>
+	<script src="qr-decode.js"></script>
+	<script>
+		(function() {
+			var toggleBtn = document.getElementById('themeToggle');
+			var SUN = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>';
+			var MOON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+			function syncThemeIcon() { toggleBtn.innerHTML = document.body.classList.contains('dark-mode') ? SUN : MOON; }
+			syncThemeIcon();
+			toggleBtn.addEventListener('click', function() {
+				var dark = document.body.classList.toggle('dark-mode');
+				syncThemeIcon();
+				try { localStorage.setItem('baisulight_mode', dark ? 'dark' : 'light'); localStorage.setItem('onenav_theme_mode', dark ? 'dark' : 'light'); } catch (e) {}
+			});
+			window.addEventListener('storage', function(e) {
+				if (e.key === 'baisulight_mode' || e.key === 'onenav_theme_mode') {
+					document.body.classList.toggle('dark-mode', e.newValue === 'dark');
+					syncThemeIcon();
+				}
+			});
+
+			var qrText = document.getElementById('qrText');
+			var charCount = document.getElementById('charCount');
+			var fgColor = document.getElementById('fgColor');
+			var bgColor = document.getElementById('bgColor');
+			var fgHex = document.getElementById('fgHex');
+			var bgHex = document.getElementById('bgHex');
+			var qrSize = document.getElementById('qrSize');
+			var sizeVal = document.getElementById('sizeVal');
+			var qrMargin = document.getElementById('qrMargin');
+			var marginVal = document.getElementById('marginVal');
+			var qrLevel = document.getElementById('qrLevel');
+			var qrStage = document.getElementById('qrStage');
+			var qrCanvas = document.getElementById('qrCanvas');
+			var toast = document.getElementById('toast');
+			var toastTimer = null;
+			var lastMatrix = null;
+
+			function showToast(msg) {
+				toast.textContent = msg;
+				toast.classList.add('show');
+				clearTimeout(toastTimer);
+				toastTimer = setTimeout(function() { toast.classList.remove('show'); }, 1800);
+			}
+
+			function renderQR() {
+				var text = qrText.value;
+				charCount.textContent = text.length + ' 字';
+				fgHex.textContent = fgColor.value.toUpperCase();
+				bgHex.textContent = bgColor.value.toUpperCase();
+				sizeVal.textContent = qrSize.value + ' px';
+				marginVal.textContent = qrMargin.value + ' 格';
+
+				var oldErr = qrStage.querySelector('.qr-err');
+				if (oldErr) oldErr.remove();
+
+				if (!text.trim()) {
+					lastMatrix = null;
+					qrCanvas.style.display = 'none';
+					var err = document.createElement('div');
+					err.className = 'qr-err';
+					err.textContent = '请输入要生成二维码的内容';
+					qrStage.appendChild(err);
+					return;
+				}
+
+				try {
+					var matrix = createQRMatrix(text, parseInt(qrLevel.value, 10));
+					lastMatrix = matrix;
+					qrCanvas.style.display = 'block';
+					var count = matrix.length;
+					var margin = parseInt(qrMargin.value, 10);
+					var totalModules = count + margin * 2;
+					var size = parseInt(qrSize.value, 10);
+					var cell = size / totalModules;
+
+					qrCanvas.width = size;
+					qrCanvas.height = size;
+					var ctx = qrCanvas.getContext('2d');
+					ctx.fillStyle = bgColor.value;
+					ctx.fillRect(0, 0, size, size);
+					ctx.fillStyle = fgColor.value;
+					for (var r = 0; r < count; r++) {
+						for (var c = 0; c < count; c++) {
+							if (matrix[r][c]) {
+								var x = Math.floor((c + margin) * cell);
+								var y = Math.floor((r + margin) * cell);
+								var w = Math.ceil((c + margin + 1) * cell) - x;
+								var h = Math.ceil((r + margin + 1) * cell) - y;
+								ctx.fillRect(x, y, w, h);
+							}
+						}
+					}
+				} catch (e) {
+					lastMatrix = null;
+					qrCanvas.style.display = 'none';
+					var err2 = document.createElement('div');
+					err2.className = 'qr-err';
+					err2.textContent = '内容过长或无法编码，请精简文本或降低容错级别';
+					qrStage.appendChild(err2);
+				}
+			}
+
+			[qrText, fgColor, bgColor, qrSize, qrMargin, qrLevel].forEach(function(el) {
+				el.addEventListener('input', renderQR);
+				el.addEventListener('change', renderQR);
+			});
+			renderQR();
+
+			document.getElementById('dlPng').addEventListener('click', function() {
+				if (!lastMatrix) { showToast('请先生成二维码'); return; }
+				var a = document.createElement('a');
+				a.href = qrCanvas.toDataURL('image/png');
+				a.download = 'qrcode_' + qrSize.value + 'px.png';
+				a.click();
+				showToast('已下载 PNG');
+			});
+
+			document.getElementById('dlSvg').addEventListener('click', function() {
+				if (!lastMatrix) { showToast('请先生成二维码'); return; }
+				var count = lastMatrix.length;
+				var margin = parseInt(qrMargin.value, 10);
+				var total = count + margin * 2;
+				var size = parseInt(qrSize.value, 10);
+				var rects = [];
+				for (var r = 0; r < count; r++) {
+					for (var c = 0; c < count; c++) {
+						if (lastMatrix[r][c]) {
+							rects.push('<rect x="' + (c + margin) + '" y="' + (r + margin) + '" width="1" height="1"/>');
+						}
+					}
+				}
+				var svg = '<?xml version="1.0" encoding="UTF-8"?>\n' +
+					'<svg xmlns="http://www.w3.org/2000/svg" width="' + size + '" height="' + size + '" viewBox="0 0 ' + total + ' ' + total + '" shape-rendering="crispEdges">' +
+					'<rect width="100%" height="100%" fill="' + bgColor.value + '"/>' +
+					'<g fill="' + fgColor.value + '">' + rects.join('') + '</g></svg>';
+				var blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
+				var url = URL.createObjectURL(blob);
+				var a = document.createElement('a');
+				a.href = url;
+				a.download = 'qrcode.svg';
+				a.click();
+				setTimeout(function() { URL.revokeObjectURL(url); }, 100);
+				showToast('已下载 SVG');
+			});
+
+			document.getElementById('copyImg').addEventListener('click', function() {
+				if (!lastMatrix) { showToast('请先生成二维码'); return; }
+				if (!navigator.clipboard || typeof ClipboardItem === 'undefined') {
+					showToast('当前浏览器不支持复制图片，请点击下载 PNG');
+					return;
+				}
+				qrCanvas.toBlob(function(blob) {
+					if (!blob) return;
+					navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]).then(function() {
+						showToast('已复制二维码图片到剪贴板');
+					}, function() {
+						showToast('复制失败，请使用 HTTPS 或直接下载 PNG');
+					});
+				}, 'image/png');
+			});
+
+			// ==================== 离线二维码解码 ====================
+			var decodeDrop = document.getElementById('decodeDrop');
+			var decodeFile = document.getElementById('decodeFile');
+			var decodePreview = document.getElementById('decodePreview');
+			var decodeTipTitle = document.getElementById('decodeTipTitle');
+			var decodeTipSub = document.getElementById('decodeTipSub');
+			var decodeStatus = document.getElementById('decodeStatus');
+			var decodeResult = document.getElementById('decodeResult');
+			var openDecodeLink = document.getElementById('openDecodeLink');
+			var decodePreviewUrl = '';
+
+			function setDecodeOutput(text, engine) {
+				decodeResult.value = text || '';
+				if (text) {
+					decodeStatus.className = 'decode-status ok';
+					decodeStatus.textContent = '✓ 解码成功（' + text.length + ' 字 · ' + engine + '）';
+					if (/^https?:\/\/\S+$/i.test(text.trim())) {
+						openDecodeLink.href = text.trim();
+						openDecodeLink.style.display = 'inline-flex';
+					} else {
+						openDecodeLink.style.display = 'none';
+					}
+				} else {
+					decodeStatus.className = 'decode-status err';
+					decodeStatus.textContent = '✕ 未识别到有效二维码，请尝试裁剪清晰图片或提高对比度';
+					openDecodeLink.style.display = 'none';
+				}
+			}
+
+			function decodeWithCanvas(img, maxDim) {
+				var w = img.naturalWidth, h = img.naturalHeight;
+				if (!w || !h) return null;
+				if (maxDim && Math.max(w, h) > maxDim) {
+					var s = maxDim / Math.max(w, h);
+					w = Math.max(21, Math.round(w * s));
+					h = Math.max(21, Math.round(h * s));
+				}
+				var cvs = document.createElement('canvas');
+				cvs.width = w; cvs.height = h;
+				var ctx = cvs.getContext('2d', { willReadFrequently: true });
+				ctx.fillStyle = '#ffffff';
+				ctx.fillRect(0, 0, w, h);
+				ctx.drawImage(img, 0, 0, w, h);
+				return decodeQRImageData(ctx.getImageData(0, 0, w, h));
+			}
+
+			function runDecodeImage(file) {
+				if (!file || (file.type && file.type.indexOf('image/') !== 0)) {
+					showToast('请提供有效的图片文件');
+					return;
+				}
+				if (decodePreviewUrl) URL.revokeObjectURL(decodePreviewUrl);
+				decodePreviewUrl = URL.createObjectURL(file);
+				decodePreview.src = decodePreviewUrl;
+				decodePreview.style.display = 'block';
+				decodeTipTitle.textContent = '点击或粘贴可更换图片';
+				decodeTipSub.textContent = file.name || '剪贴板图片';
+				decodeStatus.className = 'decode-status';
+				decodeStatus.textContent = '正在本地识别二维码...';
+
+				var img = new Image();
+				img.onerror = function() {
+					setDecodeOutput('', '');
+					decodeStatus.textContent = '✕ 无法解码该图片格式';
+				};
+				img.onload = function() {
+					// 1. 优先尝试浏览器原生 BarcodeDetector（若支持）
+					var tryNative = Promise.resolve(null);
+					if (typeof BarcodeDetector !== 'undefined') {
+						tryNative = new BarcodeDetector({ formats: ['qr_code'] }).detect(img).then(function(codes) {
+							return (codes && codes.length && codes[0].rawValue) ? codes[0].rawValue : null;
+						}).catch(function() { return null; });
+					}
+					tryNative.then(function(nativeVal) {
+						if (nativeVal !== null) {
+							setDecodeOutput(nativeVal, '原生引擎');
+							showToast('二维码解码成功');
+							return;
+						}
+						// 2. 纯 JS 离线解码引擎（依次尝试不同缩放尺寸）
+						var sizes = [1200, 640, 0];
+						var decoded = null;
+						for (var i = 0; i < sizes.length; i++) {
+							decoded = decodeWithCanvas(img, sizes[i]);
+							if (decoded !== null) break;
+						}
+						setDecodeOutput(decoded, '本地 JS 引擎');
+						if (decoded !== null) showToast('二维码解码成功');
+					});
+				};
+				img.src = decodePreviewUrl;
+			}
+
+			decodeDrop.addEventListener('click', function() { decodeFile.click(); });
+			decodeDrop.addEventListener('dragover', function(e) { e.preventDefault(); decodeDrop.classList.add('drag'); });
+			decodeDrop.addEventListener('dragleave', function() { decodeDrop.classList.remove('drag'); });
+			decodeDrop.addEventListener('drop', function(e) {
+				e.preventDefault(); decodeDrop.classList.remove('drag');
+				if (e.dataTransfer.files && e.dataTransfer.files[0]) runDecodeImage(e.dataTransfer.files[0]);
+			});
+			decodeFile.addEventListener('change', function() {
+				if (this.files && this.files[0]) runDecodeImage(this.files[0]);
+				this.value = '';
+			});
+			document.addEventListener('paste', function(e) {
+				var clip = e.clipboardData && e.clipboardData.items;
+				if (!clip) return;
+				for (var i = 0; i < clip.length; i++) {
+					if (clip[i].type.indexOf('image/') === 0) {
+						var f = clip[i].getAsFile();
+						if (f) {
+							e.preventDefault();
+							runDecodeImage(f);
+							document.getElementById('decodePanel').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+							break;
+						}
+					}
+				}
+			});
+
+			document.getElementById('copyDecodeBtn').addEventListener('click', function() {
+				var val = decodeResult.value;
+				if (!val) { showToast('暂无可复制的解码内容'); return; }
+				function fallback() {
+					decodeResult.select();
+					try { document.execCommand('copy'); showToast('已复制解码内容'); } catch (e) { showToast('复制失败，请手动复制'); }
+				}
+				if (navigator.clipboard && navigator.clipboard.writeText) {
+					navigator.clipboard.writeText(val).then(function() { showToast('已复制解码内容'); }, fallback);
+				} else {
+					fallback();
+				}
+			});
+			document.getElementById('fillToGenBtn').addEventListener('click', function() {
+				if (!decodeResult.value) { showToast('暂无解码内容'); return; }
+				qrText.value = decodeResult.value;
+				renderQR();
+				window.scrollTo({ top: 0, behavior: 'smooth' });
+				showToast('已填入上方生成区');
+			});
+			document.getElementById('clearDecodeBtn').addEventListener('click', function() {
+				if (decodePreviewUrl) { URL.revokeObjectURL(decodePreviewUrl); decodePreviewUrl = ''; }
+				decodePreview.style.display = 'none';
+				decodePreview.src = '';
+				decodeTipTitle.textContent = '按 Ctrl+V 粘贴二维码图片，或点击/拖拽上传';
+				decodeTipSub.textContent = '100% 本地离线识别，图片不上传服务器';
+				decodeStatus.className = 'decode-status';
+				decodeStatus.textContent = '等待导入二维码图片...';
+				decodeResult.value = '';
+				openDecodeLink.style.display = 'none';
+			});
+		})();
+	</script>
+
+	<footer class="site-copyright" style="width:100%;text-align:center;padding:12px 16px 16px;font-size:12px;line-height:1.5;color:inherit;opacity:0.65;flex-shrink:0;">© 2026 <a href="https://hik.win" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:none;">hik.win</a> · 版权所有</footer>
+</body>
+</html>

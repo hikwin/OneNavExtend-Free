@@ -1,0 +1,1160 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+	<meta charset="utf-8" />
+	<script>if (!/\/$|\.html?$/i.test(location.pathname)) location.replace(location.pathname + '/' + location.search + location.hash);</script>
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+	<title>在线 KeePass 密码管理器 (.kdbx) - 离线兼容 KDBX 3.1/4.0 密码库 - 实用工具箱</title>
+	<meta name="description" content="免费离线 KeePass 网页版密码管理器，兼容标准 KDBX 3.1 与 KDBX 4.0（Argon2d/Argon2id + AES-256/ChaCha20）密码库文件，支持主密码与密钥文件解锁、分组管理、强密码生成、自动锁定与本地保存，数据仅存内存绝不上传。" />
+	<meta name="keywords" content="KeePass网页版,kdbx在线打开,KeePass密码管理器,离线密码库,KDBX4,Argon2id,安全工具" />
+	<meta name="robots" content="index, follow" />
+	<meta property="og:type" content="website" />
+	<meta property="og:locale" content="zh_CN" />
+	<meta property="og:title" content="在线 KeePass 密码管理器 (.kdbx) - 实用工具箱" />
+	<meta property="og:description" content="100% 本地离线兼容 KeePass KDBX 3.1 / 4.0 密码库，与 PC/手机端 KeePassXC、KeePassDX 无缝互通。" />
+	<meta name="twitter:card" content="summary" />
+	<meta name="twitter:title" content="在线 KeePass 密码管理器 (.kdbx) - 实用工具箱" />
+	<meta name="twitter:description" content="兼容标准 .kdbx 密码库的纯本地离线密码管理器。" />
+	<script type="application/ld+json">
+	{
+		"@context": "https://schema.org",
+		"@type": "WebApplication",
+		"name": "KeePass 密码库 (.kdbx)",
+		"description": "兼容标准 KDBX 3.1 与 KDBX 4.0 密码库文件的纯前端离线密码管理器。",
+		"applicationCategory": "SecurityApplication",
+		"operatingSystem": "Any",
+		"offers": { "@type": "Offer", "price": "0", "priceCurrency": "CNY" }
+	}
+	</script>
+	<style>
+		:root {
+			--bg: #f4f6f9;
+			--surface: #ffffff;
+			--surface-soft: #f7f8fb;
+			--border: #eaedf2;
+			--text: #1f2329;
+			--text-sec: #4e5969;
+			--text-muted: #86909c;
+			--accent: #f1404b;
+			--accent-soft: rgba(241, 64, 75, 0.09);
+			--ok: #16a34a;
+			--ok-soft: rgba(22, 163, 74, 0.12);
+			--warn: #d97706;
+			--warn-soft: rgba(217, 119, 6, 0.12);
+			--shadow-sm: 0 2px 12px rgba(24, 34, 51, 0.04);
+		}
+		body.dark-mode {
+			--bg: #141619;
+			--surface: #1e2126;
+			--surface-soft: #262a30;
+			--border: #2e333b;
+			--text: #eceff4;
+			--text-sec: #c2c8d1;
+			--text-muted: #868f9c;
+			--accent-soft: rgba(241, 64, 75, 0.18);
+			--ok: #4ade80;
+			--ok-soft: rgba(74, 222, 128, 0.16);
+			--warn: #fbbf24;
+			--warn-soft: rgba(251, 191, 36, 0.16);
+			--shadow-sm: 0 2px 12px rgba(0, 0, 0, 0.28);
+		}
+		* { margin: 0; padding: 0; box-sizing: border-box; }
+		body {
+			font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+			background: var(--bg); color: var(--text); min-height: 100vh;
+			display: flex; flex-direction: column; line-height: 1.6;
+			transition: background-color 0.25s, color 0.25s;
+		}
+		a { color: inherit; text-decoration: none; }
+		button, input, select, textarea { font-family: inherit; }
+
+		.topbar {
+			position: sticky; top: 0; z-index: 100; height: 58px;
+			background: rgba(255,255,255,0.88); backdrop-filter: blur(12px);
+			border-bottom: 1px solid var(--border);
+		}
+		body.dark-mode .topbar { background: rgba(30,33,38,0.88); }
+		.topbar-inner {
+			max-width: 1280px; height: 100%; margin: 0 auto; padding: 0 20px;
+			display: flex; align-items: center; justify-content: space-between; gap: 12px;
+		}
+		h1.brand { font-size: 16px; font-weight: 700; display: inline-flex; align-items: center; gap: 8px; }
+		.brand-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+		.topbar-right { display: flex; align-items: center; gap: 8px; }
+		.top-btn {
+			display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+			height: 34px; padding: 0 13px; border-radius: 17px; font-size: 13px;
+			background: var(--surface-soft); border: 1px solid var(--border); color: var(--text-sec);
+			cursor: pointer; transition: all 0.2s;
+		}
+		.top-btn:hover { color: var(--accent); border-color: var(--accent); }
+		.top-btn.icon { width: 34px; padding: 0; border-radius: 50%; }
+
+		.wrap {
+			flex: 1; max-width: 1280px; width: 100%; margin: 18px auto 34px; padding: 0 20px;
+			display: flex; flex-direction: column; gap: 14px;
+		}
+		.panel {
+			background: var(--surface); border: 1px solid var(--border);
+			border-radius: 14px; padding: 20px; box-shadow: var(--shadow-sm);
+		}
+
+		/* 依赖检测提示 */
+		.dep-banner {
+			display: none; border: 1px solid rgba(217, 119, 6, 0.45); background: var(--warn-soft);
+			border-radius: 12px; padding: 14px 18px; font-size: 13px; color: var(--text);
+		}
+		.dep-banner.show { display: block; }
+		.dep-banner h3 { font-size: 14.5px; color: var(--warn); margin-bottom: 6px; }
+		.dep-banner code {
+			font-family: Consolas, Menlo, monospace; font-size: 12px;
+			padding: 1px 6px; border-radius: 5px; background: var(--surface); border: 1px solid var(--border);
+		}
+		.dep-banner ul { margin: 8px 0 6px 18px; line-height: 1.8; }
+		.dep-banner a { color: var(--accent); text-decoration: underline; }
+
+		/* 解锁 / 新建界面 */
+		.auth-grid {
+			max-width: 880px; width: 100%; margin: 10px auto 0;
+			display: grid; grid-template-columns: 1.15fr 1fr; gap: 18px; align-items: start;
+		}
+		.sec-title {
+			font-size: 15px; font-weight: 700; margin-bottom: 14px;
+			padding-left: 10px; border-left: 3px solid var(--accent); line-height: 1.2;
+		}
+		.dropzone {
+			border: 2px dashed var(--border); border-radius: 12px; padding: 22px 14px;
+			text-align: center; cursor: pointer; background: var(--surface-soft);
+			margin-bottom: 14px; transition: all 0.2s;
+		}
+		.dropzone:hover, .dropzone.drag { border-color: var(--accent); background: var(--accent-soft); }
+		.dropzone p { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+		.dropzone span { font-size: 12px; color: var(--text-muted); }
+
+		.field { margin-bottom: 12px; }
+		.field label { display: block; font-size: 12.5px; color: var(--text-sec); margin-bottom: 5px; font-weight: 500; }
+		.inp, .sel, .ta {
+			width: 100%; padding: 0 11px; border-radius: 8px;
+			border: 1px solid var(--border); background: var(--surface-soft); color: var(--text);
+			font-size: 13.5px; outline: none; transition: border-color 0.2s;
+		}
+		.inp, .sel { height: 38px; }
+		.ta { padding: 10px 11px; min-height: 86px; resize: vertical; line-height: 1.6; }
+		.inp:focus, .sel:focus, .ta:focus { border-color: var(--accent); }
+		.inp-row { display: flex; gap: 6px; align-items: center; }
+
+		.btn-primary {
+			width: 100%; height: 40px; border: none; border-radius: 10px; cursor: pointer;
+			background: linear-gradient(135deg, #f1404b 0%, #ff6b4a 100%);
+			color: #fff; font-size: 14px; font-weight: 600; transition: opacity 0.2s;
+		}
+		.btn-primary:hover { opacity: 0.92; }
+		.btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+		.btn {
+			height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--border);
+			background: var(--surface-soft); color: var(--text-sec); font-size: 12.5px; cursor: pointer;
+			transition: all 0.18s; white-space: nowrap;
+		}
+		.btn:hover { border-color: var(--accent); color: var(--accent); }
+		.btn.danger:hover { border-color: #dc2626; color: #dc2626; }
+		.btn.accent { background: var(--accent); color: #fff; border-color: var(--accent); }
+		.btn.accent:hover { opacity: 0.9; color: #fff; }
+
+		/* 主工作台（解锁后） */
+		#vaultView { display: none; flex-direction: column; gap: 14px; }
+		#vaultView.show { display: flex; }
+		.vault-bar {
+			display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+			padding: 12px 16px; background: var(--surface); border: 1px solid var(--border);
+			border-radius: 12px; box-shadow: var(--shadow-sm);
+		}
+		.vault-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+		.vault-name { font-size: 15px; font-weight: 700; }
+		.pill {
+			font-size: 11.5px; padding: 2px 8px; border-radius: 10px;
+			background: var(--ok-soft); color: var(--ok); font-weight: 600;
+		}
+		.pill.dirty { background: var(--accent-soft); color: var(--accent); }
+
+		.vault-grid {
+			display: grid; grid-template-columns: 220px 300px minmax(0, 1fr); gap: 14px;
+			min-height: 540px; align-items: stretch;
+		}
+		.col-card {
+			background: var(--surface); border: 1px solid var(--border);
+			border-radius: 14px; padding: 14px; box-shadow: var(--shadow-sm);
+			display: flex; flex-direction: column; min-width: 0;
+		}
+		.col-head {
+			display: flex; align-items: center; justify-content: space-between; gap: 6px;
+			padding-bottom: 10px; margin-bottom: 10px; border-bottom: 1px solid var(--border);
+			font-size: 13.5px; font-weight: 700;
+		}
+		.group-list, .entry-list {
+			flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; max-height: 560px;
+		}
+		.group-item {
+			display: flex; align-items: center; justify-content: space-between; gap: 6px;
+			padding: 8px 10px; border-radius: 8px; cursor: pointer; font-size: 13px; color: var(--text-sec);
+		}
+		.group-item:hover { background: var(--surface-soft); }
+		.group-item.active { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+		.group-cnt { font-size: 11px; color: var(--text-muted); font-family: Consolas, Menlo, monospace; }
+
+		.entry-item {
+			padding: 10px 11px; border-radius: 9px; cursor: pointer;
+			border: 1px solid transparent; transition: all 0.15s;
+		}
+		.entry-item:hover { background: var(--surface-soft); }
+		.entry-item.active { background: var(--accent-soft); border-color: rgba(241, 64, 75, 0.35); }
+		.entry-title { font-size: 13.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+		.entry-user { font-size: 12px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+		.detail-empty {
+			flex: 1; display: flex; align-items: center; justify-content: center;
+			color: var(--text-muted); font-size: 13.5px; text-align: center; padding: 30px;
+		}
+		.mono { font-family: Consolas, Menlo, monospace; }
+
+		.toast {
+			position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%) translateY(16px);
+			background: #1f2329; color: #fff; padding: 8px 16px; border-radius: 20px;
+			font-size: 13px; opacity: 0; pointer-events: none; transition: all 0.22s; z-index: 999;
+		}
+		body.dark-mode .toast { background: #eceff4; color: #141619; }
+		.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+		/* 修改主密码安全弹窗 */
+		.modal-mask {
+			display: none; position: fixed; inset: 0; z-index: 500;
+			background: rgba(0, 0, 0, 0.55); backdrop-filter: blur(4px);
+			align-items: center; justify-content: center; padding: 16px;
+		}
+		.modal-mask.show { display: flex; }
+		.modal-card {
+			width: 100%; max-width: 400px; background: var(--surface);
+			border: 1px solid var(--border); border-radius: 14px; padding: 20px;
+			box-shadow: 0 16px 40px rgba(0, 0, 0, 0.28);
+		}
+		.modal-acts { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+
+		@media (max-width: 960px) {
+			.vault-grid { grid-template-columns: 1fr; }
+			.auth-grid { grid-template-columns: 1fr; }
+		}
+	</style>
+</head>
+<body>
+	<script>
+		(function(){
+			function ck(n){var m=document.cookie.match(new RegExp('(?:^|;\\s*)'+n+'=([^;]*)'));return m?decodeURIComponent(m[1]):'';}
+			var d=false;
+			try{var a=localStorage.getItem('baisulight_mode'),b=localStorage.getItem('onenav_theme_mode');if(a==='dark'||a==='light')d=a==='dark';else if(b==='dark'||b==='light')d=b==='dark';else if(ck('theme')==='dark')d=true;else d=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches;}catch(e){}
+			if(d)document.body.classList.add('dark-mode');
+		})();
+	</script>
+
+	<header class="topbar">
+		<div class="topbar-inner">
+			<h1 class="brand"><span class="brand-dot"></span>KeePass 密码库 (.kdbx)</h1>
+			<div class="topbar-right">
+				<a href="../index.html" class="top-btn">← 工具箱</a>
+				<a href="../../../" class="top-btn">主页</a>
+				<button type="button" class="top-btn icon" id="themeToggle" title="切换日间/夜间模式"></button>
+			</div>
+		</div>
+	</header>
+
+	<main class="wrap">
+		<!-- 离线库异常兜底提示 -->
+		<div class="dep-banner" id="depBanner">
+			<h3>⚠ 本地 KDBX 加密引擎加载失败</h3>
+			<p>未能加载 <code>./lib/kdbxweb.min.js</code> 或 <code>./lib/argon2-bundled.min.js</code>（当前状态：<span id="depStatus"></span>），请检查文件是否完整后刷新页面。</p>
+		</div>
+
+		<!-- 未解锁视图：打开或新建 .kdbx -->
+		<div class="auth-grid" id="authView">
+			<section class="panel">
+				<h2 class="sec-title">打开已有 .kdbx 密码库</h2>
+				<div class="dropzone" id="kdbxDrop">
+					<p id="kdbxFileName">点击选择或拖拽本地 .kdbx 文件至此</p>
+					<span id="kdbxFileSub">兼容 KDBX 3.1 / 4.0 · 仅在浏览器内存中解密，绝不上传</span>
+					<input type="file" id="kdbxInput" accept=".kdbx" style="display:none;" />
+				</div>
+				<div id="rememberBar" style="display:none;margin:-6px 0 12px;justify-content:space-between;align-items:center;font-size:12px;color:var(--ok);">
+					<span>✓ 已记住上次文件，支持直接原地覆盖保存</span>
+					<button type="button" class="btn" id="forgetFileBtn" style="height:24px;padding:0 8px;font-size:11.5px;">取消记住</button>
+				</div>
+				<div class="field">
+					<label>主密码（Master Password）</label>
+					<input type="password" class="inp" id="unlockPwd" placeholder="输入密码库主密码" autocomplete="current-password" />
+				</div>
+				<div class="field">
+					<label>密钥文件（Keyfile，可选）</label>
+					<div class="inp-row">
+						<input type="text" class="inp" id="keyfileLabel" readonly placeholder="未选择密钥文件（留空仅使用主密码）" />
+						<button type="button" class="btn" id="pickKeyfileBtn" style="height:38px;">选择文件</button>
+						<button type="button" class="btn" id="clearKeyfileBtn" style="height:38px;">清除</button>
+						<input type="file" id="keyfileInput" style="display:none;" />
+					</div>
+				</div>
+				<button type="button" class="btn-primary" id="unlockBtn">解锁密码库</button>
+			</section>
+
+			<section class="panel">
+				<h2 class="sec-title">新建标准 .kdbx 密码库</h2>
+				<div class="field">
+					<label>密码库名称</label>
+					<input type="text" class="inp" id="newDbName" value="我的密码库" placeholder="例如：个人密码库" />
+				</div>
+				<div class="field">
+					<label>设置主密码</label>
+					<input type="password" class="inp" id="newDbPwd" placeholder="建议 12 位以上强密码" autocomplete="new-password" />
+				</div>
+				<div class="field">
+					<label>确认主密码</label>
+					<input type="password" class="inp" id="newDbPwd2" placeholder="再次输入主密码" autocomplete="new-password" />
+				</div>
+				<button type="button" class="btn-primary" id="createDbBtn">创建并进入密码库</button>
+				<p style="margin-top:12px;font-size:12px;color:var(--text-muted);line-height:1.7;">
+					默认采用标准 <strong>KDBX 4（Argon2d + AES-256）</strong> 格式保存，导出的 <code>.kdbx</code> 文件可直接被 KeePassXC / KeePassDX 打开。
+				</p>
+			</section>
+		</div>
+
+		<!-- 已解锁视图：三栏密码管理工作台 -->
+		<div id="vaultView">
+			<div class="vault-bar">
+				<div class="vault-meta">
+					<span class="vault-name" id="vaultTitle">我的密码库</span>
+					<span class="pill" id="saveStatePill">已保存</span>
+					<span style="font-size:12px;color:var(--text-muted);" id="vaultCount">0 条记录</span>
+				</div>
+				<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+					<select class="sel" id="autoLockSel" style="width:auto;height:32px;font-size:12.5px;" title="无操作自动锁定">
+						<option value="5">5 分钟自动锁定</option>
+						<option value="15" selected>15 分钟自动锁定</option>
+						<option value="30">30 分钟自动锁定</option>
+						<option value="0">不自动锁定</option>
+					</select>
+					<button type="button" class="btn" id="changePwdBtn">修改主密码</button>
+					<button type="button" class="btn accent" id="exportKdbxBtn">💾 保存导出 .kdbx</button>
+					<button type="button" class="btn" id="downloadCopyBtn" style="display:none;">另存副本</button>
+					<button type="button" class="btn danger" id="lockVaultBtn">🔒 立即锁定</button>
+				</div>
+			</div>
+
+			<div class="vault-grid">
+				<!-- 左栏：分组 -->
+				<aside class="col-card">
+					<div class="col-head">
+						<span>分组目录</span>
+						<button type="button" class="btn" id="addGroupBtn" style="height:26px;padding:0 8px;">+ 分组</button>
+					</div>
+					<div class="group-list" id="groupList"></div>
+				</aside>
+
+				<!-- 中栏：条目列表 -->
+				<section class="col-card">
+					<div class="col-head">
+						<span>密码条目</span>
+						<button type="button" class="btn accent" id="addEntryBtn" style="height:26px;padding:0 10px;">+ 新增</button>
+					</div>
+					<input type="text" class="inp" id="entrySearch" placeholder="搜索标题、账号、网址或备注..." style="height:34px;margin-bottom:10px;" />
+					<div class="entry-list" id="entryList"></div>
+				</section>
+
+				<!-- 右栏：条目详情编辑 -->
+				<section class="col-card">
+					<div class="col-head">
+						<span id="detailHeading">条目详情</span>
+						<div style="display:flex;gap:6px;" id="detailHeadActs" hidden>
+							<button type="button" class="btn accent" id="saveEntryBtn" style="height:26px;padding:0 10px;">保存条目</button>
+							<button type="button" class="btn danger" id="delEntryBtn" style="height:26px;padding:0 9px;">删除</button>
+						</div>
+					</div>
+					<div class="detail-empty" id="detailEmpty">选择左侧任意条目查看或编辑，或点击「+ 新增」添加账号密码</div>
+					<div id="detailForm" hidden>
+						<div class="field">
+							<label>标题</label>
+							<input type="text" class="inp" id="fTitle" placeholder="例如：GitHub / 阿里云" />
+						</div>
+						<div class="field">
+							<label>用户名 / 邮箱 / 手机号</label>
+							<div class="inp-row">
+								<input type="text" class="inp mono" id="fUser" placeholder="账号" />
+								<button type="button" class="btn" id="copyUserBtn" style="height:38px;">复制</button>
+							</div>
+						</div>
+						<div class="field">
+							<label>密码</label>
+							<div class="inp-row">
+								<input type="password" class="inp mono" id="fPass" placeholder="密码" />
+								<button type="button" class="btn" id="togglePassBtn" style="height:38px;">显示</button>
+								<button type="button" class="btn" id="genPassBtn" style="height:38px;">随机生成</button>
+								<button type="button" class="btn" id="copyPassBtn" style="height:38px;">复制</button>
+							</div>
+						</div>
+						<div class="field">
+							<label>网址 (URL)</label>
+							<div class="inp-row">
+								<input type="text" class="inp mono" id="fUrl" placeholder="https://..." />
+								<button type="button" class="btn" id="openUrlBtn" style="height:38px;">打开</button>
+							</div>
+						</div>
+						<div class="field">
+							<label>备注 (Notes)</label>
+							<textarea class="ta" id="fNotes" placeholder="安全问题、恢复码或其他备注..."></textarea>
+						</div>
+						<div style="font-size:12px;color:var(--text-muted);" id="fMeta"></div>
+					</div>
+				</section>
+			</div>
+		</div>
+	</main>
+
+	<div class="toast" id="toast"></div>
+
+	<!-- 修改主密码弹窗（掩码输入，禁止明文 prompt） -->
+	<div class="modal-mask" id="pwdModal">
+		<div class="modal-card">
+			<h3 class="sec-title" style="margin-bottom:14px;">修改密码库主密码</h3>
+			<div class="field">
+				<label>新主密码</label>
+				<input type="password" class="inp" id="chgPwd1" placeholder="输入新的主密码（建议 12 位以上）" autocomplete="new-password" />
+			</div>
+			<div class="field">
+				<label>确认新主密码</label>
+				<input type="password" class="inp" id="chgPwd2" placeholder="再次输入新的主密码" autocomplete="new-password" />
+			</div>
+			<div class="modal-acts">
+				<button type="button" class="btn" id="chgPwdCancel">取消</button>
+				<button type="button" class="btn accent" id="chgPwdConfirm">确认修改</button>
+			</div>
+		</div>
+	</div>
+
+	<!-- 本地离线加密库（放入 static/tools/keepass/lib/ 即可离线生效） -->
+	<script src="./lib/kdbxweb.min.js"></script>
+	<script src="./lib/argon2-bundled.min.js"></script>
+	<script>
+		(function() {
+			// 主题同步
+			var toggleBtn = document.getElementById('themeToggle');
+			var SUN = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>';
+			var MOON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+			function syncThemeIcon() { toggleBtn.innerHTML = document.body.classList.contains('dark-mode') ? SUN : MOON; }
+			syncThemeIcon();
+			toggleBtn.addEventListener('click', function() {
+				var dark = document.body.classList.toggle('dark-mode');
+				syncThemeIcon();
+				try { localStorage.setItem('baisulight_mode', dark ? 'dark' : 'light'); localStorage.setItem('onenav_theme_mode', dark ? 'dark' : 'light'); } catch (e) {}
+			});
+			window.addEventListener('storage', function(e) {
+				if (e.key === 'baisulight_mode' || e.key === 'onenav_theme_mode') {
+					document.body.classList.toggle('dark-mode', e.newValue === 'dark');
+					syncThemeIcon();
+				}
+			});
+
+			var toast = document.getElementById('toast'), toastTimer = null;
+			function showToast(msg) {
+				toast.textContent = msg; toast.classList.add('show');
+				clearTimeout(toastTimer);
+				toastTimer = setTimeout(function() { toast.classList.remove('show'); }, 2200);
+			}
+			function copyText(txt, label) {
+				if (!txt) { showToast('内容为空'); return; }
+				function fb() {
+					var ta = document.createElement('textarea');
+					ta.value = txt; ta.setAttribute('readonly', '');
+					ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;pointer-events:none;';
+					document.body.appendChild(ta); ta.select();
+					try { document.execCommand('copy'); showToast(label || '已复制'); } catch (e) { showToast('复制失败'); }
+					document.body.removeChild(ta);
+				}
+				if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(function() { showToast(label || '已复制'); }, fb);
+				else fb();
+			}
+
+			// ==================== 依赖与安全上下文检测 + Argon2 桥接 ====================
+			var hasKdbx = typeof window.kdbxweb !== 'undefined';
+			var hasArgon2 = typeof window.argon2 !== 'undefined';
+			var hasSubtle = !!(window.crypto && window.crypto.subtle);
+			var depBanner = document.getElementById('depBanner');
+			var unlockBtn = document.getElementById('unlockBtn');
+			var createDbBtn = document.getElementById('createDbBtn');
+
+			if (!hasSubtle) {
+				depBanner.classList.add('show');
+				depBanner.querySelector('h3').textContent = '⚠ 当前非安全上下文，Web Crypto API 不可用';
+				document.getElementById('depStatus').textContent = '请通过 HTTPS 或 localhost / 127.0.0.1 访问以启用标准加密';
+				unlockBtn.disabled = true;
+				createDbBtn.disabled = true;
+			} else if (!hasKdbx || !hasArgon2) {
+				depBanner.classList.add('show');
+				document.getElementById('depStatus').textContent =
+					'kdbxweb: ' + (hasKdbx ? '已就绪' : '缺失') + '，argon2: ' + (hasArgon2 ? '已就绪' : '缺失');
+				unlockBtn.disabled = true;
+				createDbBtn.disabled = true;
+			} else {
+				// 桥接 argon2-browser 到 kdbxweb CryptoEngine（兼容 Argon2d 与 Argon2id，使用 .slice().buffer 防 WASM 堆视图越界）
+				kdbxweb.CryptoEngine.setArgon2Impl(function(password, salt, memory, iterations, length, parallelism, type) {
+					return window.argon2.hash({
+						pass: new Uint8Array(password),
+						salt: new Uint8Array(salt),
+						time: iterations,
+						mem: memory,
+						hashLen: length,
+						parallelism: parallelism,
+						type: type === 2 ? window.argon2.ArgonType.Argon2id : window.argon2.ArgonType.Argon2d
+					}).then(function(res) {
+						return res.hash.slice().buffer;
+					});
+				});
+			}
+
+			// ==================== 状态变量（仅存内存，绝不落盘明文） ====================
+			var loadedFileBuf = null, loadedFileName = 'vault.kdbx', loadedFileMtime = 0;
+			var loadedFilePromise = null, keyfilePromise = null;
+			var activeFileHandle = null;
+			var keyfileBuf = null;
+			var db = null;
+			var currentGroupUuid = '__ALL__';
+			var currentEntry = null;
+			var isDirty = false;
+			var entryDirty = false;
+			var lastActivityAt = Date.now();
+			var autoLockCheckInterval = null;
+			var clipClearTimer = null;
+			var supportsFsApi = typeof window.showOpenFilePicker === 'function';
+
+			// IndexedDB 持久化 FileSystemFileHandle（仅存文件引用，不存任何密码）
+			function openHandleDb() {
+				return new Promise(function(resolve, reject) {
+					if (!window.indexedDB) return reject(new Error('no idb'));
+					var req = indexedDB.open('_onenav_keepass_handles', 1);
+					req.onupgradeneeded = function() { req.result.createObjectStore('handles'); };
+					req.onsuccess = function() { resolve(req.result); };
+					req.onerror = function() { reject(req.error); };
+				});
+			}
+			async function saveLastHandle(handle) {
+				try {
+					var idb = await openHandleDb();
+					await new Promise(function(res, rej) {
+						var tx = idb.transaction('handles', 'readwrite');
+						tx.objectStore('handles').put(handle, 'lastKdbx');
+						tx.oncomplete = res; tx.onerror = rej;
+					});
+					idb.close();
+				} catch (e) {}
+			}
+			async function loadLastHandle() {
+				try {
+					var idb = await openHandleDb();
+					var h = await new Promise(function(res, rej) {
+						var tx = idb.transaction('handles', 'readonly');
+						var req = tx.objectStore('handles').get('lastKdbx');
+						req.onsuccess = function() { res(req.result || null); };
+						req.onerror = rej;
+					});
+					idb.close();
+					return h;
+				} catch (e) { return null; }
+			}
+			async function clearLastHandle() {
+				try {
+					var idb = await openHandleDb();
+					await new Promise(function(res, rej) {
+						var tx = idb.transaction('handles', 'readwrite');
+						tx.objectStore('handles').delete('lastKdbx');
+						tx.oncomplete = res; tx.onerror = rej;
+					});
+					idb.close();
+				} catch (e) {}
+			}
+			function updateHandleUi() {
+				var bar = document.getElementById('rememberBar');
+				var expBtn = document.getElementById('exportKdbxBtn');
+				var copyBtn = document.getElementById('downloadCopyBtn');
+				if (activeFileHandle) {
+					bar.style.display = 'flex';
+					expBtn.textContent = '💾 原地保存 .kdbx';
+					copyBtn.style.display = 'inline-block';
+				} else {
+					bar.style.display = 'none';
+					expBtn.textContent = '💾 保存导出 .kdbx';
+					copyBtn.style.display = 'none';
+				}
+			}
+
+			function markDirty(dirty) {
+				isDirty = dirty;
+				var pill = document.getElementById('saveStatePill');
+				pill.className = dirty ? 'pill dirty' : 'pill';
+				pill.textContent = dirty ? '有未保存修改' : '已保存';
+			}
+
+			function checkAutoLockNow() {
+				if (!db) return;
+				var mins = parseInt(document.getElementById('autoLockSel').value, 10);
+				if (mins > 0 && (Date.now() - lastActivityAt) >= mins * 60 * 1000) {
+					lockVault('长时间无操作，密码库已自动锁定');
+				}
+			}
+			function resetAutoLock() {
+				var now = Date.now();
+				if (now - lastActivityAt < 2500 && autoLockCheckInterval) return;
+				lastActivityAt = now;
+				if (!db) { clearInterval(autoLockCheckInterval); autoLockCheckInterval = null; return; }
+				if (!autoLockCheckInterval) autoLockCheckInterval = setInterval(checkAutoLockNow, 15000);
+			}
+			['click', 'keydown', 'mousemove'].forEach(function(ev) {
+				document.addEventListener(ev, resetAutoLock, { passive: true });
+			});
+			document.addEventListener('visibilitychange', function() {
+				if (!document.hidden) checkAutoLockNow();
+			});
+			document.getElementById('autoLockSel').addEventListener('change', function() {
+				lastActivityAt = Date.now();
+				checkAutoLockNow();
+			});
+
+			// ==================== 文件选择与解锁 / 新建 ====================
+			var kdbxDrop = document.getElementById('kdbxDrop');
+			var kdbxInput = document.getElementById('kdbxInput');
+			function loadKdbxFile(file, handle) {
+				if (!file) return;
+				if (file.size > 50 * 1024 * 1024) { showToast('文件超过 50 MB，请确认是否为有效的 .kdbx 密码库'); return; }
+				loadedFileName = file.name || 'vault.kdbx';
+				loadedFileMtime = file.lastModified || 0;
+				activeFileHandle = handle || null;
+				document.getElementById('kdbxFileName').textContent = '已选择：' + loadedFileName + '（' + (file.size / 1024).toFixed(1) + ' KB）';
+				document.getElementById('kdbxFileSub').textContent = activeFileHandle ? '已关联本地原文件 · 解锁修改后可直接原地覆盖保存' : '仅在浏览器内存中解密，绝不上传';
+				if (activeFileHandle) saveLastHandle(activeFileHandle);
+				updateHandleUi();
+				loadedFileBuf = null;
+				loadedFilePromise = file.arrayBuffer().then(function(buf) { loadedFileBuf = buf; return buf; });
+			}
+			kdbxDrop.addEventListener('click', async function() {
+				if (supportsFsApi) {
+					try {
+						var picks = await window.showOpenFilePicker({
+							types: [{ description: 'KeePass 密码库 (.kdbx)', accept: { 'application/octet-stream': ['.kdbx'] } }],
+							multiple: false
+						});
+						if (picks && picks[0]) {
+							var f = await picks[0].getFile();
+							loadKdbxFile(f, picks[0]);
+						}
+					} catch (e) {
+						if (e && e.name !== 'AbortError') kdbxInput.click();
+					}
+				} else {
+					kdbxInput.click();
+				}
+			});
+			kdbxDrop.addEventListener('dragover', function(e) { e.preventDefault(); kdbxDrop.classList.add('drag'); });
+			kdbxDrop.addEventListener('dragleave', function() { kdbxDrop.classList.remove('drag'); });
+			kdbxDrop.addEventListener('drop', async function(e) {
+				e.preventDefault(); kdbxDrop.classList.remove('drag');
+				var item = e.dataTransfer.items && e.dataTransfer.items[0];
+				if (item && typeof item.getAsFileSystemHandle === 'function') {
+					try {
+						var h = await item.getAsFileSystemHandle();
+						if (h && h.kind === 'file') {
+							var f = await h.getFile();
+							loadKdbxFile(f, h);
+							return;
+						}
+					} catch (err) {}
+				}
+				if (e.dataTransfer.files[0]) loadKdbxFile(e.dataTransfer.files[0], null);
+			});
+			kdbxInput.addEventListener('change', function() { if (this.files[0]) loadKdbxFile(this.files[0], null); this.value = ''; });
+			document.getElementById('forgetFileBtn').addEventListener('click', function() {
+				activeFileHandle = null; loadedFileBuf = null; loadedFileName = 'vault.kdbx';
+				clearLastHandle();
+				document.getElementById('kdbxFileName').textContent = '点击选择或拖拽本地 .kdbx 文件至此';
+				document.getElementById('kdbxFileSub').textContent = '兼容 KDBX 3.1 / 4.0 · 仅在浏览器内存中解密，绝不上传';
+				updateHandleUi();
+				showToast('已取消记住上次文件');
+			});
+
+			// 页面打开时自动恢复上次关联的 .kdbx 文件句柄
+			if (supportsFsApi) {
+				loadLastHandle().then(function(h) {
+					if (!h) return;
+					activeFileHandle = h;
+					loadedFileName = h.name || 'vault.kdbx';
+					document.getElementById('kdbxFileName').textContent = '上次关联文件：' + loadedFileName;
+					document.getElementById('kdbxFileSub').textContent = '无需重新上传，直接输入主密码点击解锁（首次读写需授权）';
+					updateHandleUi();
+				});
+			}
+
+			var keyfileInput = document.getElementById('keyfileInput');
+			document.getElementById('pickKeyfileBtn').addEventListener('click', function() { keyfileInput.click(); });
+			document.getElementById('clearKeyfileBtn').addEventListener('click', function() {
+				keyfilePromise = null;
+				if (keyfileBuf) { keyfileBuf.fill(0); keyfileBuf = null; }
+				document.getElementById('keyfileLabel').value = '';
+			});
+			keyfileInput.addEventListener('change', function() {
+				var f = this.files[0];
+				if (!f) return;
+				document.getElementById('keyfileLabel').value = f.name;
+				keyfilePromise = f.arrayBuffer().then(function(buf) {
+					if (keyfileBuf) keyfileBuf.fill(0);
+					keyfileBuf = new Uint8Array(buf);
+					return keyfileBuf;
+				});
+				this.value = '';
+			});
+
+			unlockBtn.addEventListener('click', async function() {
+				if (!hasSubtle || !hasKdbx || !hasArgon2) return;
+				if (loadedFilePromise) { try { await loadedFilePromise; } catch (e) {} }
+				if (keyfilePromise) { try { await keyfilePromise; } catch (e) {} }
+				if (!loadedFileBuf && !activeFileHandle) { showToast('请先选择 .kdbx 密码库文件'); return; }
+				var pwd = document.getElementById('unlockPwd').value;
+				if (!pwd && !keyfileBuf) { showToast('请输入主密码或选择密钥文件'); return; }
+				unlockBtn.disabled = true; unlockBtn.textContent = '正在读取并解密...';
+				try {
+					if (activeFileHandle) {
+						var perm = await activeFileHandle.queryPermission({ mode: 'readwrite' });
+						if (perm !== 'granted') perm = await activeFileHandle.requestPermission({ mode: 'readwrite' });
+						if (perm !== 'granted') {
+							var rPerm = await activeFileHandle.requestPermission({ mode: 'read' });
+							if (rPerm !== 'granted') { showToast('未获得文件读取权限'); return; }
+						}
+						var freshFile = await activeFileHandle.getFile();
+						loadedFileBuf = await freshFile.arrayBuffer();
+						loadedFileMtime = freshFile.lastModified || 0;
+						loadedFileName = freshFile.name || loadedFileName;
+					}
+					var cred = new kdbxweb.Credentials(pwd ? kdbxweb.ProtectedValue.fromString(pwd) : null, keyfileBuf || undefined);
+					db = await kdbxweb.Kdbx.load(loadedFileBuf.slice(0), cred);
+					document.getElementById('unlockPwd').value = '';
+					enterVault();
+					showToast('密码库解锁成功');
+				} catch (e) {
+					showToast('解锁失败：主密码/密钥文件错误或文件已被移动');
+				} finally {
+					unlockBtn.disabled = false; unlockBtn.textContent = '解锁密码库';
+				}
+			});
+			document.getElementById('unlockPwd').addEventListener('keydown', function(e) {
+				if (e.key === 'Enter') unlockBtn.click();
+			});
+
+			createDbBtn.addEventListener('click', function() {
+				if (!hasSubtle || !hasKdbx || !hasArgon2) return;
+				var name = document.getElementById('newDbName').value.trim() || '我的密码库';
+				var p1 = document.getElementById('newDbPwd').value;
+				var p2 = document.getElementById('newDbPwd2').value;
+				if (!p1) { showToast('请设置主密码'); return; }
+				if (p1 !== p2) { showToast('两次输入的主密码不一致'); return; }
+				try {
+					var cred = new kdbxweb.Credentials(kdbxweb.ProtectedValue.fromString(p1));
+					db = kdbxweb.Kdbx.create(cred, name);
+					db.header.setKdf(kdbxweb.Consts.KdfId.Argon2id);
+					['常用网站', '邮箱账号', '金融银行', '服务器运维'].forEach(function(gn) {
+						db.createGroup(db.getDefaultGroup(), gn);
+					});
+					var safeName = name.replace(/[\\/:*?"<>|]+/g, '_');
+					activeFileHandle = null;
+					loadedFileBuf = null;
+					loadedFileName = safeName + '.kdbx';
+					updateHandleUi();
+					document.getElementById('newDbPwd').value = '';
+					document.getElementById('newDbPwd2').value = '';
+					enterVault();
+					markDirty(true);
+					showToast('已创建 KDBX 4 (Argon2id) 密码库，编辑后请点击右上角保存导出');
+				} catch (e) {
+					showToast('创建失败：' + (e && e.message ? e.message : '未知错误'));
+				}
+			});
+
+			// ==================== 工作台渲染与操作 ====================
+			function fieldStr(entry, key) {
+				var v = entry.fields.get(key);
+				if (!v) return '';
+				return typeof v === 'string' ? v : (v.getText ? v.getText() : String(v));
+			}
+
+			function collectGroups(root, depth, out) {
+				out = out || [];
+				if (root.uuid.id === (db.meta.recycleBinUuid && db.meta.recycleBinUuid.id)) return out;
+				out.push({ group: root, depth: depth });
+				root.groups.forEach(function(g) { collectGroups(g, depth + 1, out); });
+				return out;
+			}
+
+			function collectEntries(group, out) {
+				out = out || [];
+				if (group.uuid.id === (db.meta.recycleBinUuid && db.meta.recycleBinUuid.id)) return out;
+				group.entries.forEach(function(e) { out.push({ entry: e, group: group }); });
+				group.groups.forEach(function(g) { collectEntries(g, out); });
+				return out;
+			}
+
+			function enterVault() {
+				document.getElementById('authView').style.display = 'none';
+				document.getElementById('vaultView').classList.add('show');
+				document.getElementById('vaultTitle').textContent = (db.meta && db.meta.name) || loadedFileName;
+				currentGroupUuid = '__ALL__';
+				currentEntry = null;
+				markDirty(false);
+				renderGroups();
+				renderEntries();
+				renderDetail();
+				resetAutoLock();
+			}
+
+			function lockVault(msg) {
+				clearInterval(autoLockCheckInterval); autoLockCheckInterval = null;
+				clearTimeout(clipClearTimer);
+				db = null; currentEntry = null; isDirty = false; entryDirty = false;
+				if (keyfileBuf) { keyfileBuf.fill(0); keyfileBuf = null; }
+				document.getElementById('keyfileLabel').value = '';
+				document.getElementById('pwdModal').classList.remove('show');
+				document.getElementById('vaultView').classList.remove('show');
+				document.getElementById('authView').style.display = 'grid';
+				document.getElementById('groupList').innerHTML = '';
+				document.getElementById('entryList').innerHTML = '';
+				['fTitle', 'fUser', 'fPass', 'fUrl', 'fNotes', 'entrySearch', 'unlockPwd', 'chgPwd1', 'chgPwd2'].forEach(function(id) {
+					var el = document.getElementById(id); if (el) el.value = '';
+				});
+				document.getElementById('fPass').type = 'password';
+				if (activeFileHandle) {
+					document.getElementById('kdbxFileName').textContent = '上次关联文件：' + loadedFileName;
+					document.getElementById('kdbxFileSub').textContent = '直接输入主密码即可重新解锁';
+				}
+				updateHandleUi();
+				showToast(msg || '密码库已锁定，内存已清空');
+			}
+
+			window.addEventListener('beforeunload', function(e) {
+				if (db && isDirty) {
+					e.preventDefault();
+					e.returnValue = '';
+				}
+			});
+
+			function renderGroups() {
+				var list = document.getElementById('groupList');
+				list.innerHTML = '';
+				var root = db.getDefaultGroup();
+				var allEntries = collectEntries(root);
+				document.getElementById('vaultCount').textContent = allEntries.length + ' 条记录';
+
+				var allItem = document.createElement('div');
+				allItem.className = 'group-item' + (currentGroupUuid === '__ALL__' ? ' active' : '');
+				allItem.innerHTML = '<span>📂 全部条目</span><span class="group-cnt">' + allEntries.length + '</span>';
+				allItem.addEventListener('click', function() { currentGroupUuid = '__ALL__'; renderGroups(); renderEntries(); });
+				list.appendChild(allItem);
+
+				collectGroups(root, 0).forEach(function(item) {
+					var g = item.group;
+					var el = document.createElement('div');
+					el.className = 'group-item' + (currentGroupUuid === g.uuid.id ? ' active' : '');
+					el.style.paddingLeft = (10 + item.depth * 14) + 'px';
+					var nm = document.createElement('span');
+					nm.textContent = (item.depth === 0 ? '🏠 ' : '📁 ') + (g.name || '未命名分组');
+					var cnt = document.createElement('span');
+					cnt.className = 'group-cnt';
+					cnt.textContent = g.entries.length;
+					el.appendChild(nm); el.appendChild(cnt);
+					el.addEventListener('click', function() { currentGroupUuid = g.uuid.id; renderGroups(); renderEntries(); });
+					list.appendChild(el);
+				});
+			}
+
+			function getActiveGroup() {
+				var root = db.getDefaultGroup();
+				if (currentGroupUuid === '__ALL__') return root;
+				var found = collectGroups(root, 0).find(function(x) { return x.group.uuid.id === currentGroupUuid; });
+				return found ? found.group : root;
+			}
+
+			function renderEntries() {
+				var list = document.getElementById('entryList');
+				list.innerHTML = '';
+				var kw = document.getElementById('entrySearch').value.trim().toLowerCase();
+				var root = db.getDefaultGroup();
+				var pool = currentGroupUuid === '__ALL__' ? collectEntries(root) : getActiveGroup().entries.map(function(e) { return { entry: e, group: getActiveGroup() }; });
+
+				var filtered = pool.filter(function(x) {
+					if (!kw) return true;
+					var hay = (fieldStr(x.entry, 'Title') + ' ' + fieldStr(x.entry, 'UserName') + ' ' + fieldStr(x.entry, 'URL') + ' ' + fieldStr(x.entry, 'Notes')).toLowerCase();
+					return hay.indexOf(kw) !== -1;
+				});
+
+				if (!filtered.length) {
+					list.innerHTML = '<div class="detail-empty">暂无匹配的密码条目</div>';
+					return;
+				}
+				filtered.forEach(function(x) {
+					var e = x.entry;
+					var el = document.createElement('div');
+					el.className = 'entry-item' + (currentEntry && currentEntry.uuid.id === e.uuid.id ? ' active' : '');
+					var t = document.createElement('div'); t.className = 'entry-title'; t.textContent = fieldStr(e, 'Title') || '(无标题)';
+					var u = document.createElement('div'); u.className = 'entry-user'; u.textContent = fieldStr(e, 'UserName') || fieldStr(e, 'URL') || '—';
+					el.appendChild(t); el.appendChild(u);
+					el.addEventListener('click', function() {
+						if (currentEntry && entryDirty && currentEntry.uuid.id !== e.uuid.id) commitCurrentEntry(true);
+						currentEntry = e; renderEntries(); renderDetail();
+					});
+					list.appendChild(el);
+				});
+			}
+
+			function renderDetail() {
+				var empty = document.getElementById('detailEmpty');
+				var form = document.getElementById('detailForm');
+				var acts = document.getElementById('detailHeadActs');
+				if (!currentEntry) {
+					empty.style.display = 'flex'; form.hidden = true; acts.hidden = true;
+					document.getElementById('detailHeading').textContent = '条目详情';
+					return;
+				}
+				empty.style.display = 'none'; form.hidden = false; acts.hidden = false;
+				document.getElementById('detailHeading').textContent = '编辑条目';
+				document.getElementById('fTitle').value = fieldStr(currentEntry, 'Title');
+				document.getElementById('fUser').value = fieldStr(currentEntry, 'UserName');
+				var fPass = document.getElementById('fPass');
+				fPass.type = 'password';
+				fPass.value = fieldStr(currentEntry, 'Password');
+				document.getElementById('togglePassBtn').textContent = '显示';
+				document.getElementById('fUrl').value = fieldStr(currentEntry, 'URL');
+				document.getElementById('fNotes').value = fieldStr(currentEntry, 'Notes');
+				var mod = currentEntry.times && currentEntry.times.lastModTime;
+				document.getElementById('fMeta').textContent = mod ? ('最后修改：' + new Date(mod).toLocaleString()) : '';
+				entryDirty = false;
+			}
+
+			['fTitle', 'fUser', 'fPass', 'fUrl', 'fNotes'].forEach(function(id) {
+				document.getElementById(id).addEventListener('input', function() { entryDirty = true; });
+			});
+
+			function commitCurrentEntry(silent) {
+				if (!currentEntry) return;
+				if (currentEntry.pushHistory) currentEntry.pushHistory();
+				currentEntry.fields.set('Title', document.getElementById('fTitle').value.trim() || '(无标题)');
+				currentEntry.fields.set('UserName', document.getElementById('fUser').value);
+				currentEntry.fields.set('Password', kdbxweb.ProtectedValue.fromString(document.getElementById('fPass').value));
+				currentEntry.fields.set('URL', document.getElementById('fUrl').value.trim());
+				currentEntry.fields.set('Notes', document.getElementById('fNotes').value);
+				currentEntry.times.update();
+				entryDirty = false;
+				markDirty(true);
+				if (!silent) {
+					renderEntries(); renderDetail();
+					showToast('条目已更新（别忘了右上角保存导出 .kdbx）');
+				}
+			}
+
+			document.getElementById('entrySearch').addEventListener('input', renderEntries);
+
+			document.getElementById('addGroupBtn').addEventListener('click', function() {
+				var name = prompt('请输入新分组名称：');
+				if (!name || !name.trim()) return;
+				var g = db.createGroup(db.getDefaultGroup(), name.trim());
+				currentGroupUuid = g.uuid.id;
+				markDirty(true); renderGroups(); renderEntries();
+				showToast('已创建分组：' + name.trim());
+			});
+
+			document.getElementById('addEntryBtn').addEventListener('click', function() {
+				var g = getActiveGroup();
+				var e = db.createEntry(g);
+				e.fields.set('Title', '新建账号');
+				currentEntry = e;
+				markDirty(true); renderGroups(); renderEntries(); renderDetail();
+				document.getElementById('fTitle').select();
+			});
+
+			document.getElementById('saveEntryBtn').addEventListener('click', function() {
+				commitCurrentEntry(false);
+			});
+
+			document.getElementById('delEntryBtn').addEventListener('click', function() {
+				if (!currentEntry) return;
+				if (!confirm('确定删除该密码条目吗？')) return;
+				db.remove(currentEntry);
+				currentEntry = null; entryDirty = false;
+				markDirty(true); renderGroups(); renderEntries(); renderDetail();
+				showToast('条目已删除');
+			});
+
+			document.getElementById('togglePassBtn').addEventListener('click', function() {
+				var f = document.getElementById('fPass');
+				f.type = f.type === 'password' ? 'text' : 'password';
+				this.textContent = f.type === 'password' ? '显示' : '隐藏';
+			});
+			function secureRandInt(max) {
+				var arr = new Uint32Array(1);
+				var limit = Math.floor(0x100000000 / max) * max;
+				do { crypto.getRandomValues(arr); } while (arr[0] >= limit);
+				return arr[0] % max;
+			}
+			document.getElementById('genPassBtn').addEventListener('click', function() {
+				var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%^&*_-+=';
+				var pwd = '';
+				for (var i = 0; i < 20; i++) pwd += chars[secureRandInt(chars.length)];
+				var f = document.getElementById('fPass');
+				f.value = pwd; f.type = 'text'; entryDirty = true;
+				document.getElementById('togglePassBtn').textContent = '隐藏';
+				showToast('已生成 20 位无偏强密码');
+			});
+			document.getElementById('copyUserBtn').addEventListener('click', function() { copyText(document.getElementById('fUser').value, '已复制账号'); });
+			document.getElementById('copyPassBtn').addEventListener('click', function() {
+				var p = document.getElementById('fPass').value;
+				if (!p) { showToast('密码为空'); return; }
+				copyText(p, '已复制密码（30 秒后自动清空剪贴板）');
+				clearTimeout(clipClearTimer);
+				clipClearTimer = setTimeout(function() {
+					if (navigator.clipboard && navigator.clipboard.writeText) {
+						navigator.clipboard.writeText('').catch(function() {});
+					}
+				}, 30000);
+			});
+			document.getElementById('openUrlBtn').addEventListener('click', function() {
+				var u = document.getElementById('fUrl').value.trim();
+				if (/^https?:\/\//i.test(u)) window.open(u, '_blank', 'noopener,noreferrer');
+				else showToast('请输入以 http:// 或 https:// 开头的有效网址');
+			});
+
+			var pwdModal = document.getElementById('pwdModal');
+			var chgPwd1 = document.getElementById('chgPwd1');
+			var chgPwd2 = document.getElementById('chgPwd2');
+			document.getElementById('changePwdBtn').addEventListener('click', function() {
+				chgPwd1.value = ''; chgPwd2.value = '';
+				pwdModal.classList.add('show');
+				setTimeout(function() { chgPwd1.focus(); }, 0);
+			});
+			document.getElementById('chgPwdCancel').addEventListener('click', function() {
+				chgPwd1.value = ''; chgPwd2.value = '';
+				pwdModal.classList.remove('show');
+			});
+			document.getElementById('chgPwdConfirm').addEventListener('click', async function() {
+				var p1 = chgPwd1.value, p2 = chgPwd2.value;
+				if (!p1) { showToast('请输入新的主密码'); return; }
+				if (p1 !== p2) { showToast('两次输入的密码不一致'); return; }
+				var btn = this; btn.disabled = true;
+				try {
+					await db.credentials.setPassword(kdbxweb.ProtectedValue.fromString(p1));
+					chgPwd1.value = ''; chgPwd2.value = '';
+					pwdModal.classList.remove('show');
+					markDirty(true);
+					showToast('主密码已更新，请立即导出保存新的 .kdbx 文件');
+				} catch (e) {
+					showToast('修改失败：' + (e && e.message ? e.message : '未知错误'));
+				} finally {
+					btn.disabled = false;
+				}
+			});
+
+			pwdModal.addEventListener('click', function(e) {
+				if (e.target === pwdModal) { chgPwd1.value = ''; chgPwd2.value = ''; pwdModal.classList.remove('show'); }
+			});
+			chgPwd2.addEventListener('keydown', function(e) {
+				if (e.key === 'Enter') document.getElementById('chgPwdConfirm').click();
+			});
+
+			function triggerDownloadKdbx(buf) {
+				var blob = new Blob([buf], { type: 'application/octet-stream' });
+				var url = URL.createObjectURL(blob);
+				var a = document.createElement('a');
+				a.href = url; a.download = loadedFileName; a.click();
+				setTimeout(function() { URL.revokeObjectURL(url); }, 2000);
+			}
+
+			document.getElementById('exportKdbxBtn').addEventListener('click', async function() {
+				if (!db) return;
+				if (currentEntry && entryDirty) { commitCurrentEntry(true); renderEntries(); }
+				var btn = this;
+				btn.disabled = true; btn.textContent = '加密保存中...';
+				try {
+					var buf = await db.save();
+					if (!db) return;
+					if (activeFileHandle) {
+						var perm = await activeFileHandle.queryPermission({ mode: 'readwrite' });
+						if (perm !== 'granted') perm = await activeFileHandle.requestPermission({ mode: 'readwrite' });
+						if (perm === 'granted') {
+							// 覆盖前检测外部冲突（防止覆盖桌面端 KeePassXC 刚做出的修改）
+							var diskFile = await activeFileHandle.getFile();
+							if (loadedFileMtime && diskFile.lastModified && diskFile.lastModified !== loadedFileMtime) {
+								if (!confirm('检测到本地 ' + loadedFileName + ' 已被外部程序修改！\n继续原地保存将覆盖外部更改，是否确认覆盖？\n（点「取消」可改用「另存副本」避免冲突）')) {
+									return;
+								}
+							}
+							var writable = await activeFileHandle.createWritable();
+							await writable.write(buf);
+							await writable.close();
+							var afterFile = await activeFileHandle.getFile();
+							loadedFileMtime = afterFile.lastModified || Date.now();
+							loadedFileBuf = buf;
+							markDirty(false);
+							showToast('已加密原地保存到 ' + loadedFileName);
+							return;
+						}
+					} else if (typeof window.showSaveFilePicker === 'function') {
+						try {
+							var newHandle = await window.showSaveFilePicker({
+								suggestedName: loadedFileName,
+								types: [{ description: 'KeePass 密码库 (.kdbx)', accept: { 'application/octet-stream': ['.kdbx'] } }]
+							});
+							var w2 = await newHandle.createWritable();
+							await w2.write(buf);
+							await w2.close();
+							var afterNew = await newHandle.getFile();
+							activeFileHandle = newHandle;
+							loadedFileName = newHandle.name || loadedFileName;
+							loadedFileMtime = afterNew.lastModified || Date.now();
+							loadedFileBuf = buf;
+							saveLastHandle(newHandle);
+							updateHandleUi();
+							markDirty(false);
+							showToast('已保存并记住文件：' + loadedFileName);
+							return;
+						} catch (e) {
+							if (e && e.name === 'AbortError') return;
+						}
+					}
+					triggerDownloadKdbx(buf);
+					markDirty(false);
+					showToast('已加密导出 ' + loadedFileName);
+				} catch (e) {
+					showToast('保存失败：' + (e && e.message ? e.message : '未知错误'));
+				} finally {
+					btn.disabled = false;
+					updateHandleUi();
+				}
+			});
+
+			document.getElementById('downloadCopyBtn').addEventListener('click', async function() {
+				if (!db) return;
+				if (currentEntry && entryDirty) { commitCurrentEntry(true); renderEntries(); }
+				try {
+					var buf = await db.save();
+					triggerDownloadKdbx(buf);
+					showToast('已另存备份副本 ' + loadedFileName);
+				} catch (e) {
+					showToast('导出副本失败：' + e.message);
+				}
+			});
+
+			document.getElementById('lockVaultBtn').addEventListener('click', function() {
+				if (isDirty && !confirm('当前有未导出的修改，确定直接锁定并丢弃未保存更改吗？')) return;
+				lockVault();
+			});
+		})();
+	</script>
+
+	<footer class="site-copyright" style="width:100%;text-align:center;padding:12px 16px 16px;font-size:12px;line-height:1.5;color:inherit;opacity:0.65;flex-shrink:0;">© 2026 <a href="https://hik.win" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:none;">hik.win</a> · 版权所有</footer>
+</body>
+</html>

@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+	<meta charset="utf-8" />
+	<script>if (!/\/$|\.html?$/i.test(location.pathname)) location.replace(location.pathname + '/' + location.search + location.hash);</script>
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+	<title>在线编解码与哈希校验 - Base64/URL/HTML/Unicode & MD5/SHA256文件校验 - 实用工具箱</title>
+	<meta name="description" content="免费离线编解码与哈希校验工具，支持 Base64、URL、HTML 实体、Unicode 双向互转，以及文本与本地文件拖拽计算 MD5、SHA-1、SHA-256、SHA-512 校验值并自动比对，文件不上传服务器。" />
+	<meta name="keywords" content="Base64编解码,URL编码解码,Unicode转中文,HTML实体转义,MD5计算,SHA256文件校验,哈希校验,离线工具" />
+	<meta name="robots" content="index, follow" />
+	<meta property="og:type" content="website" />
+	<meta property="og:locale" content="zh_CN" />
+	<meta property="og:title" content="在线编解码与哈希校验 - 实用工具箱" />
+	<meta property="og:description" content="Base64/URL/HTML/Unicode 互转 + 文本与本地文件 MD5/SHA-1/SHA-256/SHA-512 离线校验。" />
+	<meta name="twitter:card" content="summary" />
+	<meta name="twitter:title" content="在线编解码与哈希校验 - 实用工具箱" />
+	<meta name="twitter:description" content="Base64/URL/Unicode 编解码与本地文件 MD5/SHA-256 哈希校验工具。" />
+	<script type="application/ld+json">
+	{
+		"@context": "https://schema.org",
+		"@type": "WebApplication",
+		"name": "编解码与哈希校验",
+		"description": "支持 Base64/URL/HTML实体/Unicode 互转与文本/本地文件 MD5、SHA-1、SHA-256、SHA-512 离线计算校验。",
+		"applicationCategory": "DeveloperApplication",
+		"operatingSystem": "Any",
+		"offers": { "@type": "Offer", "price": "0", "priceCurrency": "CNY" }
+	}
+	</script>
+	<style>
+		:root {
+			--bg: #f4f6f9;
+			--surface: #ffffff;
+			--surface-soft: #f7f8fb;
+			--border: #eaedf2;
+			--text: #1f2329;
+			--text-sec: #4e5969;
+			--text-muted: #86909c;
+			--accent: #f1404b;
+			--accent-soft: rgba(241, 64, 75, 0.09);
+			--ok: #16a34a;
+			--ok-soft: rgba(22, 163, 74, 0.12);
+			--shadow-sm: 0 2px 12px rgba(24, 34, 51, 0.04);
+		}
+		body.dark-mode {
+			--bg: #141619;
+			--surface: #1e2126;
+			--surface-soft: #262a30;
+			--border: #2e333b;
+			--text: #eceff4;
+			--text-sec: #c2c8d1;
+			--text-muted: #868f9c;
+			--accent-soft: rgba(241, 64, 75, 0.18);
+			--ok: #4ade80;
+			--ok-soft: rgba(74, 222, 128, 0.16);
+			--shadow-sm: 0 2px 12px rgba(0, 0, 0, 0.28);
+		}
+		* { margin: 0; padding: 0; box-sizing: border-box; }
+		body {
+			font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+			background: var(--bg); color: var(--text); min-height: 100vh;
+			display: flex; flex-direction: column; line-height: 1.6;
+			transition: background-color 0.25s, color 0.25s;
+		}
+		a { color: inherit; text-decoration: none; }
+		button, input, textarea { font-family: inherit; }
+
+		.topbar {
+			position: sticky; top: 0; z-index: 100; height: 58px;
+			background: rgba(255,255,255,0.88); backdrop-filter: blur(12px);
+			border-bottom: 1px solid var(--border);
+		}
+		body.dark-mode .topbar { background: rgba(30,33,38,0.88); }
+		.topbar-inner {
+			max-width: 1160px; height: 100%; margin: 0 auto; padding: 0 20px;
+			display: flex; align-items: center; justify-content: space-between; gap: 12px;
+		}
+		h1.brand { font-size: 16px; font-weight: 700; display: inline-flex; align-items: center; gap: 8px; }
+		.brand-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+		.topbar-right { display: flex; align-items: center; gap: 8px; }
+		.top-btn {
+			display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+			height: 34px; padding: 0 13px; border-radius: 17px; font-size: 13px;
+			background: var(--surface-soft); border: 1px solid var(--border); color: var(--text-sec);
+			cursor: pointer; transition: all 0.2s;
+		}
+		.top-btn:hover { color: var(--accent); border-color: var(--accent); }
+		.top-btn.icon { width: 34px; padding: 0; border-radius: 50%; }
+
+		.wrap {
+			flex: 1; max-width: 1160px; width: 100%; margin: 18px auto 38px; padding: 0 20px;
+			display: flex; flex-direction: column; gap: 14px;
+		}
+		.tabs {
+			display: inline-flex; gap: 6px; padding: 5px; border-radius: 12px;
+			background: var(--surface); border: 1px solid var(--border); align-self: flex-start;
+		}
+		.tab-btn {
+			height: 34px; padding: 0 18px; border-radius: 8px; border: none;
+			background: transparent; color: var(--text-sec); font-size: 13.5px; font-weight: 600;
+			cursor: pointer; transition: all 0.18s;
+		}
+		.tab-btn.active { background: var(--accent); color: #fff; }
+		.tab-pane { display: none; }
+		.tab-pane.active { display: flex; flex-direction: column; gap: 14px; }
+
+		.panel {
+			background: var(--surface); border: 1px solid var(--border);
+			border-radius: 14px; padding: 18px 20px; box-shadow: var(--shadow-sm);
+		}
+		.panel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+		.panel-title { font-size: 14.5px; font-weight: 700; padding-left: 10px; border-left: 3px solid var(--accent); line-height: 1.2; }
+
+		.mode-chips { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 12px; }
+		.chip {
+			height: 32px; padding: 0 13px; border-radius: 8px; border: 1px solid var(--border);
+			background: var(--surface-soft); color: var(--text-sec); font-size: 13px; cursor: pointer;
+		}
+		.chip.active { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
+
+		.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+		textarea.io-box {
+			width: 100%; min-height: 220px; padding: 12px 14px; border-radius: 10px;
+			border: 1px solid var(--border); background: var(--surface-soft); color: var(--text);
+			font-family: Consolas, Menlo, "PingFang SC", monospace; font-size: 13.5px; line-height: 1.65;
+			resize: vertical; outline: none;
+		}
+		textarea.io-box:focus { border-color: var(--accent); }
+		.btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+		.btn {
+			height: 32px; padding: 0 13px; border-radius: 8px; border: 1px solid var(--border);
+			background: var(--surface-soft); color: var(--text-sec); font-size: 13px; cursor: pointer;
+		}
+		.btn:hover { border-color: var(--accent); color: var(--accent); }
+		.btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+		.btn.primary:hover { opacity: 0.9; color: #fff; }
+
+		.file-drop {
+			border: 2px dashed var(--border); border-radius: 12px; padding: 22px 16px;
+			text-align: center; cursor: pointer; background: var(--surface-soft); transition: all 0.2s;
+		}
+		.file-drop:hover, .file-drop.drag { border-color: var(--accent); background: var(--accent-soft); }
+		.file-drop p { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+		.file-drop span { font-size: 12px; color: var(--text-muted); }
+
+		.hash-list { display: flex; flex-direction: column; gap: 9px; margin-top: 14px; }
+		.hash-row {
+			display: flex; align-items: center; gap: 10px; padding: 9px 12px;
+			border-radius: 9px; background: var(--surface-soft); border: 1px solid var(--border);
+		}
+		.hash-name { width: 76px; font-size: 12.5px; font-weight: 700; color: var(--accent); flex-shrink: 0; }
+		.hash-val {
+			flex: 1; min-width: 0; font-family: Consolas, Menlo, monospace; font-size: 13px;
+			word-break: break-all; color: var(--text);
+		}
+		.verify-bar {
+			display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px;
+			padding-top: 12px; border-top: 1px dashed var(--border);
+		}
+		.inp {
+			flex: 1; min-width: 220px; height: 34px; padding: 0 11px; border-radius: 8px;
+			border: 1px solid var(--border); background: var(--surface-soft); color: var(--text);
+			font-family: Consolas, Menlo, monospace; font-size: 13px; outline: none;
+		}
+		.inp:focus { border-color: var(--accent); }
+		.v-badge { font-size: 12.5px; font-weight: 600; padding: 3px 10px; border-radius: 10px; }
+		.v-badge.ok { background: var(--ok-soft); color: var(--ok); }
+		.v-badge.err { background: var(--accent-soft); color: var(--accent); }
+
+		.toast {
+			position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%) translateY(16px);
+			background: #1f2329; color: #fff; padding: 8px 16px; border-radius: 20px;
+			font-size: 13px; opacity: 0; pointer-events: none; transition: all 0.22s; z-index: 999;
+		}
+		body.dark-mode .toast { background: #eceff4; color: #141619; }
+		.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+		@media (max-width: 820px) { .two-col { grid-template-columns: 1fr; } }
+	</style>
+</head>
+<body>
+	<script>
+		(function(){
+			function ck(n){var m=document.cookie.match(new RegExp('(?:^|;\\s*)'+n+'=([^;]*)'));return m?decodeURIComponent(m[1]):'';}
+			var d=false;
+			try{var a=localStorage.getItem('baisulight_mode'),b=localStorage.getItem('onenav_theme_mode');if(a==='dark'||a==='light')d=a==='dark';else if(b==='dark'||b==='light')d=b==='dark';else if(ck('theme')==='dark')d=true;else d=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches;}catch(e){}
+			if(d)document.body.classList.add('dark-mode');
+		})();
+	</script>
+
+	<header class="topbar">
+		<div class="topbar-inner">
+			<h1 class="brand"><span class="brand-dot"></span>编解码与哈希校验</h1>
+			<div class="topbar-right">
+				<a href="../index.html" class="top-btn">← 工具箱</a>
+				<a href="../../../" class="top-btn">主页</a>
+				<button type="button" class="top-btn icon" id="themeToggle" title="切换日间/夜间模式"></button>
+			</div>
+		</div>
+	</header>
+
+	<main class="wrap">
+		<div class="tabs">
+			<button type="button" class="tab-btn active" data-tab="codec">文本编解码互转</button>
+			<button type="button" class="tab-btn" data-tab="hash">文本 / 本地文件哈希校验</button>
+		</div>
+
+		<!-- Tab 1: 编解码 -->
+		<div class="tab-pane active" id="pane-codec">
+			<section class="panel">
+				<div class="panel-head">
+					<h2 class="panel-title">选择编码方式</h2>
+				</div>
+				<div class="mode-chips" id="codecModes">
+					<button type="button" class="chip active" data-mode="base64">Base64（支持中文 UTF-8）</button>
+					<button type="button" class="chip" data-mode="url">URL 编解码</button>
+					<button type="button" class="chip" data-mode="html">HTML 实体转义</button>
+					<button type="button" class="chip" data-mode="unicode">Unicode (\uXXXX)</button>
+					<button type="button" class="chip" data-mode="hex">Hex 十六进制</button>
+				</div>
+				<div class="two-col">
+					<div>
+						<div style="font-size:13px;font-weight:600;color:var(--text-sec);margin-bottom:6px;">输入内容</div>
+						<textarea class="io-box" id="codecIn" placeholder="输入原文或待解码字符串..."></textarea>
+						<div class="btn-row">
+							<button type="button" class="btn primary" id="btnEncode">编码 →</button>
+							<button type="button" class="btn primary" id="btnDecode">← 解码</button>
+							<button type="button" class="btn" id="btnSwapCodec">交换内容</button>
+							<button type="button" class="btn" id="btnClearCodec">清空</button>
+						</div>
+					</div>
+					<div>
+						<div style="font-size:13px;font-weight:600;color:var(--text-sec);margin-bottom:6px;">输出结果</div>
+						<textarea class="io-box" id="codecOut" readonly placeholder="转换结果将显示在这里..."></textarea>
+						<div class="btn-row">
+							<button type="button" class="btn" id="btnCopyCodec">复制结果</button>
+						</div>
+					</div>
+				</div>
+			</section>
+		</div>
+
+		<!-- Tab 2: 哈希校验 -->
+		<div class="tab-pane" id="pane-hash">
+			<section class="panel">
+				<div class="panel-head">
+					<h2 class="panel-title">输入文本或拖拽本地文件计算 MD5 / SHA-1 / SHA-256 / SHA-512</h2>
+					<label style="font-size:12.5px;color:var(--text-sec);display:inline-flex;align-items:center;gap:5px;cursor:pointer;">
+						<input type="checkbox" id="hashUpper" style="accent-color:var(--accent);" /> 大写输出
+					</label>
+				</div>
+				<div class="two-col">
+					<div>
+						<textarea class="io-box" id="hashText" style="min-height:140px;" placeholder="输入任意文本，实时计算全部哈希值..."></textarea>
+					</div>
+					<div class="file-drop" id="fileDrop">
+						<p id="fileDropTitle">点击选择或拖拽任意本地文件至此</p>
+						<span id="fileDropSub">纯浏览器本地计算安装包/压缩包校验值，绝不上传服务器</span>
+						<input type="file" id="fileInput" style="display:none;" />
+					</div>
+				</div>
+
+				<div class="hash-list">
+					<div class="hash-row"><span class="hash-name">MD5</span><span class="hash-val" id="hMd5">-</span><button type="button" class="btn" data-copy-id="hMd5">复制</button></div>
+					<div class="hash-row"><span class="hash-name">SHA-1</span><span class="hash-val" id="hSha1">-</span><button type="button" class="btn" data-copy-id="hSha1">复制</button></div>
+					<div class="hash-row"><span class="hash-name">SHA-256</span><span class="hash-val" id="hSha256">-</span><button type="button" class="btn" data-copy-id="hSha256">复制</button></div>
+					<div class="hash-row"><span class="hash-name">SHA-512</span><span class="hash-val" id="hSha512">-</span><button type="button" class="btn" data-copy-id="hSha512">复制</button></div>
+				</div>
+
+				<div class="verify-bar">
+					<span style="font-size:13px;font-weight:600;color:var(--text-sec);">校验值比对：</span>
+					<input type="text" class="inp" id="verifyInput" placeholder="粘贴官方公布的 MD5 / SHA-1 / SHA-256 / SHA-512 自动核对是否一致..." />
+					<span class="v-badge" id="verifyBadge" style="display:none;"></span>
+				</div>
+			</section>
+		</div>
+	</main>
+
+	<div class="toast" id="toast">已复制</div>
+
+	<script>
+		(function() {
+			// 主题同步
+			var toggleBtn = document.getElementById('themeToggle');
+			var SUN = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>';
+			var MOON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+			function syncThemeIcon() { toggleBtn.innerHTML = document.body.classList.contains('dark-mode') ? SUN : MOON; }
+			syncThemeIcon();
+			toggleBtn.addEventListener('click', function() {
+				var dark = document.body.classList.toggle('dark-mode');
+				syncThemeIcon();
+				try { localStorage.setItem('baisulight_mode', dark ? 'dark' : 'light'); localStorage.setItem('onenav_theme_mode', dark ? 'dark' : 'light'); } catch (e) {}
+			});
+			window.addEventListener('storage', function(e) {
+				if (e.key === 'baisulight_mode' || e.key === 'onenav_theme_mode') {
+					document.body.classList.toggle('dark-mode', e.newValue === 'dark');
+					syncThemeIcon();
+				}
+			});
+
+			var toast = document.getElementById('toast'), toastTimer = null;
+			function showToast(msg) {
+				toast.textContent = msg; toast.classList.add('show');
+				clearTimeout(toastTimer);
+				toastTimer = setTimeout(function() { toast.classList.remove('show'); }, 1700);
+			}
+			function copyText(txt) {
+				if (!txt || txt === '-') return;
+				function fb() {
+					var ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select();
+					try { document.execCommand('copy'); showToast('已复制'); } catch (e) { showToast('复制失败'); }
+					document.body.removeChild(ta);
+				}
+				if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(function() { showToast('已复制'); }, fb);
+				else fb();
+			}
+
+			// Tab 切换
+			document.querySelectorAll('.tab-btn').forEach(function(btn) {
+				btn.addEventListener('click', function() {
+					document.querySelectorAll('.tab-btn').forEach(function(b) { b.classList.remove('active'); });
+					document.querySelectorAll('.tab-pane').forEach(function(p) { p.classList.remove('active'); });
+					btn.classList.add('active');
+					document.getElementById('pane-' + btn.dataset.tab).classList.add('active');
+				});
+			});
+
+			// ==================== 1. 编解码 ====================
+			var codecMode = 'base64';
+			var codecIn = document.getElementById('codecIn');
+			var codecOut = document.getElementById('codecOut');
+			var encoder = new TextEncoder(), decoder = new TextDecoder();
+
+			document.querySelectorAll('#codecModes .chip').forEach(function(ch) {
+				ch.addEventListener('click', function() {
+					document.querySelectorAll('#codecModes .chip').forEach(function(x) { x.classList.remove('active'); });
+					ch.classList.add('active');
+					codecMode = ch.dataset.mode;
+				});
+			});
+
+			function encodeStr(s) {
+				if (codecMode === 'base64') {
+					var bytes = encoder.encode(s), bin = '';
+					for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+					return btoa(bin);
+				}
+				if (codecMode === 'url') return encodeURIComponent(s);
+				if (codecMode === 'html') return s.replace(/[&<>"']/g, function(c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; });
+				if (codecMode === 'unicode') {
+					return Array.from(s).map(function(ch) {
+						var cp = ch.codePointAt(0);
+						if (cp <= 0x7f) return ch;
+						if (cp <= 0xffff) return '\\u' + cp.toString(16).padStart(4, '0');
+						return '\\u{' + cp.toString(16) + '}';
+					}).join('');
+				}
+				if (codecMode === 'hex') {
+					return Array.from(encoder.encode(s)).map(function(b) { return b.toString(16).padStart(2, '0'); }).join(' ');
+				}
+				return s;
+			}
+			function decodeStr(s) {
+				if (codecMode === 'base64') {
+					var bin = atob(s.trim().replace(/\s+/g, ''));
+					var bytes = new Uint8Array(bin.length);
+					for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+					return decoder.decode(bytes);
+				}
+				if (codecMode === 'url') return decodeURIComponent(s);
+				if (codecMode === 'html') {
+					var el = document.createElement('textarea');
+					el.innerHTML = s;
+					return el.value;
+				}
+				if (codecMode === 'unicode') {
+					return s.replace(/\\u\{([0-9a-fA-F]+)\}|\\u([0-9a-fA-F]{4})/g, function(_, g1, g2) {
+						return String.fromCodePoint(parseInt(g1 || g2, 16));
+					});
+				}
+				if (codecMode === 'hex') {
+					var clean = s.replace(/[^0-9a-fA-F]/g, '');
+					if (clean.length % 2 !== 0) throw new Error('Hex 长度必须为偶数');
+					var u8 = new Uint8Array(clean.length / 2);
+					for (var j = 0; j < u8.length; j++) u8[j] = parseInt(clean.slice(j * 2, j * 2 + 2), 16);
+					return decoder.decode(u8);
+				}
+				return s;
+			}
+
+			document.getElementById('btnEncode').addEventListener('click', function() {
+				try { codecOut.value = encodeStr(codecIn.value); } catch (e) { showToast('编码失败：' + e.message); }
+			});
+			document.getElementById('btnDecode').addEventListener('click', function() {
+				try { codecOut.value = decodeStr(codecIn.value); } catch (e) { showToast('解码失败：输入格式不正确'); }
+			});
+			document.getElementById('btnSwapCodec').addEventListener('click', function() {
+				var t = codecIn.value; codecIn.value = codecOut.value; codecOut.value = t;
+			});
+			document.getElementById('btnClearCodec').addEventListener('click', function() { codecIn.value = ''; codecOut.value = ''; });
+			document.getElementById('btnCopyCodec').addEventListener('click', function() { copyText(codecOut.value); });
+
+			// ==================== 2. 纯 JS MD5 (RFC 1321) ====================
+			function md5Bytes(u8) {
+				function rotl(x, c) { return (x << c) | (x >>> (32 - c)); }
+				var s = [7,12,17,22,7,12,17,22,7,12,17,22,7,12,17,22,5,9,14,20,5,9,14,20,5,9,14,20,5,9,14,20,4,11,16,23,4,11,16,23,4,11,16,23,4,11,16,23,6,10,15,21,6,10,15,21,6,10,15,21,6,10,15,21];
+				var K = new Uint32Array(64);
+				for (var i = 0; i < 64; i++) K[i] = Math.floor(Math.abs(Math.sin(i + 1)) * 0x100000000) >>> 0;
+
+				var origLen = u8.length;
+				var bitLen = origLen * 8;
+				var padLen = ((56 - ((origLen + 1) % 64)) + 64) % 64;
+				var buf = new Uint8Array(origLen + 1 + padLen + 8);
+				buf.set(u8);
+				buf[origLen] = 0x80;
+				var dv = new DataView(buf.buffer);
+				dv.setUint32(buf.length - 8, bitLen >>> 0, true);
+				dv.setUint32(buf.length - 4, Math.floor(bitLen / 0x100000000) >>> 0, true);
+
+				var a0 = 0x67452301, b0 = 0xefcdab89, c0 = 0x98badcfe, d0 = 0x10325476;
+				var M = new Uint32Array(16);
+				for (var off = 0; off < buf.length; off += 64) {
+					for (var j = 0; j < 16; j++) M[j] = dv.getUint32(off + j * 4, true);
+					var A = a0, B = b0, C = c0, D = d0;
+					for (var k = 0; k < 64; k++) {
+						var F, g;
+						if (k < 16) { F = (B & C) | ((~B) & D); g = k; }
+						else if (k < 32) { F = (D & B) | ((~D) & C); g = (5 * k + 1) % 16; }
+						else if (k < 48) { F = B ^ C ^ D; g = (3 * k + 5) % 16; }
+						else { F = C ^ (B | (~D)); g = (7 * k) % 16; }
+						var tmp = D; D = C; C = B;
+						B = (B + rotl((A + F + K[k] + M[g]) >>> 0, s[k])) >>> 0;
+						A = tmp;
+					}
+					a0 = (a0 + A) >>> 0; b0 = (b0 + B) >>> 0; c0 = (c0 + C) >>> 0; d0 = (d0 + D) >>> 0;
+				}
+				var out = new Uint8Array(16), odv = new DataView(out.buffer);
+				odv.setUint32(0, a0, true); odv.setUint32(4, b0, true); odv.setUint32(8, c0, true); odv.setUint32(12, d0, true);
+				return bytesToHex(out);
+			}
+
+			// 纯 JS SHA-256 兜底（用于 HTTP 非安全上下文下无 crypto.subtle 时）
+			function sha256Fallback(u8) {
+				function rotr(n, x) { return (x >>> n) | (x << (32 - n)); }
+				var K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+				var H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+				var len = u8.length, bitLen = len * 8;
+				var pad = ((56 - ((len + 1) % 64)) + 64) % 64;
+				var buf = new Uint8Array(len + 1 + pad + 8);
+				buf.set(u8); buf[len] = 0x80;
+				var dv = new DataView(buf.buffer);
+				dv.setUint32(buf.length - 8, Math.floor(bitLen / 0x100000000) >>> 0, false);
+				dv.setUint32(buf.length - 4, bitLen >>> 0, false);
+				var W = new Uint32Array(64);
+				for (var off = 0; off < buf.length; off += 64) {
+					for (var i = 0; i < 16; i++) W[i] = dv.getUint32(off + i * 4, false);
+					for (var j = 16; j < 64; j++) {
+						var s0 = rotr(7, W[j-15]) ^ rotr(18, W[j-15]) ^ (W[j-15] >>> 3);
+						var s1 = rotr(17, W[j-2]) ^ rotr(19, W[j-2]) ^ (W[j-2] >>> 10);
+						W[j] = (W[j-16] + s0 + W[j-7] + s1) >>> 0;
+					}
+					var a=H[0],b=H[1],c=H[2],d=H[3],e=H[4],f=H[5],g=H[6],h=H[7];
+					for (var k = 0; k < 64; k++) {
+						var S1 = rotr(6,e)^rotr(11,e)^rotr(25,e);
+						var ch = (e&f)^((~e)&g);
+						var t1 = (h+S1+ch+K[k]+W[k])>>>0;
+						var S0 = rotr(2,a)^rotr(13,a)^rotr(22,a);
+						var maj = (a&b)^(a&c)^(b&c);
+						var t2 = (S0+maj)>>>0;
+						h=g;g=f;f=e;e=(d+t1)>>>0;d=c;c=b;b=a;a=(t1+t2)>>>0;
+					}
+					H[0]=(H[0]+a)>>>0;H[1]=(H[1]+b)>>>0;H[2]=(H[2]+c)>>>0;H[3]=(H[3]+d)>>>0;
+					H[4]=(H[4]+e)>>>0;H[5]=(H[5]+f)>>>0;H[6]=(H[6]+g)>>>0;H[7]=(H[7]+h)>>>0;
+				}
+				return H.map(function(v) { return v.toString(16).padStart(8, '0'); }).join('');
+			}
+
+			function bytesToHex(u8) {
+				var out = '';
+				for (var i = 0; i < u8.length; i++) out += u8[i].toString(16).padStart(2, '0');
+				return out;
+			}
+
+			// 纯 JS SHA-1 兜底（用于 HTTP 非安全上下文下无 crypto.subtle 时）
+			function sha1Fallback(u8) {
+				function rotl(x, n) { return (x << n) | (x >>> (32 - n)); }
+				var len = u8.length, bitLen = len * 8;
+				var pad = ((56 - ((len + 1) % 64)) + 64) % 64;
+				var buf = new Uint8Array(len + 1 + pad + 8);
+				buf.set(u8); buf[len] = 0x80;
+				var dv = new DataView(buf.buffer);
+				dv.setUint32(buf.length - 8, Math.floor(bitLen / 0x100000000) >>> 0, false);
+				dv.setUint32(buf.length - 4, bitLen >>> 0, false);
+				var H = [0x67452301, 0xefcdab89, 0x98badcfe, 0x10325476, 0xc3d2e1f0];
+				var W = new Uint32Array(80);
+				for (var off = 0; off < buf.length; off += 64) {
+					for (var i = 0; i < 16; i++) W[i] = dv.getUint32(off + i * 4, false);
+					for (var j = 16; j < 80; j++) W[j] = rotl(W[j-3] ^ W[j-8] ^ W[j-14] ^ W[j-16], 1) >>> 0;
+					var a=H[0],b=H[1],c=H[2],d=H[3],e=H[4];
+					for (var k = 0; k < 80; k++) {
+						var f, K;
+						if (k < 20) { f = (b & c) | ((~b) & d); K = 0x5a827999; }
+						else if (k < 40) { f = b ^ c ^ d; K = 0x6ed9eba1; }
+						else if (k < 60) { f = (b & c) | (b & d) | (c & d); K = 0x8f1bbcdc; }
+						else { f = b ^ c ^ d; K = 0xca62c1d6; }
+						var t = (rotl(a, 5) + f + e + K + W[k]) >>> 0;
+						e = d; d = c; c = rotl(b, 30) >>> 0; b = a; a = t;
+					}
+					H[0]=(H[0]+a)>>>0; H[1]=(H[1]+b)>>>0; H[2]=(H[2]+c)>>>0; H[3]=(H[3]+d)>>>0; H[4]=(H[4]+e)>>>0;
+				}
+				return H.map(function(v) { return v.toString(16).padStart(8, '0'); }).join('');
+			}
+
+			async function digestHex(algo, u8) {
+				if (window.crypto && crypto.subtle) {
+					var res = await crypto.subtle.digest(algo, u8);
+					return bytesToHex(new Uint8Array(res));
+				}
+				if (algo === 'SHA-1') return sha1Fallback(u8);
+				if (algo === 'SHA-256') return sha256Fallback(u8);
+				return '（需 HTTPS 或 localhost 环境计算 ' + algo + '）';
+			}
+
+			var hashText = document.getElementById('hashText');
+			var hashUpper = document.getElementById('hashUpper');
+			var verifyInput = document.getElementById('verifyInput');
+			var verifyBadge = document.getElementById('verifyBadge');
+			var lastHashes = { md5: '', sha1: '', sha256: '', sha512: '' };
+
+			function renderHashes() {
+				var up = hashUpper.checked;
+				var fmt = function(v) { return !v ? '-' : (up && /^[0-9a-f]+$/.test(v) ? v.toUpperCase() : v); };
+				document.getElementById('hMd5').textContent = fmt(lastHashes.md5);
+				document.getElementById('hSha1').textContent = fmt(lastHashes.sha1);
+				document.getElementById('hSha256').textContent = fmt(lastHashes.sha256);
+				document.getElementById('hSha512').textContent = fmt(lastHashes.sha512);
+				runVerify();
+			}
+
+			function runVerify() {
+				var target = verifyInput.value.trim().toLowerCase();
+				if (!target || !lastHashes.md5) { verifyBadge.style.display = 'none'; return; }
+				var matched = '';
+				if (target === lastHashes.md5) matched = 'MD5';
+				else if (target === lastHashes.sha1) matched = 'SHA-1';
+				else if (target === lastHashes.sha256) matched = 'SHA-256';
+				else if (target === lastHashes.sha512) matched = 'SHA-512';
+				verifyBadge.style.display = 'inline-block';
+				if (matched) { verifyBadge.className = 'v-badge ok'; verifyBadge.textContent = '✓ 与 ' + matched + ' 完全一致'; }
+				else { verifyBadge.className = 'v-badge err'; verifyBadge.textContent = '✕ 校验值不匹配'; }
+			}
+
+			async function computeForBytes(u8) {
+				lastHashes.md5 = md5Bytes(u8);
+				lastHashes.sha1 = await digestHex('SHA-1', u8);
+				lastHashes.sha256 = await digestHex('SHA-256', u8);
+				lastHashes.sha512 = await digestHex('SHA-512', u8);
+				renderHashes();
+			}
+
+			hashText.addEventListener('input', function() {
+				if (!this.value) {
+					lastHashes = { md5: '', sha1: '', sha256: '', sha512: '' };
+					renderHashes();
+					return;
+				}
+				computeForBytes(encoder.encode(this.value));
+			});
+			hashUpper.addEventListener('change', renderHashes);
+			verifyInput.addEventListener('input', runVerify);
+
+			document.addEventListener('click', function(e) {
+				var btn = e.target.closest('[data-copy-id]');
+				if (btn) copyText(document.getElementById(btn.getAttribute('data-copy-id')).textContent.trim());
+			});
+
+			// 文件拖拽计算
+			var fileDrop = document.getElementById('fileDrop');
+			var fileInput = document.getElementById('fileInput');
+			function fmtSize(b) {
+				if (b < 1024) return b + ' B';
+				if (b < 1048576) return (b / 1024).toFixed(1) + ' KB';
+				return (b / 1048576).toFixed(2) + ' MB';
+			}
+			function handleFile(file) {
+				if (!file) return;
+				if (file.size > 150 * 1024 * 1024) {
+					showToast('文件超过 150 MB，浏览器直接读取可能卡顿，请换用更小文件');
+					return;
+				}
+				document.getElementById('fileDropTitle').textContent = '正在本地计算：' + file.name;
+				document.getElementById('fileDropSub').textContent = '大小 ' + fmtSize(file.size) + ' · 请稍候...';
+				var reader = new FileReader();
+				reader.onload = function(ev) {
+					computeForBytes(new Uint8Array(ev.target.result)).then(function() {
+						document.getElementById('fileDropTitle').textContent = '已完成：' + file.name;
+						document.getElementById('fileDropSub').textContent = '大小 ' + fmtSize(file.size) + ' · 点击或拖入新文件重新计算';
+						showToast('文件哈希计算完成');
+					});
+				};
+				reader.readAsArrayBuffer(file);
+			}
+			fileDrop.addEventListener('click', function() { fileInput.click(); });
+			fileDrop.addEventListener('dragover', function(e) { e.preventDefault(); fileDrop.classList.add('drag'); });
+			fileDrop.addEventListener('dragleave', function() { fileDrop.classList.remove('drag'); });
+			fileDrop.addEventListener('drop', function(e) {
+				e.preventDefault(); fileDrop.classList.remove('drag');
+				if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+			});
+			fileInput.addEventListener('change', function() { if (this.files[0]) handleFile(this.files[0]); this.value = ''; });
+		})();
+	</script>
+
+	<footer class="site-copyright" style="width:100%;text-align:center;padding:12px 16px 16px;font-size:12px;line-height:1.5;color:inherit;opacity:0.65;flex-shrink:0;">© 2026 <a href="https://hik.win" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:none;">hik.win</a> · 版权所有</footer>
+</body>
+</html>

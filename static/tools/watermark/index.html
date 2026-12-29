@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+	<meta charset="utf-8" />
+	<script>if (!/\/$|\.html?$/i.test(location.pathname)) location.replace(location.pathname + '/' + location.search + location.hash);</script>
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+	<title>在线图片加水印与多图拼接 - 防盗斜向水印/长图拼接不上传 - 实用工具箱</title>
+	<meta name="description" content="免费离线图片本地加水印与多图拼接工具，支持自定义防盗斜向平铺水印、字体大小/透明度/角度/间距调节，以及多张截图横向或纵向无缝长图拼接，纯本地 Canvas 处理不上传服务器。" />
+	<meta name="keywords" content="图片加水印,防盗水印,证件打水印,长图拼接,多图无缝拼接,在线图片工具,本地Canvas处理" />
+	<meta name="robots" content="index, follow" />
+	<meta property="og:type" content="website" />
+	<meta property="og:locale" content="zh_CN" />
+	<meta property="og:title" content="在线图片加水印与多图拼接 - 实用工具箱" />
+	<meta property="og:description" content="本地给图片添加自定义斜向平铺防盗水印，或将多张截图横向/纵向无缝拼接，保护隐私不上传。" />
+	<meta name="twitter:card" content="summary" />
+	<meta name="twitter:title" content="在线图片加水印与多图拼接 - 实用工具箱" />
+	<meta name="twitter:description" content="本地图片防盗水印与多图无缝拼接工具，100% 离线运行。" />
+	<script type="application/ld+json">
+	{
+		"@context": "https://schema.org",
+		"@type": "WebApplication",
+		"name": "图片本地加水印与拼接",
+		"description": "纯浏览器本地给图片添加自定义斜向平铺防盗水印，以及多图横向/纵向无缝拼接导出。",
+		"applicationCategory": "MultimediaApplication",
+		"operatingSystem": "Any",
+		"offers": { "@type": "Offer", "price": "0", "priceCurrency": "CNY" }
+	}
+	</script>
+	<style>
+		:root {
+			--bg: #f4f6f9;
+			--surface: #ffffff;
+			--surface-soft: #f7f8fb;
+			--border: #eaedf2;
+			--text: #1f2329;
+			--text-sec: #4e5969;
+			--text-muted: #86909c;
+			--accent: #f1404b;
+			--accent-soft: rgba(241, 64, 75, 0.09);
+			--shadow-sm: 0 2px 12px rgba(24, 34, 51, 0.04);
+		}
+		body.dark-mode {
+			--bg: #141619;
+			--surface: #1e2126;
+			--surface-soft: #262a30;
+			--border: #2e333b;
+			--text: #eceff4;
+			--text-sec: #c2c8d1;
+			--text-muted: #868f9c;
+			--accent-soft: rgba(241, 64, 75, 0.18);
+			--shadow-sm: 0 2px 12px rgba(0, 0, 0, 0.28);
+		}
+		* { margin: 0; padding: 0; box-sizing: border-box; }
+		body {
+			font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+			background: var(--bg); color: var(--text); min-height: 100vh;
+			display: flex; flex-direction: column; line-height: 1.6;
+			transition: background-color 0.25s, color 0.25s;
+		}
+		a { color: inherit; text-decoration: none; }
+		button, input, select { font-family: inherit; }
+
+		.topbar {
+			position: sticky; top: 0; z-index: 100; height: 58px;
+			background: rgba(255,255,255,0.88); backdrop-filter: blur(12px);
+			border-bottom: 1px solid var(--border);
+		}
+		body.dark-mode .topbar { background: rgba(30,33,38,0.88); }
+		.topbar-inner {
+			max-width: 1200px; height: 100%; margin: 0 auto; padding: 0 20px;
+			display: flex; align-items: center; justify-content: space-between; gap: 12px;
+		}
+		h1.brand { font-size: 16px; font-weight: 700; display: inline-flex; align-items: center; gap: 8px; }
+		.brand-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+		.topbar-right { display: flex; align-items: center; gap: 8px; }
+		.top-btn {
+			display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+			height: 34px; padding: 0 13px; border-radius: 17px; font-size: 13px;
+			background: var(--surface-soft); border: 1px solid var(--border); color: var(--text-sec);
+			cursor: pointer; transition: all 0.2s;
+		}
+		.top-btn:hover { color: var(--accent); border-color: var(--accent); }
+		.top-btn.icon { width: 34px; padding: 0; border-radius: 50%; }
+
+		.wrap {
+			flex: 1; max-width: 1200px; width: 100%; margin: 18px auto 38px; padding: 0 20px;
+			display: flex; flex-direction: column; gap: 14px;
+		}
+		.tabs {
+			display: inline-flex; gap: 6px; padding: 5px; border-radius: 12px;
+			background: var(--surface); border: 1px solid var(--border); align-self: flex-start;
+		}
+		.tab-btn {
+			height: 34px; padding: 0 18px; border-radius: 8px; border: none;
+			background: transparent; color: var(--text-sec); font-size: 13.5px; font-weight: 600; cursor: pointer;
+		}
+		.tab-btn.active { background: var(--accent); color: #fff; }
+		.tab-pane { display: none; }
+		.tab-pane.active { display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 16px; align-items: start; }
+
+		.panel {
+			background: var(--surface); border: 1px solid var(--border);
+			border-radius: 14px; padding: 18px; box-shadow: var(--shadow-sm);
+		}
+		.panel-title {
+			font-size: 14.5px; font-weight: 700; margin-bottom: 14px;
+			padding-left: 10px; border-left: 3px solid var(--accent); line-height: 1.2;
+		}
+
+		.dropzone {
+			border: 2px dashed var(--border); border-radius: 11px; padding: 18px 12px;
+			text-align: center; cursor: pointer; background: var(--surface-soft);
+			margin-bottom: 14px; transition: all 0.2s;
+		}
+		.dropzone:hover, .dropzone.drag { border-color: var(--accent); background: var(--accent-soft); }
+		.dropzone p { font-size: 13.5px; font-weight: 600; margin-bottom: 3px; }
+		.dropzone span { font-size: 11.5px; color: var(--text-muted); }
+
+		.field { margin-bottom: 12px; }
+		.field label { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--text-sec); margin-bottom: 5px; font-weight: 500; }
+		.field input[type="text"], .field select {
+			width: 100%; height: 35px; padding: 0 10px; border-radius: 8px;
+			border: 1px solid var(--border); background: var(--surface-soft); color: var(--text); font-size: 13px; outline: none;
+		}
+		.field input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+		.row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+		.color-row {
+			display: flex; align-items: center; gap: 8px; height: 35px; padding: 0 10px;
+			border-radius: 8px; border: 1px solid var(--border); background: var(--surface-soft);
+		}
+		.color-row input[type="color"] { width: 26px; height: 22px; border: none; background: transparent; cursor: pointer; }
+
+		.btn-primary {
+			width: 100%; height: 38px; border: none; border-radius: 9px; cursor: pointer;
+			background: linear-gradient(135deg, #f1404b 0%, #ff6b4a 100%);
+			color: #fff; font-size: 13.5px; font-weight: 600;
+		}
+		.btn-primary:hover { opacity: 0.92; }
+		.btn {
+			height: 30px; padding: 0 10px; border-radius: 7px; border: 1px solid var(--border);
+			background: var(--surface-soft); color: var(--text-sec); font-size: 12px; cursor: pointer;
+		}
+		.btn:hover { border-color: var(--accent); color: var(--accent); }
+
+		.stage {
+			min-height: 420px; max-height: 70vh; overflow: auto; border-radius: 10px;
+			border: 1px solid var(--border); padding: 14px;
+			background: repeating-conic-gradient(#dfe3ea 0% 25%, transparent 0% 50%) 50% / 16px 16px;
+			display: flex; align-items: center; justify-content: center;
+		}
+		body.dark-mode .stage { background: repeating-conic-gradient(#2c313a 0% 25%, transparent 0% 50%) 50% / 16px 16px; }
+		.stage canvas { max-width: 100%; height: auto; border-radius: 6px; box-shadow: 0 6px 20px rgba(0,0,0,0.12); display: none; }
+		.stage-empty { color: var(--text-muted); font-size: 13.5px; text-align: center; }
+
+		.stitch-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; max-height: 220px; overflow-y: auto; }
+		.stitch-item {
+			display: flex; align-items: center; gap: 8px; padding: 6px 8px;
+			border-radius: 8px; background: var(--surface-soft); border: 1px solid var(--border); font-size: 12px;
+		}
+		.stitch-item img { width: 34px; height: 28px; object-fit: cover; border-radius: 4px; flex-shrink: 0; }
+		.stitch-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+		.toast {
+			position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%) translateY(16px);
+			background: #1f2329; color: #fff; padding: 8px 16px; border-radius: 20px;
+			font-size: 13px; opacity: 0; pointer-events: none; transition: all 0.22s; z-index: 999;
+		}
+		body.dark-mode .toast { background: #eceff4; color: #141619; }
+		.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+		@media (max-width: 840px) { .tab-pane.active { grid-template-columns: 1fr; } }
+	</style>
+</head>
+<body>
+	<script>
+		(function(){
+			function ck(n){var m=document.cookie.match(new RegExp('(?:^|;\\s*)'+n+'=([^;]*)'));return m?decodeURIComponent(m[1]):'';}
+			var d=false;
+			try{var a=localStorage.getItem('baisulight_mode'),b=localStorage.getItem('onenav_theme_mode');if(a==='dark'||a==='light')d=a==='dark';else if(b==='dark'||b==='light')d=b==='dark';else if(ck('theme')==='dark')d=true;else d=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches;}catch(e){}
+			if(d)document.body.classList.add('dark-mode');
+		})();
+	</script>
+
+	<header class="topbar">
+		<div class="topbar-inner">
+			<h1 class="brand"><span class="brand-dot"></span>图片本地加水印与拼接</h1>
+			<div class="topbar-right">
+				<a href="../index.html" class="top-btn">← 工具箱</a>
+				<a href="../../../" class="top-btn">主页</a>
+				<button type="button" class="top-btn icon" id="themeToggle" title="切换日间/夜间模式"></button>
+			</div>
+		</div>
+	</header>
+
+	<main class="wrap">
+		<div class="tabs">
+			<button type="button" class="tab-btn active" data-tab="wm">防盗文字水印</button>
+			<button type="button" class="tab-btn" data-tab="stitch">多图无缝拼接</button>
+		</div>
+
+		<!-- Tab 1: 水印 -->
+		<div class="tab-pane active" id="pane-wm">
+			<section class="panel">
+				<h2 class="panel-title">水印参数设置</h2>
+				<div class="dropzone" id="wmDrop">
+					<p>点击选择、拖拽或 Ctrl+V 粘贴图片</p>
+					<span>纯本地 Canvas 渲染，证件/截图不上传</span>
+					<input type="file" id="wmFile" accept="image/*" style="display:none;" />
+				</div>
+				<div class="field">
+					<label><span>水印文字</span></label>
+					<input type="text" id="wmText" value="仅供内部使用 · 禁止转载" />
+				</div>
+				<div class="row-2">
+					<div class="field">
+						<label><span>水印布局</span></label>
+						<select id="wmLayout">
+							<option value="tile" selected>斜向全图平铺</option>
+							<option value="random">随机散布布局</option>
+							<option value="center">正中单条</option>
+							<option value="br">右下角角标</option>
+						</select>
+					</div>
+					<div class="field">
+						<label><span>水印颜色</span></label>
+						<div class="color-row" id="wmColorBox">
+							<input type="color" id="wmColor" value="#ffffff" />
+							<span id="wmColorHex" style="font-family:Consolas,monospace;font-size:12px;">#FFFFFF</span>
+						</div>
+					</div>
+				</div>
+				<div class="field" style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:-4px;">
+					<label style="display:inline-flex;align-items:center;gap:6px;margin:0;cursor:pointer;">
+						<input type="checkbox" id="wmMixColor" style="accent-color:var(--accent);" />
+						<span>随机混合颜色（多色防去水印）</span>
+					</label>
+					<button type="button" class="btn" id="wmReseedBtn" style="height:26px;padding:0 9px;font-size:11.5px;">🎲 换一批</button>
+				</div>
+				<div class="field">
+					<label><span>字体大小</span><strong id="wmSizeV">28 px</strong></label>
+					<input type="range" id="wmSize" min="12" max="96" value="28" />
+				</div>
+				<div class="field">
+					<label><span>透明度</span><strong id="wmAlphaV">32%</strong></label>
+					<input type="range" id="wmAlpha" min="5" max="100" value="32" />
+				</div>
+				<div class="field">
+					<label><span>旋转角度</span><strong id="wmAngleV">-30°</strong></label>
+					<input type="range" id="wmAngle" min="-90" max="90" value="-30" />
+				</div>
+				<div class="field">
+					<label><span>平铺间距</span><strong id="wmGapV">180 px</strong></label>
+					<input type="range" id="wmGap" min="60" max="420" step="10" value="180" />
+				</div>
+				<div class="field">
+					<label><span>导出格式</span></label>
+					<select id="wmFmt">
+						<option value="image/png">PNG（无损）</option>
+						<option value="image/jpeg">JPG（体积更小）</option>
+						<option value="image/webp">WebP</option>
+					</select>
+				</div>
+				<button type="button" class="btn-primary" id="wmDownload">下载带水印图片</button>
+			</section>
+			<section class="panel">
+				<h2 class="panel-title">实时水印预览 <span id="wmDimInfo" style="font-size:12px;font-weight:400;color:var(--text-muted);margin-left:8px;"></span></h2>
+				<div class="stage" id="wmStage">
+					<span class="stage-empty" id="wmEmpty">请在左侧选择图片或直接按 Ctrl+V 粘贴截图</span>
+					<canvas id="wmCanvas"></canvas>
+				</div>
+			</section>
+		</div>
+
+		<!-- Tab 2: 多图拼接 -->
+		<div class="tab-pane" id="pane-stitch">
+			<section class="panel">
+				<h2 class="panel-title">多图拼接设置</h2>
+				<div class="dropzone" id="stDrop">
+					<p>添加多张图片（可多选 / 拖拽 / 粘贴）</p>
+					<span>支持调整顺序、横向或纵向长图拼接</span>
+					<input type="file" id="stFile" accept="image/*" multiple style="display:none;" />
+				</div>
+				<div class="stitch-list" id="stList"></div>
+				<div class="row-2">
+					<div class="field">
+						<label><span>拼接方向</span></label>
+						<select id="stDir">
+							<option value="v" selected>纵向长图（从上到下）</option>
+							<option value="h">横向长图（从左到右）</option>
+						</select>
+					</div>
+					<div class="field">
+						<label><span>尺寸对齐</span></label>
+						<select id="stFit">
+							<option value="fit" selected>等比统一宽/高</option>
+							<option value="orig">保持原尺寸居中</option>
+						</select>
+					</div>
+				</div>
+				<div class="row-2">
+					<div class="field">
+						<label><span>图片间距</span><strong id="stGapV">0 px</strong></label>
+						<input type="range" id="stGap" min="0" max="60" value="0" />
+					</div>
+					<div class="field">
+						<label><span>背景底色</span></label>
+						<div class="color-row">
+							<input type="color" id="stBg" value="#ffffff" />
+							<span id="stBgHex" style="font-family:Consolas,monospace;font-size:12px;">#FFFFFF</span>
+						</div>
+					</div>
+				</div>
+				<div style="display:flex;gap:8px;">
+					<button type="button" class="btn-primary" id="stDownload" style="flex:1;">导出拼接长图</button>
+					<button type="button" class="btn" id="stClear" style="height:38px;">清空</button>
+				</div>
+			</section>
+			<section class="panel">
+				<h2 class="panel-title">拼接实时预览 <span id="stDimInfo" style="font-size:12px;font-weight:400;color:var(--text-muted);margin-left:8px;"></span></h2>
+				<div class="stage" id="stStage">
+					<span class="stage-empty" id="stEmpty">添加 2 张及以上图片即可预览拼接效果</span>
+					<canvas id="stCanvas"></canvas>
+				</div>
+			</section>
+		</div>
+	</main>
+
+	<div class="toast" id="toast">已导出</div>
+
+	<script>
+		(function() {
+			var toggleBtn = document.getElementById('themeToggle');
+			var SUN = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>';
+			var MOON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+			function syncThemeIcon() { toggleBtn.innerHTML = document.body.classList.contains('dark-mode') ? SUN : MOON; }
+			syncThemeIcon();
+			toggleBtn.addEventListener('click', function() {
+				var dark = document.body.classList.toggle('dark-mode');
+				syncThemeIcon();
+				try { localStorage.setItem('baisulight_mode', dark ? 'dark' : 'light'); localStorage.setItem('onenav_theme_mode', dark ? 'dark' : 'light'); } catch (e) {}
+			});
+			window.addEventListener('storage', function(e) {
+				if (e.key === 'baisulight_mode' || e.key === 'onenav_theme_mode') {
+					document.body.classList.toggle('dark-mode', e.newValue === 'dark');
+					syncThemeIcon();
+				}
+			});
+
+			var toast = document.getElementById('toast'), toastTimer = null;
+			function showToast(msg) {
+				toast.textContent = msg; toast.classList.add('show');
+				clearTimeout(toastTimer);
+				toastTimer = setTimeout(function() { toast.classList.remove('show'); }, 1700);
+			}
+
+			var activeTab = 'wm';
+			document.querySelectorAll('.tab-btn').forEach(function(btn) {
+				btn.addEventListener('click', function() {
+					activeTab = btn.dataset.tab;
+					document.querySelectorAll('.tab-btn').forEach(function(b) { b.classList.remove('active'); });
+					document.querySelectorAll('.tab-pane').forEach(function(p) { p.classList.remove('active'); });
+					btn.classList.add('active');
+					document.getElementById('pane-' + activeTab).classList.add('active');
+				});
+			});
+
+			// ==================== 1. 图片加水印 ====================
+			var wmImg = null, wmName = 'watermark';
+			var wmCanvas = document.getElementById('wmCanvas');
+			var wmCtx = wmCanvas.getContext('2d');
+			var wmText = document.getElementById('wmText');
+			var wmLayout = document.getElementById('wmLayout');
+			var wmColor = document.getElementById('wmColor');
+			var wmColorBox = document.getElementById('wmColorBox');
+			var wmMixColor = document.getElementById('wmMixColor');
+			var wmSize = document.getElementById('wmSize');
+			var wmAlpha = document.getElementById('wmAlpha');
+			var wmAngle = document.getElementById('wmAngle');
+			var wmGap = document.getElementById('wmGap');
+			var wmFmt = document.getElementById('wmFmt');
+			var wmSeed = 20261229;
+			var MIX_PALETTE = ['#ffffff', '#111827', '#f1404b', '#2563eb', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#06b6d4'];
+
+			function makeRng(seed) {
+				var s = seed >>> 0;
+				return function() {
+					s = (s + 0x6D2B79F5) | 0;
+					var t = Math.imul(s ^ (s >>> 15), 1 | s);
+					t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+					return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+				};
+			}
+
+			function renderWatermark() {
+				document.getElementById('wmColorHex').textContent = wmMixColor.checked ? '随机混合' : wmColor.value.toUpperCase();
+				wmColorBox.style.opacity = wmMixColor.checked ? '0.5' : '1';
+				document.getElementById('wmSizeV').textContent = wmSize.value + ' px';
+				document.getElementById('wmAlphaV').textContent = wmAlpha.value + '%';
+				document.getElementById('wmAngleV').textContent = wmAngle.value + '°';
+				document.getElementById('wmGapV').textContent = wmGap.value + ' px';
+				if (!wmImg) return;
+
+				var w = wmImg.naturalWidth, h = wmImg.naturalHeight;
+				wmCanvas.width = w; wmCanvas.height = h;
+				wmCanvas.style.display = 'block';
+				document.getElementById('wmEmpty').style.display = 'none';
+				document.getElementById('wmDimInfo').textContent = w + ' × ' + h + ' px';
+
+				wmCtx.clearRect(0, 0, w, h);
+				wmCtx.drawImage(wmImg, 0, 0, w, h);
+
+				var txt = wmText.value.trim();
+				if (!txt) return;
+				var fs = parseInt(wmSize.value, 10);
+				var alpha = parseInt(wmAlpha.value, 10) / 100;
+				var rad = (parseInt(wmAngle.value, 10) * Math.PI) / 180;
+				var gap = parseInt(wmGap.value, 10);
+				var rand = makeRng(wmSeed);
+				var pickColor = function() {
+					return wmMixColor.checked ? MIX_PALETTE[Math.floor(rand() * MIX_PALETTE.length)] : wmColor.value;
+				};
+
+				wmCtx.save();
+				wmCtx.globalAlpha = alpha;
+				wmCtx.font = '600 ' + fs + 'px "PingFang SC", "Microsoft YaHei", sans-serif';
+				wmCtx.textAlign = 'center';
+				wmCtx.textBaseline = 'middle';
+				wmCtx.shadowColor = 'rgba(0,0,0,0.22)';
+				wmCtx.shadowBlur = 3;
+
+				if (wmLayout.value === 'tile') {
+					var tw = wmCtx.measureText(txt).width;
+					var stepX = Math.max(60, tw + gap);
+					var stepY = Math.max(50, fs + gap);
+					var diag = Math.ceil(Math.hypot(w, h));
+					wmCtx.translate(w / 2, h / 2);
+					wmCtx.rotate(rad);
+					for (var y = -diag; y <= diag; y += stepY) {
+						var offsetX = (Math.round(y / stepY) % 2 === 0) ? 0 : stepX / 2;
+						for (var x = -diag; x <= diag; x += stepX) {
+							wmCtx.fillStyle = pickColor();
+							wmCtx.fillText(txt, x + offsetX, y);
+						}
+					}
+				} else if (wmLayout.value === 'random') {
+					var twR = wmCtx.measureText(txt).width;
+					var cellX = Math.max(70, twR * 0.75 + gap);
+					var cellY = Math.max(55, fs + gap * 0.85);
+					var cols = Math.max(1, Math.ceil(w / cellX));
+					var rows = Math.max(1, Math.ceil(h / cellY));
+					for (var r = 0; r < rows; r++) {
+						for (var c = 0; c < cols; c++) {
+							var px = (c + 0.15 + rand() * 0.7) * (w / cols);
+							var py = (r + 0.15 + rand() * 0.7) * (h / rows);
+							var scale = 0.82 + rand() * 0.36;
+							var ang = rad + (rand() - 0.5) * 0.9;
+							wmCtx.save();
+							wmCtx.translate(px, py);
+							wmCtx.rotate(ang);
+							wmCtx.font = '600 ' + Math.round(fs * scale) + 'px "PingFang SC", "Microsoft YaHei", sans-serif';
+							wmCtx.fillStyle = pickColor();
+							wmCtx.fillText(txt, 0, 0);
+							wmCtx.restore();
+						}
+					}
+				} else if (wmLayout.value === 'center') {
+					wmCtx.translate(w / 2, h / 2);
+					wmCtx.rotate(rad);
+					wmCtx.fillStyle = pickColor();
+					wmCtx.fillText(txt, 0, 0);
+				} else {
+					wmCtx.textAlign = 'right';
+					wmCtx.textBaseline = 'bottom';
+					wmCtx.fillStyle = pickColor();
+					wmCtx.fillText(txt, w - Math.max(16, fs * 0.8), h - Math.max(14, fs * 0.6));
+				}
+				wmCtx.restore();
+			}
+
+			function loadWmFile(file) {
+				if (!file || file.type.indexOf('image/') !== 0) return;
+				wmName = (file.name || 'image').replace(/\.[^.]+$/, '');
+				var url = URL.createObjectURL(file);
+				var img = new Image();
+				img.onload = function() { wmImg = img; URL.revokeObjectURL(url); renderWatermark(); showToast('已加载图片'); };
+				img.onerror = function() { URL.revokeObjectURL(url); showToast('无法解码该图片'); };
+				img.src = url;
+			}
+
+			var wmDrop = document.getElementById('wmDrop'), wmFile = document.getElementById('wmFile');
+			wmDrop.addEventListener('click', function() { wmFile.click(); });
+			wmDrop.addEventListener('dragover', function(e) { e.preventDefault(); wmDrop.classList.add('drag'); });
+			wmDrop.addEventListener('dragleave', function() { wmDrop.classList.remove('drag'); });
+			wmDrop.addEventListener('drop', function(e) { e.preventDefault(); wmDrop.classList.remove('drag'); if (e.dataTransfer.files[0]) loadWmFile(e.dataTransfer.files[0]); });
+			wmFile.addEventListener('change', function() { if (this.files[0]) loadWmFile(this.files[0]); this.value = ''; });
+			[wmText, wmLayout, wmColor, wmMixColor, wmSize, wmAlpha, wmAngle, wmGap].forEach(function(el) {
+				el.addEventListener('input', renderWatermark);
+				el.addEventListener('change', renderWatermark);
+			});
+			document.getElementById('wmReseedBtn').addEventListener('click', function() {
+				wmSeed = (Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0;
+				renderWatermark();
+			});
+			function escHtml(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+
+			document.getElementById('wmDownload').addEventListener('click', function() {
+				if (!wmImg) { showToast('请先添加图片'); return; }
+				var mime = wmFmt.value;
+				var ext = mime === 'image/jpeg' ? 'jpg' : (mime === 'image/webp' ? 'webp' : 'png');
+				var outCanvas = wmCanvas;
+				if (mime === 'image/jpeg') {
+					outCanvas = document.createElement('canvas');
+					outCanvas.width = wmCanvas.width; outCanvas.height = wmCanvas.height;
+					var octx = outCanvas.getContext('2d');
+					octx.fillStyle = '#ffffff';
+					octx.fillRect(0, 0, outCanvas.width, outCanvas.height);
+					octx.drawImage(wmCanvas, 0, 0);
+				}
+				var a = document.createElement('a');
+				a.href = outCanvas.toDataURL(mime, 0.92);
+				a.download = wmName + '_watermark.' + ext;
+				a.click();
+				showToast('已导出带水印图片');
+			});
+
+			// ==================== 2. 多图拼接 ====================
+			var stItems = []; // { img, name, thumbUrl }
+			var stCanvas = document.getElementById('stCanvas');
+			var stCtx = stCanvas.getContext('2d');
+			var stList = document.getElementById('stList');
+			var stDir = document.getElementById('stDir');
+			var stFit = document.getElementById('stFit');
+			var stGap = document.getElementById('stGap');
+			var stBg = document.getElementById('stBg');
+
+			function renderStitchList() {
+				stList.innerHTML = '';
+				stItems.forEach(function(it, idx) {
+					var row = document.createElement('div');
+					row.className = 'stitch-item';
+					row.innerHTML =
+						'<img src="' + it.thumbUrl + '" alt="" />' +
+						'<span class="stitch-name">' + (idx + 1) + '. ' + escHtml(it.name) + ' (' + it.img.naturalWidth + '×' + it.img.naturalHeight + ')</span>' +
+						'<button type="button" class="btn" data-act="up">↑</button>' +
+						'<button type="button" class="btn" data-act="dn">↓</button>' +
+						'<button type="button" class="btn" data-act="rm">✕</button>';
+					row.addEventListener('click', function(e) {
+						var b = e.target.closest('[data-act]');
+						if (!b) return;
+						var act = b.dataset.act;
+						if (act === 'up' && idx > 0) { var t = stItems[idx - 1]; stItems[idx - 1] = stItems[idx]; stItems[idx] = t; }
+						else if (act === 'dn' && idx < stItems.length - 1) { var t2 = stItems[idx + 1]; stItems[idx + 1] = stItems[idx]; stItems[idx] = t2; }
+						else if (act === 'rm') { URL.revokeObjectURL(it.thumbUrl); stItems.splice(idx, 1); }
+						renderStitchList(); renderStitchCanvas();
+					});
+					stList.appendChild(row);
+				});
+			}
+
+			function renderStitchCanvas() {
+				document.getElementById('stGapV').textContent = stGap.value + ' px';
+				document.getElementById('stBgHex').textContent = stBg.value.toUpperCase();
+				if (!stItems.length) {
+					stCanvas.style.display = 'none';
+					document.getElementById('stEmpty').style.display = 'block';
+					document.getElementById('stDimInfo').textContent = '';
+					return;
+				}
+				var dir = stDir.value, fit = stFit.value, gap = parseInt(stGap.value, 10);
+				var rects = [];
+				var totalW = 0, totalH = 0;
+
+				if (dir === 'v') {
+					var targetW = Math.max.apply(null, stItems.map(function(it) { return it.img.naturalWidth; }));
+					var curY = 0;
+					stItems.forEach(function(it, i) {
+						var iw = it.img.naturalWidth, ih = it.img.naturalHeight;
+						var dw = fit === 'fit' ? targetW : iw;
+						var dh = fit === 'fit' ? Math.round(ih * (targetW / iw)) : ih;
+						var dx = Math.round((targetW - dw) / 2);
+						rects.push({ img: it.img, x: dx, y: curY, w: dw, h: dh });
+						curY += dh + (i < stItems.length - 1 ? gap : 0);
+					});
+					totalW = targetW; totalH = curY;
+				} else {
+					var targetH = Math.max.apply(null, stItems.map(function(it) { return it.img.naturalHeight; }));
+					var curX = 0;
+					stItems.forEach(function(it, i) {
+						var iw = it.img.naturalWidth, ih = it.img.naturalHeight;
+						var dh = fit === 'fit' ? targetH : ih;
+						var dw = fit === 'fit' ? Math.round(iw * (targetH / ih)) : iw;
+						var dy = Math.round((targetH - dh) / 2);
+						rects.push({ img: it.img, x: curX, y: dy, w: dw, h: dh });
+						curX += dw + (i < stItems.length - 1 ? gap : 0);
+					});
+					totalW = curX; totalH = targetH;
+				}
+
+				if (totalW > 16384 || totalH > 16384) {
+					showToast('拼接总尺寸过大（超过 16384px），请减少图片或先压缩');
+				}
+				stCanvas.width = totalW; stCanvas.height = totalH;
+				stCanvas.style.display = 'block';
+				document.getElementById('stEmpty').style.display = 'none';
+				document.getElementById('stDimInfo').textContent = totalW + ' × ' + totalH + ' px（共 ' + stItems.length + ' 张）';
+
+				stCtx.fillStyle = stBg.value;
+				stCtx.fillRect(0, 0, totalW, totalH);
+				rects.forEach(function(r) { stCtx.drawImage(r.img, r.x, r.y, r.w, r.h); });
+			}
+
+			function addStitchFiles(files) {
+				Array.from(files).forEach(function(file) {
+					if (!file || file.type.indexOf('image/') !== 0) return;
+					var url = URL.createObjectURL(file);
+					var img = new Image();
+					img.onload = function() {
+						stItems.push({ img: img, name: file.name || '截图', thumbUrl: url });
+						renderStitchList(); renderStitchCanvas();
+					};
+					img.onerror = function() { URL.revokeObjectURL(url); };
+					img.src = url;
+				});
+			}
+
+			var stDrop = document.getElementById('stDrop'), stFile = document.getElementById('stFile');
+			stDrop.addEventListener('click', function() { stFile.click(); });
+			stDrop.addEventListener('dragover', function(e) { e.preventDefault(); stDrop.classList.add('drag'); });
+			stDrop.addEventListener('dragleave', function() { stDrop.classList.remove('drag'); });
+			stDrop.addEventListener('drop', function(e) { e.preventDefault(); stDrop.classList.remove('drag'); if (e.dataTransfer.files.length) addStitchFiles(e.dataTransfer.files); });
+			stFile.addEventListener('change', function() { if (this.files.length) addStitchFiles(this.files); this.value = ''; });
+			[stDir, stFit, stGap, stBg].forEach(function(el) {
+				el.addEventListener('input', renderStitchCanvas);
+				el.addEventListener('change', renderStitchCanvas);
+			});
+			document.getElementById('stClear').addEventListener('click', function() {
+				stItems.forEach(function(it) { URL.revokeObjectURL(it.thumbUrl); });
+				stItems = []; renderStitchList(); renderStitchCanvas();
+			});
+			document.getElementById('stDownload').addEventListener('click', function() {
+				if (!stItems.length) { showToast('请先添加图片'); return; }
+				var a = document.createElement('a');
+				a.href = stCanvas.toDataURL('image/png');
+				a.download = 'stitch_' + stItems.length + 'imgs.png';
+				a.click();
+				showToast('已导出拼接长图');
+			});
+
+			// 全局粘贴
+			document.addEventListener('paste', function(e) {
+				var clip = e.clipboardData && e.clipboardData.items;
+				if (!clip) return;
+				var imgs = [];
+				for (var i = 0; i < clip.length; i++) {
+					if (clip[i].type.indexOf('image/') === 0) {
+						var f = clip[i].getAsFile();
+						if (f) imgs.push(f);
+					}
+				}
+				if (!imgs.length) return;
+				if (activeTab === 'wm') loadWmFile(imgs[0]);
+				else addStitchFiles(imgs);
+			});
+		})();
+	</script>
+
+	<footer class="site-copyright" style="width:100%;text-align:center;padding:12px 16px 16px;font-size:12px;line-height:1.5;color:inherit;opacity:0.65;flex-shrink:0;">© 2026 <a href="https://hik.win" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:none;">hik.win</a> · 版权所有</footer>
+</body>
+</html>

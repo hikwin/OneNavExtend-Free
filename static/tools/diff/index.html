@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+	<meta charset="utf-8" />
+	<script>if (!/\/$|\.html?$/i.test(location.pathname)) location.replace(location.pathname + '/' + location.search + location.hash);</script>
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+	<title>在线文本对比工具 (Diff) - 代码与配置文件左右高亮差异比对 - 实用工具箱</title>
+	<meta name="description" content="免费在线文本与代码对比 (Diff) 工具，支持两段文本或配置文件左右双栏高亮对比差异、行内字符级标注、忽略首尾空格、忽略大小写与仅查看差异行，纯本地运算保护代码隐私。" />
+	<meta name="keywords" content="文本对比,在线Diff,代码对比工具,配置文件对比,文本差异高亮,在线开发工具" />
+	<meta name="robots" content="index, follow" />
+	<meta property="og:type" content="website" />
+	<meta property="og:locale" content="zh_CN" />
+	<meta property="og:title" content="在线文本对比工具 (Diff) - 实用工具箱" />
+	<meta property="og:description" content="两段代码或配置文件左右高亮对比差异，支持行内字符差异标注与离线使用。" />
+	<meta name="twitter:card" content="summary" />
+	<meta name="twitter:title" content="在线文本对比工具 (Diff) - 实用工具箱" />
+	<meta name="twitter:description" content="代码与配置文件左右高亮差异对比工具，纯本地运算。" />
+	<script type="application/ld+json">
+	{
+		"@context": "https://schema.org",
+		"@type": "WebApplication",
+		"name": "文本对比 (Diff)",
+		"description": "两段代码或配置文件左右高亮对比差异，支持行内字符差异高亮、忽略大小写与仅看差异行。",
+		"applicationCategory": "DeveloperApplication",
+		"operatingSystem": "Any",
+		"offers": { "@type": "Offer", "price": "0", "priceCurrency": "CNY" }
+	}
+	</script>
+	<style>
+		:root {
+			--bg: #f4f6f9;
+			--surface: #ffffff;
+			--surface-soft: #f7f8fb;
+			--border: #eaedf2;
+			--text: #1f2329;
+			--text-sec: #4e5969;
+			--text-muted: #86909c;
+			--accent: #f1404b;
+			--accent-soft: rgba(241, 64, 75, 0.09);
+			--add-bg: #d1fae5;
+			--add-hl: #34d399;
+			--add-hl-text: #022c22;
+			--add-ln-bg: #a7f3d0;
+			--add-ln-text: #065f46;
+			--add-bd: #10b981;
+			--del-bg: #fee2e2;
+			--del-hl: #f87171;
+			--del-hl-text: #450a0a;
+			--del-ln-bg: #fecaca;
+			--del-ln-text: #991b1b;
+			--del-bd: #ef4444;
+			--shadow-sm: 0 2px 12px rgba(24, 34, 51, 0.04);
+		}
+		body.dark-mode {
+			--bg: #141619;
+			--surface: #1e2126;
+			--surface-soft: #262a30;
+			--border: #2e333b;
+			--text: #eceff4;
+			--text-sec: #c2c8d1;
+			--text-muted: #868f9c;
+			--accent-soft: rgba(241, 64, 75, 0.18);
+			--add-bg: rgba(16, 185, 129, 0.24);
+			--add-hl: rgba(16, 185, 129, 0.72);
+			--add-hl-text: #ecfdf5;
+			--add-ln-bg: rgba(16, 185, 129, 0.36);
+			--add-ln-text: #6ee7b7;
+			--add-bd: #10b981;
+			--del-bg: rgba(239, 68, 68, 0.24);
+			--del-hl: rgba(239, 68, 68, 0.76);
+			--del-hl-text: #fef2f2;
+			--del-ln-bg: rgba(239, 68, 68, 0.36);
+			--del-ln-text: #fca5a5;
+			--del-bd: #ef4444;
+			--shadow-sm: 0 2px 12px rgba(0, 0, 0, 0.28);
+		}
+		* { margin: 0; padding: 0; box-sizing: border-box; }
+		body {
+			font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+			background: var(--bg); color: var(--text); min-height: 100vh;
+			display: flex; flex-direction: column; line-height: 1.6;
+			transition: background-color 0.25s, color 0.25s;
+		}
+		a { color: inherit; text-decoration: none; }
+		button, textarea { font-family: inherit; }
+
+		.topbar {
+			position: sticky; top: 0; z-index: 100; height: 58px;
+			background: rgba(255,255,255,0.88); backdrop-filter: blur(12px);
+			border-bottom: 1px solid var(--border);
+		}
+		body.dark-mode .topbar { background: rgba(30,33,38,0.88); }
+		.topbar-inner {
+			max-width: 1280px; height: 100%; margin: 0 auto; padding: 0 20px;
+			display: flex; align-items: center; justify-content: space-between; gap: 12px;
+		}
+		.brand { font-size: 16px; font-weight: 700; display: inline-flex; align-items: center; gap: 8px; }
+		.brand-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+		.topbar-right { display: flex; align-items: center; gap: 8px; }
+		.top-btn {
+			display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+			height: 34px; padding: 0 13px; border-radius: 17px; font-size: 13px;
+			background: var(--surface-soft); border: 1px solid var(--border); color: var(--text-sec);
+			cursor: pointer; transition: all 0.2s;
+		}
+		.top-btn:hover { color: var(--accent); border-color: var(--accent); }
+		.top-btn.icon { width: 34px; padding: 0; border-radius: 50%; }
+
+		.wrap {
+			flex: 1; max-width: 1280px; width: 100%; margin: 18px auto 36px; padding: 0 20px;
+			display: flex; flex-direction: column; gap: 14px;
+		}
+		.panel {
+			background: var(--surface); border: 1px solid var(--border);
+			border-radius: 14px; padding: 16px 18px; box-shadow: var(--shadow-sm);
+		}
+		.toolbar {
+			display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+		}
+		.tb-group { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+		.btn {
+			height: 32px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--border);
+			background: var(--surface-soft); color: var(--text-sec); font-size: 13px; cursor: pointer;
+			transition: all 0.18s;
+		}
+		.btn:hover { border-color: var(--accent); color: var(--accent); }
+		.btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+		.btn.primary:hover { opacity: 0.9; color: #fff; }
+		.chk { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; color: var(--text-sec); cursor: pointer; }
+		.chk input { accent-color: var(--accent); }
+
+		.input-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+		.col-label { font-size: 13px; font-weight: 600; color: var(--text-sec); margin-bottom: 6px; }
+		textarea.diff-in {
+			width: 100%; min-height: 170px; padding: 12px; border-radius: 10px;
+			border: 1px solid var(--border); background: var(--surface-soft); color: var(--text);
+			font-family: Consolas, Menlo, monospace; font-size: 13px; line-height: 1.6;
+			resize: vertical; outline: none;
+		}
+		textarea.diff-in:focus { border-color: var(--accent); }
+
+		.diff-stats { display: flex; gap: 14px; font-size: 13px; font-weight: 600; }
+		.st-add { color: #16a34a; }
+		.st-del { color: #dc2626; }
+		.st-eq { color: var(--text-muted); }
+
+		.diff-table-wrap {
+			overflow: auto; border-radius: 10px; border: 1px solid var(--border); max-height: 560px;
+		}
+		table.diff-tbl {
+			width: 100%; border-collapse: collapse; table-layout: fixed;
+			font-family: Consolas, Menlo, monospace; font-size: 13px; line-height: 1.6;
+		}
+		table.diff-tbl td { padding: 2px 10px; vertical-align: top; word-break: break-all; white-space: pre-wrap; border-bottom: 1px solid var(--border); }
+		table.diff-tbl td.ln {
+			width: 48px; text-align: right; color: var(--text-muted); user-select: none;
+			background: var(--surface-soft); border-right: 1px solid var(--border); padding-right: 8px;
+			font-weight: 600;
+		}
+		table.diff-tbl td.ln.add { background: var(--add-ln-bg); color: var(--add-ln-text); border-left: 3px solid var(--add-bd); }
+		table.diff-tbl td.ln.del { background: var(--del-ln-bg); color: var(--del-ln-text); border-left: 3px solid var(--del-bd); }
+		table.diff-tbl td.sep { width: 2px; padding: 0; background: var(--border); }
+		table.diff-tbl td.add { background: var(--add-bg); }
+		table.diff-tbl td.del { background: var(--del-bg); }
+		table.diff-tbl td.empty { background: var(--surface-soft); opacity: 0.55; }
+		mark.hl-add {
+			background: var(--add-hl); color: var(--add-hl-text); font-weight: 700;
+			padding: 1px 3px; border-radius: 3px; box-shadow: 0 1px 0 var(--add-bd);
+		}
+		mark.hl-del {
+			background: var(--del-hl); color: var(--del-hl-text); font-weight: 700;
+			padding: 1px 3px; border-radius: 3px; box-shadow: 0 1px 0 var(--del-bd);
+		}
+
+		@media (max-width: 820px) {
+			.input-grid { grid-template-columns: 1fr; }
+		}
+	</style>
+</head>
+<body>
+	<script>
+		(function(){
+			function ck(n){var m=document.cookie.match(new RegExp('(?:^|;\\s*)'+n+'=([^;]*)'));return m?decodeURIComponent(m[1]):'';}
+			var d=false;
+			try{var a=localStorage.getItem('baisulight_mode'),b=localStorage.getItem('onenav_theme_mode');if(a==='dark'||a==='light')d=a==='dark';else if(b==='dark'||b==='light')d=b==='dark';else if(ck('theme')==='dark')d=true;else d=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches;}catch(e){}
+			if(d)document.body.classList.add('dark-mode');
+		})();
+	</script>
+
+	<header class="topbar">
+		<div class="topbar-inner">
+			<h1 class="brand"><span class="brand-dot"></span>文本对比 (Diff)</h1>
+			<div class="topbar-right">
+				<a href="../index.html" class="top-btn">← 工具箱</a>
+				<a href="../../../" class="top-btn">主页</a>
+				<button type="button" class="top-btn icon" id="themeToggle" title="切换日间/夜间模式"></button>
+			</div>
+		</div>
+	</header>
+
+	<main class="wrap">
+		<section class="panel">
+			<div class="toolbar">
+				<div class="tb-group">
+					<button type="button" class="btn primary" id="btnCompare">立即对比</button>
+					<button type="button" class="btn" id="btnSwap">左右交换</button>
+					<button type="button" class="btn" id="btnClear">清空</button>
+					<label class="chk"><input type="checkbox" id="optTrim" /> 忽略首尾空格</label>
+					<label class="chk"><input type="checkbox" id="optCase" /> 忽略大小写</label>
+					<label class="chk"><input type="checkbox" id="optOnlyDiff" /> 仅看差异行</label>
+				</div>
+				<div class="diff-stats">
+					<span class="st-add" id="stAdd">+0 新增</span>
+					<span class="st-del" id="stDel">-0 删除</span>
+					<span class="st-eq" id="stEq">0 相同</span>
+				</div>
+			</div>
+		</section>
+
+		<section class="panel">
+			<div class="input-grid">
+				<div>
+					<div class="col-label">原始文本（左侧）</div>
+					<textarea class="diff-in" id="leftText" spellcheck="false" placeholder="粘贴原始代码、配置或文本..."></textarea>
+				</div>
+				<div>
+					<div class="col-label">对比文本（右侧）</div>
+					<textarea class="diff-in" id="rightText" spellcheck="false" placeholder="粘贴修改后的代码、配置或文本..."></textarea>
+				</div>
+			</div>
+		</section>
+
+		<section class="panel">
+			<div class="diff-table-wrap">
+				<table class="diff-tbl" id="diffTable">
+					<tbody>
+						<tr><td style="text-align:center;padding:36px;color:var(--text-muted);">在上方输入两段文本即可实时高亮对比差异</td></tr>
+					</tbody>
+				</table>
+			</div>
+		</section>
+	</main>
+
+	<script>
+		(function() {
+			var toggleBtn = document.getElementById('themeToggle');
+			var SUN = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>';
+			var MOON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+			function syncThemeIcon() { toggleBtn.innerHTML = document.body.classList.contains('dark-mode') ? SUN : MOON; }
+			syncThemeIcon();
+			toggleBtn.addEventListener('click', function() {
+				var dark = document.body.classList.toggle('dark-mode');
+				syncThemeIcon();
+				try { localStorage.setItem('baisulight_mode', dark ? 'dark' : 'light'); localStorage.setItem('onenav_theme_mode', dark ? 'dark' : 'light'); } catch (e) {}
+			});
+			window.addEventListener('storage', function(e) {
+				if (e.key === 'baisulight_mode' || e.key === 'onenav_theme_mode') {
+					document.body.classList.toggle('dark-mode', e.newValue === 'dark');
+					syncThemeIcon();
+				}
+			});
+
+			var leftEl = document.getElementById('leftText');
+			var rightEl = document.getElementById('rightText');
+			var optTrim = document.getElementById('optTrim');
+			var optCase = document.getElementById('optCase');
+			var optOnlyDiff = document.getElementById('optOnlyDiff');
+			var tbody = document.querySelector('#diffTable tbody');
+
+			function esc(s) {
+				return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+			}
+			function norm(s) {
+				if (optTrim.checked) s = s.trim();
+				if (optCase.checked) s = s.toLowerCase();
+				return s;
+			}
+
+			// 行级 LCS Diff
+			function diffLines(a, b) {
+				var m = a.length, n = b.length;
+				var dp = Array(m + 1);
+				for (var i = 0; i <= m; i++) dp[i] = new Int32Array(n + 1);
+				for (var i = m - 1; i >= 0; i--) {
+					var ai = norm(a[i]);
+					for (var j = n - 1; j >= 0; j--) {
+						if (ai === norm(b[j])) dp[i][j] = dp[i + 1][j + 1] + 1;
+						else dp[i][j] = dp[i + 1][j] >= dp[i][j + 1] ? dp[i + 1][j] : dp[i][j + 1];
+					}
+				}
+				var ops = [];
+				var x = 0, y = 0;
+				while (x < m && y < n) {
+					if (norm(a[x]) === norm(b[y])) { ops.push({ t: 'eq', a: a[x], b: b[y], la: x + 1, lb: y + 1 }); x++; y++; }
+					else if (dp[x + 1][y] >= dp[x][y + 1]) { ops.push({ t: 'del', a: a[x], la: x + 1 }); x++; }
+					else { ops.push({ t: 'add', b: b[y], lb: y + 1 }); y++; }
+				}
+				while (x < m) { ops.push({ t: 'del', a: a[x], la: x + 1 }); x++; }
+				while (y < n) { ops.push({ t: 'add', b: b[y], lb: y + 1 }); y++; }
+				return ops;
+			}
+
+			// 行内公共前后缀高亮
+			function inlineDiff(a, b) {
+				var p = 0, minLen = Math.min(a.length, b.length);
+				while (p < minLen && a[p] === b[p]) p++;
+				var s = 0;
+				while (s < minLen - p && a[a.length - 1 - s] === b[b.length - 1 - s]) s++;
+				var aMid = a.slice(p, a.length - s);
+				var bMid = b.slice(p, b.length - s);
+				return {
+					aHtml: esc(a.slice(0, p)) + (aMid ? '<mark class="hl-del">' + esc(aMid) + '</mark>' : '') + esc(a.slice(a.length - s)),
+					bHtml: esc(b.slice(0, p)) + (bMid ? '<mark class="hl-add">' + esc(bMid) + '</mark>' : '') + esc(b.slice(b.length - s))
+				};
+			}
+
+			function runDiff() {
+				var lv = leftEl.value, rv = rightEl.value;
+				if (!lv && !rv) {
+					tbody.innerHTML = '<tr><td style="text-align:center;padding:36px;color:var(--text-muted);">在上方输入两段文本即可实时高亮对比差异</td></tr>';
+					document.getElementById('stAdd').textContent = '+0 新增';
+					document.getElementById('stDel').textContent = '-0 删除';
+					document.getElementById('stEq').textContent = '0 相同';
+					return;
+				}
+				var a = lv === '' ? [] : lv.split(/\r?\n/);
+				var b = rv === '' ? [] : rv.split(/\r?\n/);
+				if (a.length * b.length > 2500000) {
+					tbody.innerHTML = '<tr><td style="text-align:center;padding:24px;color:var(--accent);">文本行数过多（超过单次快速对比上限），请分段对比</td></tr>';
+					return;
+				}
+				var ops = diffLines(a, b);
+				var rows = [];
+				var addC = 0, delC = 0, eqC = 0;
+				var i = 0;
+				while (i < ops.length) {
+					if (ops[i].t === 'eq') {
+						eqC++;
+						if (!optOnlyDiff.checked) rows.push({ la: ops[i].la, a: esc(ops[i].a), ac: '', lb: ops[i].lb, b: esc(ops[i].b), bc: '' });
+						i++;
+					} else {
+						var dels = [], adds = [];
+						while (i < ops.length && ops[i].t !== 'eq') {
+							if (ops[i].t === 'del') { dels.push(ops[i]); delC++; }
+							else { adds.push(ops[i]); addC++; }
+							i++;
+						}
+						var maxN = Math.max(dels.length, adds.length);
+						for (var k = 0; k < maxN; k++) {
+							var d = dels[k], ad = adds[k];
+							if (d && ad) {
+								var inl = inlineDiff(d.a, ad.b);
+								rows.push({ la: d.la, a: inl.aHtml, ac: 'del', lb: ad.lb, b: inl.bHtml, bc: 'add' });
+							} else if (d) {
+								rows.push({ la: d.la, a: esc(d.a), ac: 'del', lb: '', b: '', bc: 'empty' });
+							} else {
+								rows.push({ la: '', a: '', ac: 'empty', lb: ad.lb, b: esc(ad.b), bc: 'add' });
+							}
+						}
+					}
+				}
+
+				document.getElementById('stAdd').textContent = '+' + addC + ' 新增';
+				document.getElementById('stDel').textContent = '-' + delC + ' 删除';
+				document.getElementById('stEq').textContent = eqC + ' 相同';
+
+				if (!rows.length) {
+					tbody.innerHTML = '<tr><td style="text-align:center;padding:28px;color:#16a34a;">✓ 两段文本完全一致，无差异</td></tr>';
+					return;
+				}
+				tbody.innerHTML = rows.map(function(r) {
+					var lna = r.ac === 'del' ? 'ln del' : 'ln';
+					var lnb = r.bc === 'add' ? 'ln add' : 'ln';
+					return '<tr><td class="' + lna + '">' + r.la + '</td><td class="' + r.ac + '">' + r.a + '</td><td class="sep"></td><td class="' + lnb + '">' + r.lb + '</td><td class="' + r.bc + '">' + r.b + '</td></tr>';
+				}).join('');
+			}
+
+			var timer = null;
+			function scheduleDiff() { clearTimeout(timer); timer = setTimeout(runDiff, 150); }
+			leftEl.addEventListener('input', scheduleDiff);
+			rightEl.addEventListener('input', scheduleDiff);
+			[optTrim, optCase, optOnlyDiff].forEach(function(el) { el.addEventListener('change', runDiff); });
+			document.getElementById('btnCompare').addEventListener('click', runDiff);
+			document.getElementById('btnSwap').addEventListener('click', function() {
+				var t = leftEl.value; leftEl.value = rightEl.value; rightEl.value = t; runDiff();
+			});
+			document.getElementById('btnClear').addEventListener('click', function() {
+				leftEl.value = ''; rightEl.value = ''; runDiff();
+			});
+		})();
+	</script>
+
+	<footer class="site-copyright" style="width:100%;text-align:center;padding:12px 16px 16px;font-size:12px;line-height:1.5;color:inherit;opacity:0.65;flex-shrink:0;">© 2026 <a href="https://hik.win" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:none;">hik.win</a> · 版权所有</footer>
+</body>
+</html>

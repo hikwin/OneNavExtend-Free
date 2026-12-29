@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+	<meta charset="utf-8" />
+	<script>if (!/\/$|\.html?$/i.test(location.pathname)) location.replace(location.pathname + '/' + location.search + location.hash);</script>
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+	<title>在线常用单位换算器 - 存储字节/网速/长度/面积/重量/温度换算 - 实用工具箱</title>
+	<meta name="description" content="免费离线常用单位换算器，支持数据存储（Bit/B/KB/MB/GB/TB）、网速带宽（Mbps/MB/s）、长度、面积、重量（公斤/斤/磅/盎司）与温度（摄氏/华氏/开尔文）双向实时换算与一键复制。" />
+	<meta name="keywords" content="单位换算器,字节换算,MB转GB,网速换算,Mbps转MB/s,长度换算,面积换算,重量换算,温度换算" />
+	<meta name="robots" content="index, follow" />
+	<meta property="og:type" content="website" />
+	<meta property="og:locale" content="zh_CN" />
+	<meta property="og:title" content="在线常用单位换算器 - 实用工具箱" />
+	<meta property="og:description" content="存储字节、网速带宽、长度、面积、重量、温度全量实时换算，离线可用。" />
+	<meta name="twitter:card" content="summary" />
+	<meta name="twitter:title" content="在线常用单位换算器 - 实用工具箱" />
+	<meta name="twitter:description" content="存储/网速/长度/面积/重量/温度离线实时换算工具。" />
+	<script type="application/ld+json">
+	{
+		"@context": "https://schema.org",
+		"@type": "WebApplication",
+		"name": "常用单位换算器",
+		"description": "支持数据存储、网速带宽、长度、面积、重量与温度的离线实时单位换算工具。",
+		"applicationCategory": "UtilitiesApplication",
+		"operatingSystem": "Any",
+		"offers": { "@type": "Offer", "price": "0", "priceCurrency": "CNY" }
+	}
+	</script>
+	<style>
+		:root {
+			--bg: #f4f6f9;
+			--surface: #ffffff;
+			--surface-soft: #f7f8fb;
+			--border: #eaedf2;
+			--text: #1f2329;
+			--text-sec: #4e5969;
+			--text-muted: #86909c;
+			--accent: #f1404b;
+			--accent-soft: rgba(241, 64, 75, 0.09);
+			--shadow-sm: 0 2px 12px rgba(24, 34, 51, 0.04);
+		}
+		body.dark-mode {
+			--bg: #141619;
+			--surface: #1e2126;
+			--surface-soft: #262a30;
+			--border: #2e333b;
+			--text: #eceff4;
+			--text-sec: #c2c8d1;
+			--text-muted: #868f9c;
+			--accent-soft: rgba(241, 64, 75, 0.18);
+			--shadow-sm: 0 2px 12px rgba(0, 0, 0, 0.28);
+		}
+		* { margin: 0; padding: 0; box-sizing: border-box; }
+		body {
+			font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+			background: var(--bg); color: var(--text); min-height: 100vh;
+			display: flex; flex-direction: column; line-height: 1.6;
+			transition: background-color 0.25s, color 0.25s;
+		}
+		a { color: inherit; text-decoration: none; }
+		button, input { font-family: inherit; }
+
+		.topbar {
+			position: sticky; top: 0; z-index: 100; height: 58px;
+			background: rgba(255,255,255,0.88); backdrop-filter: blur(12px);
+			border-bottom: 1px solid var(--border);
+		}
+		body.dark-mode .topbar { background: rgba(30,33,38,0.88); }
+		.topbar-inner {
+			max-width: 1120px; height: 100%; margin: 0 auto; padding: 0 20px;
+			display: flex; align-items: center; justify-content: space-between; gap: 12px;
+		}
+		h1.brand { font-size: 16px; font-weight: 700; display: inline-flex; align-items: center; gap: 8px; }
+		.brand-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+		.topbar-right { display: flex; align-items: center; gap: 8px; }
+		.top-btn {
+			display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+			height: 34px; padding: 0 13px; border-radius: 17px; font-size: 13px;
+			background: var(--surface-soft); border: 1px solid var(--border); color: var(--text-sec);
+			cursor: pointer; transition: all 0.2s;
+		}
+		.top-btn:hover { color: var(--accent); border-color: var(--accent); }
+		.top-btn.icon { width: 34px; padding: 0; border-radius: 50%; }
+
+		.wrap {
+			flex: 1; max-width: 1120px; width: 100%; margin: 18px auto 38px; padding: 0 20px;
+			display: flex; flex-direction: column; gap: 14px;
+		}
+		.cat-tabs {
+			display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 14px;
+			background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+			box-shadow: var(--shadow-sm);
+		}
+		.cat-btn {
+			height: 34px; padding: 0 15px; border-radius: 8px; border: 1px solid var(--border);
+			background: var(--surface-soft); color: var(--text-sec); font-size: 13px; font-weight: 600;
+			cursor: pointer; transition: all 0.18s;
+		}
+		.cat-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+		.panel {
+			background: var(--surface); border: 1px solid var(--border);
+			border-radius: 14px; padding: 18px 20px; box-shadow: var(--shadow-sm);
+		}
+		.panel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+		.panel-title { font-size: 15px; font-weight: 700; padding-left: 10px; border-left: 3px solid var(--accent); line-height: 1.2; }
+		.btn {
+			height: 30px; padding: 0 11px; border-radius: 7px; border: 1px solid var(--border);
+			background: var(--surface-soft); color: var(--text-sec); font-size: 12px; cursor: pointer;
+		}
+		.btn:hover { border-color: var(--accent); color: var(--accent); }
+
+		.units-grid {
+			display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px;
+		}
+		.unit-card {
+			background: var(--surface-soft); border: 1px solid var(--border);
+			border-radius: 11px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px;
+			transition: border-color 0.2s;
+		}
+		.unit-card:focus-within { border-color: var(--accent); }
+		.unit-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+		.unit-name { font-size: 13px; font-weight: 600; color: var(--text-sec); }
+		.unit-sym {
+			font-family: Consolas, Menlo, monospace; font-size: 11.5px; padding: 1px 7px;
+			border-radius: 8px; background: var(--accent-soft); color: var(--accent); font-weight: 600;
+		}
+		.unit-row { display: flex; align-items: center; gap: 6px; }
+		.unit-inp {
+			flex: 1; min-width: 0; height: 36px; padding: 0 10px; border-radius: 8px;
+			border: 1px solid var(--border); background: var(--surface); color: var(--text);
+			font-family: Consolas, Menlo, monospace; font-size: 14.5px; font-weight: 600; outline: none;
+		}
+		.unit-inp:focus { border-color: var(--accent); }
+
+		.tip-box {
+			margin-top: 14px; padding: 10px 14px; border-radius: 9px;
+			background: var(--surface-soft); border: 1px solid var(--border);
+			font-size: 12.5px; color: var(--text-muted);
+		}
+
+		.toast {
+			position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%) translateY(16px);
+			background: #1f2329; color: #fff; padding: 8px 16px; border-radius: 20px;
+			font-size: 13px; opacity: 0; pointer-events: none; transition: all 0.22s; z-index: 999;
+		}
+		body.dark-mode .toast { background: #eceff4; color: #141619; }
+		.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+		@media (max-width: 860px) { .units-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+		@media (max-width: 540px) { .units-grid { grid-template-columns: 1fr; } }
+	</style>
+</head>
+<body>
+	<script>
+		(function(){
+			function ck(n){var m=document.cookie.match(new RegExp('(?:^|;\\s*)'+n+'=([^;]*)'));return m?decodeURIComponent(m[1]):'';}
+			var d=false;
+			try{var a=localStorage.getItem('baisulight_mode'),b=localStorage.getItem('onenav_theme_mode');if(a==='dark'||a==='light')d=a==='dark';else if(b==='dark'||b==='light')d=b==='dark';else if(ck('theme')==='dark')d=true;else d=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches;}catch(e){}
+			if(d)document.body.classList.add('dark-mode');
+		})();
+	</script>
+
+	<header class="topbar">
+		<div class="topbar-inner">
+			<h1 class="brand"><span class="brand-dot"></span>常用单位换算器</h1>
+			<div class="topbar-right">
+				<a href="../index.html" class="top-btn">← 工具箱</a>
+				<a href="../../../" class="top-btn">主页</a>
+				<button type="button" class="top-btn icon" id="themeToggle" title="切换日间/夜间模式"></button>
+			</div>
+		</div>
+	</header>
+
+	<main class="wrap">
+		<div class="cat-tabs" id="catTabs"></div>
+		<section class="panel">
+			<div class="panel-head">
+				<h2 class="panel-title" id="catTitle">存储容量换算</h2>
+				<button type="button" class="btn" id="clearBtn">全部清空</button>
+			</div>
+			<div class="units-grid" id="unitsGrid"></div>
+			<div class="tip-box" id="catTip">在任意输入框中填写数值，其余全部单位将同步实时换算。</div>
+		</section>
+	</main>
+
+	<div class="toast" id="toast">已复制</div>
+
+	<script>
+		(function() {
+			var toggleBtn = document.getElementById('themeToggle');
+			var SUN = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>';
+			var MOON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+			function syncThemeIcon() { toggleBtn.innerHTML = document.body.classList.contains('dark-mode') ? SUN : MOON; }
+			syncThemeIcon();
+			toggleBtn.addEventListener('click', function() {
+				var dark = document.body.classList.toggle('dark-mode');
+				syncThemeIcon();
+				try { localStorage.setItem('baisulight_mode', dark ? 'dark' : 'light'); localStorage.setItem('onenav_theme_mode', dark ? 'dark' : 'light'); } catch (e) {}
+			});
+			window.addEventListener('storage', function(e) {
+				if (e.key === 'baisulight_mode' || e.key === 'onenav_theme_mode') {
+					document.body.classList.toggle('dark-mode', e.newValue === 'dark');
+					syncThemeIcon();
+				}
+			});
+
+			var toast = document.getElementById('toast'), toastTimer = null;
+			function showToast(msg) {
+				toast.textContent = msg; toast.classList.add('show');
+				clearTimeout(toastTimer);
+				toastTimer = setTimeout(function() { toast.classList.remove('show'); }, 1500);
+			}
+			function copyText(txt) {
+				if (!txt) return;
+				function fb() {
+					var ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select();
+					try { document.execCommand('copy'); showToast('已复制 ' + txt); } catch (e) {}
+					document.body.removeChild(ta);
+				}
+				if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(function() { showToast('已复制 ' + txt); }, fb);
+				else fb();
+			}
+
+			var CATEGORIES = [
+				{
+					id: 'storage', name: '存储容量', title: '数据存储容量换算（1024 二进制标准）',
+					tip: '提示：操作系统常用 1024 进制（1 GB = 1024 MB = 1,073,741,824 Byte），1 Byte = 8 Bit。',
+					defKey: 'gb', defVal: '1',
+					units: [
+						{ k: 'bit', name: '比特', sym: 'bit', f: 1 / 8 },
+						{ k: 'b', name: '字节', sym: 'B', f: 1 },
+						{ k: 'kb', name: '千字节', sym: 'KB', f: 1024 },
+						{ k: 'mb', name: '兆字节', sym: 'MB', f: 1048576 },
+						{ k: 'gb', name: '吉字节', sym: 'GB', f: 1073741824 },
+						{ k: 'tb', name: '太字节', sym: 'TB', f: 1099511627776 },
+						{ k: 'pb', name: '拍字节', sym: 'PB', f: 1125899906842624 }
+					]
+				},
+				{
+					id: 'speed', name: '网速带宽', title: '网络带宽与下载速度换算',
+					tip: '提示：运营商宽带单位通常为 Mbps（兆比特/秒），理论最大下载速度需除以 8，例如 1000 Mbps = 125 MB/s。',
+					defKey: 'mbps', defVal: '100',
+					units: [
+						{ k: 'bps', name: '比特/秒', sym: 'bps', f: 1 },
+						{ k: 'kbps', name: '千比特/秒', sym: 'Kbps', f: 1000 },
+						{ k: 'mbps', name: '兆比特/秒 (宽带)', sym: 'Mbps', f: 1e6 },
+						{ k: 'gbps', name: '吉比特/秒', sym: 'Gbps', f: 1e9 },
+						{ k: 'kbs', name: '千字节/秒', sym: 'KB/s', f: 8000 },
+						{ k: 'mbs', name: '兆字节/秒 (下载)', sym: 'MB/s', f: 8e6 },
+						{ k: 'gbs', name: '吉字节/秒', sym: 'GB/s', f: 8e9 }
+					]
+				},
+				{
+					id: 'length', name: '长度', title: '公制与英制长度换算',
+					tip: '提示：1 英寸 = 2.54 厘米，1 英尺 = 30.48 厘米，1 英里 ≈ 1.609344 公里。',
+					defKey: 'm', defVal: '1',
+					units: [
+						{ k: 'mm', name: '毫米', sym: 'mm', f: 0.001 },
+						{ k: 'cm', name: '厘米', sym: 'cm', f: 0.01 },
+						{ k: 'm', name: '米', sym: 'm', f: 1 },
+						{ k: 'km', name: '千米 / 公里', sym: 'km', f: 1000 },
+						{ k: 'in', name: '英寸', sym: 'in', f: 0.0254 },
+						{ k: 'ft', name: '英尺', sym: 'ft', f: 0.3048 },
+						{ k: 'yd', name: '码', sym: 'yd', f: 0.9144 },
+						{ k: 'mi', name: '英里', sym: 'mi', f: 1609.344 },
+						{ k: 'nmi', name: '海里', sym: 'nmi', f: 1852 }
+					]
+				},
+				{
+					id: 'area', name: '面积', title: '常用面积单位换算',
+					tip: '提示：1 公顷 = 10,000 平方米 = 15 市亩；1 平方公里 = 100 公顷。',
+					defKey: 'm2', defVal: '100',
+					units: [
+						{ k: 'cm2', name: '平方厘米', sym: 'cm²', f: 0.0001 },
+						{ k: 'm2', name: '平方米', sym: 'm²', f: 1 },
+						{ k: 'mu', name: '中国市亩', sym: '亩', f: 2000 / 3 },
+						{ k: 'ha', name: '公顷', sym: 'ha', f: 10000 },
+						{ k: 'km2', name: '平方公里', sym: 'km²', f: 1e6 },
+						{ k: 'ft2', name: '平方英尺', sym: 'ft²', f: 0.09290304 },
+						{ k: 'ac', name: '英亩', sym: 'acre', f: 4046.8564224 }
+					]
+				},
+				{
+					id: 'weight', name: '重量', title: '公制、市制与英制重量换算',
+					tip: '提示：1 公斤 (kg) = 2 市斤 = 20 两 ≈ 2.20462 磅 (lb)。',
+					defKey: 'kg', defVal: '1',
+					units: [
+						{ k: 'mg', name: '毫克', sym: 'mg', f: 1e-6 },
+						{ k: 'g', name: '克', sym: 'g', f: 0.001 },
+						{ k: 'kg', name: '千克 / 公斤', sym: 'kg', f: 1 },
+						{ k: 't', name: '公吨', sym: 't', f: 1000 },
+						{ k: 'jin', name: '市斤', sym: '斤', f: 0.5 },
+						{ k: 'liang', name: '市两', sym: '两', f: 0.05 },
+						{ k: 'oz', name: '盎司', sym: 'oz', f: 0.028349523125 },
+						{ k: 'lb', name: '磅', sym: 'lb', f: 0.45359237 }
+					]
+				},
+				{
+					id: 'temp', name: '温度', title: '摄氏度 / 华氏度 / 开尔文温度换算',
+					tip: '提示：°F = °C × 1.8 + 32，K = °C + 273.15（绝对零度为 -273.15°C）。',
+					defKey: 'c', defVal: '25',
+					isTemp: true,
+					units: [
+						{ k: 'c', name: '摄氏度', sym: '°C' },
+						{ k: 'f', name: '华氏度', sym: '°F' },
+						{ k: 'k', name: '开尔文', sym: 'K' }
+					]
+				}
+			];
+
+			function fmtNum(n) {
+				if (!isFinite(n)) return '';
+				if (n === 0) return '0';
+				var abs = Math.abs(n);
+				if (abs >= 1e12 || (abs > 0 && abs < 1e-6)) return n.toPrecision(8).replace(/\.?0+e/, 'e');
+				return String(parseFloat(n.toPrecision(10)));
+			}
+
+			var curCat = CATEGORIES[0];
+			var catTabs = document.getElementById('catTabs');
+			var unitsGrid = document.getElementById('unitsGrid');
+			var inputsMap = {};
+
+			CATEGORIES.forEach(function(c, idx) {
+				var btn = document.createElement('button');
+				btn.type = 'button';
+				btn.className = 'cat-btn' + (idx === 0 ? ' active' : '');
+				btn.textContent = c.name;
+				btn.addEventListener('click', function() {
+					document.querySelectorAll('.cat-btn').forEach(function(b) { b.classList.remove('active'); });
+					btn.classList.add('active');
+					loadCategory(c);
+				});
+				catTabs.appendChild(btn);
+			});
+
+			function convertFrom(srcKey, raw) {
+				if (raw.trim() === '') {
+					Object.keys(inputsMap).forEach(function(k) { if (k !== srcKey) inputsMap[k].value = ''; });
+					return;
+				}
+				var val = Number(raw);
+				if (isNaN(val)) return;
+
+				if (curCat.isTemp) {
+					var c = srcKey === 'c' ? val : (srcKey === 'f' ? (val - 32) / 1.8 : val - 273.15);
+					var res = { c: c, f: c * 1.8 + 32, k: c + 273.15 };
+					Object.keys(res).forEach(function(k) { if (k !== srcKey) inputsMap[k].value = fmtNum(res[k]); });
+				} else {
+					var srcUnit = curCat.units.find(function(u) { return u.k === srcKey; });
+					var baseVal = val * srcUnit.f;
+					curCat.units.forEach(function(u) {
+						if (u.k !== srcKey) inputsMap[u.k].value = fmtNum(baseVal / u.f);
+					});
+				}
+			}
+
+			function loadCategory(cat) {
+				curCat = cat;
+				document.getElementById('catTitle').textContent = cat.title;
+				document.getElementById('catTip').textContent = cat.tip;
+				unitsGrid.innerHTML = '';
+				inputsMap = {};
+
+				cat.units.forEach(function(u) {
+					var card = document.createElement('div');
+					card.className = 'unit-card';
+					card.innerHTML =
+						'<div class="unit-top"><span class="unit-name">' + u.name + '</span><span class="unit-sym">' + u.sym + '</span></div>' +
+						'<div class="unit-row">' +
+							'<input type="text" inputmode="decimal" class="unit-inp" placeholder="输入数值" />' +
+							'<button type="button" class="btn">复制</button>' +
+						'</div>';
+					var inp = card.querySelector('.unit-inp');
+					var btn = card.querySelector('.btn');
+					inputsMap[u.k] = inp;
+					inp.addEventListener('input', function() { convertFrom(u.k, this.value); });
+					btn.addEventListener('click', function() { copyText(inp.value); });
+					unitsGrid.appendChild(card);
+				});
+
+				inputsMap[cat.defKey].value = cat.defVal;
+				convertFrom(cat.defKey, cat.defVal);
+			}
+
+			document.getElementById('clearBtn').addEventListener('click', function() {
+				Object.keys(inputsMap).forEach(function(k) { inputsMap[k].value = ''; });
+			});
+
+			loadCategory(CATEGORIES[0]);
+		})();
+	</script>
+
+	<footer class="site-copyright" style="width:100%;text-align:center;padding:12px 16px 16px;font-size:12px;line-height:1.5;color:inherit;opacity:0.65;flex-shrink:0;">© 2026 <a href="https://hik.win" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:none;">hik.win</a> · 版权所有</footer>
+</body>
+</html>
