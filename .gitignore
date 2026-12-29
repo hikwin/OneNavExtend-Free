@@ -22,6 +22,8 @@ data/*.tar.gz
 # ========== 本地开发环境 ==========
 # 本地启动脚本(包含本机 PHP 路径)
 run_web.bat
+# Lanshare TURN 私有密钥配置（含 coturn secret / TURN REST API Key）
+static/tools/lanshare/turn_config.php
 
 # ========== 日志 / 缓存 / 临时文件 ==========
 *.log
@@ -43,6 +45,8 @@ node_modules/
 .history/
 *.sublime-project
 *.sublime-workspace
+# 编辑器插件生成的临时分享包
+.trae-html-share-packages/
 
 # ========== 系统文件 ==========
 .DS_Store

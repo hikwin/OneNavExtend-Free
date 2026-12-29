@@ -1,28 +1,43 @@
+<?php
+/**
+ * 页面入口：由 PHP 输出，同时兼任信令与动态 TURN 凭证接口（POST ./?_signal=1）
+ * ICE / TURN 凭证不再硬编码在 HTML 源码中，而是在握手前由 signal.php (action=ice)
+ * 按需通过自建 coturn HMAC-SHA1 或 TURN REST API 代理动态签发时效性凭证。
+ * 详见同目录 turn_config.example.php。
+ */
+if (isset($_GET['_signal']) && isset($_SERVER['REQUEST_METHOD']) && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    require __DIR__ . '/signal.php';
+    exit;
+}
+header('Content-Type: text/html; charset=utf-8');
+header('X-Content-Type-Options: nosniff');
+header('X-Frame-Options: DENY');
+?>
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 	<meta charset="utf-8" />
 	<meta name="referrer" content="no-referrer" />
 	<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self'; base-uri 'self'; form-action 'none';" />
-	<script>if (!/\/$|\.html?$/i.test(location.pathname)) location.replace(location.pathname + '/' + location.search + location.hash);</script>
+	<script>if (!/\/$|\.(?:html?|php)$/i.test(location.pathname)) location.replace(location.pathname + '/' + location.search + location.hash);</script>
 	<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 	<title>局域网直传与加密通信 - WebRTC P2P 文件传输与文字互发 - 实用工具箱</title>
-	<meta name="description" content="免费纯局域网点对点（WebRTC P2P）加密文字通信与大文件直传工具，6 位配对码秒连、阅后即焚信令、禁用公网 STUN，聊天与文件 100% 内网直传不经过服务器。" />
+	<meta name="description" content="免费点对点（WebRTC P2P）加密文字通信与大文件直传工具，6 位配对码秒连、阅后即焚信令、自动穿透 NAT；直连失败时经 TURN 中继转发。" />
 	<meta name="keywords" content="局域网传文件,WebRTC文件传输,内网互传,局域网聊天,P2P直传,点对点传输,实用工具箱" />
 	<meta name="robots" content="index, follow" />
 	<meta property="og:type" content="website" />
 	<meta property="og:locale" content="zh_CN" />
 	<meta property="og:title" content="局域网直传与加密通信 - 实用工具箱" />
-	<meta property="og:description" content="纯局域网 WebRTC P2P 加密通信与高速文件直传，数据不经过服务器与公网。" />
+	<meta property="og:description" content="WebRTC P2P 加密通信与高速文件直传，优先点对点直达，直连失败时经 TURN 中继。" />
 	<meta name="twitter:card" content="summary" />
 	<meta name="twitter:title" content="局域网直传与加密通信 - 实用工具箱" />
-	<meta name="twitter:description" content="纯局域网 WebRTC P2P 加密文字与文件直传工具。" />
+	<meta name="twitter:description" content="WebRTC P2P 加密文字与文件直传工具，优先直连，必要时经 TURN 中继。" />
 	<script type="application/ld+json">
 	{
 		"@context": "https://schema.org",
 		"@type": "WebApplication",
 		"name": "局域网直传与加密通信",
-		"description": "纯局域网 WebRTC P2P 端到端加密文字聊天与大文件直传工具，不经过公网与服务器中转。",
+		"description": "WebRTC P2P 端到端加密文字聊天与大文件直传工具，优先点对点直达，直连失败时经 TURN 中继转发。",
 		"applicationCategory": "UtilitiesApplication",
 		"operatingSystem": "Any",
 		"offers": { "@type": "Offer", "price": "0", "priceCurrency": "CNY" }
@@ -240,6 +255,8 @@
 			background: var(--ok-soft); color: var(--ok);
 		}
 		.conn-bar.offline .conn-sub { background: var(--surface-soft); color: var(--text-muted); }
+		.conn-state.relay { color: #b45309; }
+		.conn-bar.relay .conn-sub { background: #fef3c7; color: #b45309; }
 
 		/* 移动端切换栏（桌面隐藏） */
 		.mob-tabs {
@@ -499,6 +516,16 @@
 			.msg { max-width: 88%; font-size: 14.5px; }
 			.xfer-list { max-height: calc(100dvh - 390px); min-height: 140px; }
 		}
+		.lan-toggle {
+			display: inline-flex; align-items: center; gap: 6px;
+			padding: 5px 12px; border-radius: 99px; cursor: pointer;
+			background: var(--surface); border: 1px solid var(--border);
+			color: var(--text-sec); font-size: 12px; font-weight: 600;
+			user-select: none; transition: all 0.18s;
+		}
+		.lan-toggle:hover { border-color: var(--accent); color: var(--text); }
+		.lan-toggle.active { background: var(--ok-soft); border-color: rgba(16, 185, 129, 0.45); color: var(--ok); }
+		.lan-toggle input { accent-color: var(--ok); cursor: pointer; }
 		@media (max-width: 420px) {
 			h1.brand { font-size: 14.5px; }
 			.security-pill { font-size: 11.5px; padding: 5px 11px; }
@@ -531,11 +558,15 @@
 	<main class="wrap">
 		<!-- 未连接：配对大厅 -->
 		<div id="pairView">
-			<div class="hero-badge-row" style="margin-bottom:14px;">
-				<div class="security-pill">
+			<div class="hero-badge-row" style="margin-bottom:14px;display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;">
+				<div class="security-pill" id="securityPill">
 					<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-					<span>纯局域网 P2P · DTLS 加密 · 零公网中转</span>
+					<span id="securityPillText">P2P 优先 · DTLS 端到端加密</span>
 				</div>
+				<label class="lan-toggle" id="lanOnlyLabel" title="开启后禁用一切 STUN/TURN 公网服务，仅允许同一局域网内设备直连">
+					<input type="checkbox" id="lanOnlyToggle" />
+					<span>仅纯局域网（零公网）</span>
+				</label>
 			</div>
 
 			<div class="pair-grid">
@@ -630,7 +661,7 @@
 				<section class="panel file-panel">
 					<div class="card-head">
 						<h2 class="card-title">文件直传</h2>
-						<span class="card-hint">分片流控 · 不经过服务器</span>
+						<span class="card-hint">分片流控 · 直连优先</span>
 					</div>
 					<div class="dir-bar" id="dirBar">
 						<span class="dir-bar-info" id="dirBarInfo">大文件直存：未开启（默认内存缓存）</span>
@@ -748,23 +779,89 @@
 				return out;
 			}
 
-			// 严格局域网 ICE 候选过滤：仅放行单标签 mDNS(.local)、RFC1918 私有/链路本地/环回 IPv4 与本地 IPv6，彻底禁止公网路由
-			function isLanCandidate(candStr) {
-				if (!candStr || typeof candStr !== 'string') return false;
-				if (!/\btyp\s+host\b/i.test(candStr)) return false;
-				var parts = candStr.trim().split(/\s+/);
-				var ip = parts[4] || '';
-				if (!ip) return false;
-				if (/^[a-z0-9-]+\.local$/i.test(ip)) return true;
-				if (/^(10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|127\.\d{1,3}\.\d{1,3}|169\.254\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3})$/.test(ip)) return true;
-				if (/^(::1|(fe80|fc[0-9a-f]{2}|fd[0-9a-f]{2}):[0-9a-f:]+)$/i.test(ip)) return true;
+			// 动态时效 ICE 配置（按需向服务端 action=ice 请求，页面源码不硬编码任何 TURN 凭证）
+			var ICE_SERVERS = [];
+			var hasServerTurn = false;
+			var LAN_ONLY_KEY = 'onenav_lanshare_lan_only';
+			var lanOnly = false;
+			try { lanOnly = localStorage.getItem(LAN_ONLY_KEY) === '1'; } catch (e) {}
+			var lanOnlyToggle = document.getElementById('lanOnlyToggle');
+			var lanOnlyLabel = document.getElementById('lanOnlyLabel');
+			var securityPillText = document.getElementById('securityPillText');
+
+			function syncLanModeUI() {
+				if (lanOnlyToggle) lanOnlyToggle.checked = lanOnly;
+				if (lanOnlyLabel) lanOnlyLabel.classList.toggle('active', lanOnly);
+				if (securityPillText) {
+					securityPillText.textContent = lanOnly
+						? '纯局域网直连 · DTLS 加密 · 零公网探测'
+						: (hasServerTurn ? 'P2P 优先 · DTLS 加密 · 时效 TURN 兜底' : 'P2P 优先 · DTLS 端到端加密');
+				}
+			}
+			syncLanModeUI();
+			if (lanOnlyToggle) {
+				lanOnlyToggle.addEventListener('change', function() {
+					lanOnly = !!this.checked;
+					try { localStorage.setItem(LAN_ONLY_KEY, lanOnly ? '1' : '0'); } catch (e) {}
+					syncLanModeUI();
+					showToast(lanOnly ? '已开启纯局域网模式（禁用 STUN/TURN）' : '已开启跨网/内网自动穿透模式');
+				});
+			}
+
+			// 校验候选地址合法性：拒绝任意外部域名、回环、未指定、链路本地与组播地址
+			function isPrivateLanAddress(addr) {
+				if (/^[a-z0-9-]{1,63}\.local$/i.test(addr)) return true;
+				var m = addr.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+				if (m) {
+					var a = +m[1], b = +m[2], c = +m[3], d = +m[4];
+					if (a > 255 || b > 255 || c > 255 || d > 255) return false;
+					if (a === 10) return true;
+					if (a === 172 && b >= 16 && b <= 31) return true;
+					if (a === 192 && b === 168) return true;
+					return false;
+				}
+				if (/^(?:fc|fd)[0-9a-f]{2}:/i.test(addr)) return true;
 				return false;
 			}
-			// 剥离 SDP 中可能内嵌的任何非局域网 candidate 行，防止通过 SDP 夹带公网地址
+			function isSafeAddress(addr) {
+				if (!addr) return false;
+				if (/^[a-z0-9-]{1,63}\.local$/i.test(addr)) return true;
+				var m = addr.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+				if (m) {
+					var a = +m[1], b = +m[2], c = +m[3], d = +m[4];
+					if (a > 255 || b > 255 || c > 255 || d > 255) return false;
+					if (a === 0 || a === 127 || (a === 169 && b === 254) || a >= 224) return false;
+					return true;
+				}
+				if (addr.indexOf(':') !== -1 && /^[0-9a-f:.]+$/i.test(addr)) {
+					var low = addr.toLowerCase();
+					if (low === '::' || low === '::1' || low.indexOf('ff') === 0) return false;
+					return true;
+				}
+				return false;
+			}
+			function isUsableCandidate(candStr) {
+				if (!candStr || typeof candStr !== 'string' || candStr.length > 1024) return false;
+				var parts = candStr.trim().split(/\s+/);
+				if (parts.length < 8 || !/^candidate:/i.test(parts[0])) return false;
+				var proto = (parts[2] || '').toLowerCase();
+				if (proto !== 'udp' && proto !== 'tcp') return false;
+				var port = Number(parts[5]);
+				if (!Number.isInteger(port) || port < 1 || port > 65535) return false;
+				var typIdx = parts.indexOf('typ');
+				if (typIdx < 0 || typIdx + 1 >= parts.length) return false;
+				var typ = parts[typIdx + 1].toLowerCase();
+				if (lanOnly) {
+					return typ === 'host' && isPrivateLanAddress(parts[4]);
+				}
+				if (typ !== 'host' && typ !== 'srflx' && typ !== 'prflx' && typ !== 'relay') return false;
+				return isSafeAddress(parts[4]);
+			}
+			// 剥离 SDP 中格式异常的 candidate 行
 			function sanitizeSdp(sdpObj) {
 				if (!sdpObj || typeof sdpObj.sdp !== 'string') return sdpObj;
 				var clean = sdpObj.sdp.split(/\r?\n/).filter(function(line) {
-					if (/^a=candidate:/i.test(line)) return isLanCandidate(line.slice(2));
+					if (/^a=candidate:/i.test(line)) return isUsableCandidate(line.slice(2));
 					return true;
 				}).join('\r\n');
 				return { type: sdpObj.type, sdp: clean };
@@ -772,6 +869,7 @@
 
 			var clientId = randStr(16, 'abcdefghijklmnopqrstuvwxyz0123456789');
 			var pc = null, dc = null, curRoom = '', pollTimer = null, expireTimer = null, appliedIce = 0;
+			var iceBuf = [], iceFlushTimer = null;
 			var sendQueue = [], isSendingFile = false;
 			var currentSend = null, activeSendAbort = null;
 			var recvState = null;
@@ -929,15 +1027,65 @@
 			lightbox.addEventListener('click', function(e) { if (e.target === lightbox) lightbox.classList.remove('show'); });
 			document.addEventListener('keydown', function(e) { if (e.key === 'Escape') lightbox.classList.remove('show'); });
 
-			async function apiSignal(payload) {
-				var res = await fetch('./signal.php', {
-					method: 'POST',
-					headers: { 'Content-Type': 'application/json' },
-					body: JSON.stringify(Object.assign({ client: clientId, room: curRoom }, payload))
-				});
-				var data = await res.json();
-				if (!data || !data.ok) {
-					var err = new Error((data && data.msg) || '信令服务异常');
+			// 信令接口走页面自身入口（目录形式与 index.php 形式都能命中），避免 static 下的独立 .php 被站点路由接管
+			var SIGNAL_URL = location.pathname + '?_signal=1';
+			// 自适应轮询参数：起始 2 秒，无状态变化时逐步放慢到 5 秒，并叠加 0~500ms 随机抖动；
+			// 单设备等待期间每分钟约 12~20 次请求，避免触发主机 WAF/CC 防护，也降低高并发时的服务端压力
+			var POLL_FAST = 2000;
+			var POLL_STEP = 1500;
+			var POLL_MAX = 5000;
+
+			function sleep(ms) {
+				return new Promise(function(r) { setTimeout(r, ms); });
+			}
+
+			// noRetry=true 表示已经重试过，不再重试，避免死循环
+			// 所有允许重试的 action（poll / signal / ice / join / create）在后端均已做幂等保护
+			var RETRYABLE_ACTIONS = { poll: 1, signal: 1, ice: 1, join: 1, create: 1 };
+			async function apiSignal(payload, noRetry) {
+				var res;
+				try {
+					res = await fetch(SIGNAL_URL, {
+						method: 'POST',
+						headers: {
+							'Content-Type': 'application/json',
+							'Accept': 'application/json',
+							//带上 XHR 标识，让请求看起来像正常页面异步调用，降低被 WAF 判为异常的概率
+							'X-Requested-With': 'XMLHttpRequest'
+						},
+						cache: 'no-store',
+						credentials: 'same-origin',
+						body: JSON.stringify(Object.assign({ client: clientId, room: curRoom }, payload))
+					});
+				} catch (e) {
+					//网络中断/跨域被拦时 fetch 本身就会失败, 不进入下面的解析流程
+					if (!noRetry && RETRYABLE_ACTIONS[payload.action]) {
+						await sleep(1000);
+						return apiSignal(payload, true);
+					}
+					var netErr = new Error('无法连接信令服务，请检查网络或站点是否可访问');
+					netErr.status = 0;
+					throw netErr;
+				}
+				var raw = await res.text();
+				var data = null;
+				try { data = JSON.parse(raw); } catch (e) {}
+				if (!data || typeof data !== 'object') {
+					//返回的不是 JSON，通常是被站点 WAF/CC 防护挑战（返回了拦截页）。幂等请求稍等后重试一次
+					if (!noRetry && RETRYABLE_ACTIONS[payload.action]) {
+						await sleep(1500);
+						return apiSignal(payload, true);
+					}
+					var hint = 'HTTP ' + res.status;
+					if (/^\s*<\?php/.test(raw)) hint += ' 服务器未执行 PHP';
+					else if (/^\s*</.test(raw)) hint += ' 被站点防护拦截或返回了网页';
+					var badErr = new Error('信令服务不可用（' + hint + '），请稍后重试；若持续出现请让主机方将本页加入防护白名单');
+					badErr.status = res.status;
+					badErr.raw = raw;
+					throw badErr;
+				}
+				if (!data.ok) {
+					var err = new Error(data.msg || '信令服务异常');
 					err.status = res.status;
 					throw err;
 				}
@@ -948,6 +1096,8 @@
 				if (peerDisconnected) return;
 				peerDisconnected = true;
 				connBar.classList.add('offline');
+				connBar.classList.remove('relay');
+				connStateText.classList.remove('relay');
 				connStateText.textContent = '连接已断开';
 				connSubTag.textContent = '通道已关闭';
 				disconnectBtn.textContent = '返回大厅';
@@ -961,8 +1111,9 @@
 			}
 
 			function cleanupConn(notifyClose) {
-				clearInterval(pollTimer); pollTimer = null;
+				clearTimeout(pollTimer); pollTimer = null;
 				clearInterval(expireTimer); expireTimer = null;
+				clearTimeout(iceFlushTimer); iceFlushTimer = null; iceBuf = [];
 				if (notifyClose && curRoom) apiSignal({ action: 'close' }).catch(function() {});
 				if (currentSend) { currentSend.aborted = true; currentSend.reason = '连接已断开'; }
 				if (activeSendAbort) activeSendAbort();
@@ -998,14 +1149,50 @@
 				});
 			}
 
+			// 批量上报 ICE 候选：逐个上报会在握手瞬间产生十几个请求，容易触发主机 CC 防护
+			function queueIce(cand) {
+				if (!cand || !curRoom) return;
+				iceBuf.push(cand);
+				if (iceFlushTimer) return;
+				iceFlushTimer = setTimeout(flushIce, 700);
+			}
+
+			function flushIce() {
+				iceFlushTimer = null;
+				if (!iceBuf.length) return;
+				var batch = iceBuf.splice(0, iceBuf.length);
+				if (!curRoom) return;
+				apiSignal({ action: 'signal', ice: batch }).catch(function() {});
+			}
+
+			async function ensureIceServers() {
+				if (lanOnly) {
+					ICE_SERVERS = [];
+					hasServerTurn = false;
+					syncLanModeUI();
+					return ICE_SERVERS;
+				}
+				try {
+					var r = await apiSignal({ action: 'ice' });
+					if (Array.isArray(r.iceServers)) {
+						ICE_SERVERS = r.iceServers;
+						hasServerTurn = !!r.hasTurn;
+						syncLanModeUI();
+					}
+				} catch (e) {
+					ICE_SERVERS = [];
+				}
+				return ICE_SERVERS;
+			}
+
 			function createPeerConnection() {
 				if (typeof RTCPeerConnection === 'undefined') {
 					throw new Error('当前浏览器不支持 WebRTC');
 				}
-				pc = new RTCPeerConnection({ iceServers: [] });
+				pc = new RTCPeerConnection({ iceServers: lanOnly ? [] : ICE_SERVERS });
 				pc.onicecandidate = function(ev) {
-					if (ev.candidate && curRoom && isLanCandidate(ev.candidate.candidate)) {
-						apiSignal({ action: 'signal', ice: ev.candidate.toJSON() }).catch(function() {});
+					if (ev.candidate && curRoom && isUsableCandidate(ev.candidate.candidate)) {
+						queueIce(ev.candidate.toJSON());
 					}
 				};
 				pc.onconnectionstatechange = function() {
@@ -1039,12 +1226,63 @@
 				} catch (e) { return ''; }
 			}
 
+			// 读取当前选中的候选对，判断数据实际走直连还是 TURN 中继
+			function readConnPath() {
+				if (!pc || typeof pc.getStats !== 'function') return Promise.resolve(null);
+				return pc.getStats(null).then(function(report) {
+					var byId = {}, pair = null, selectedId = '';
+					report.forEach(function(s) {
+						byId[s.id] = s;
+						if (s.type === 'transport' && s.selectedCandidatePairId) selectedId = s.selectedCandidatePairId;
+					});
+					pair = selectedId ? (byId[selectedId] || null) : null;
+					if (!pair) {
+						report.forEach(function(s) {
+							if (s.type === 'candidate-pair' && s.selected && s.state === 'succeeded') pair = s;
+						});
+					}
+					if (!pair) return null;
+					var local = byId[pair.localCandidateId] || {};
+					var remote = byId[pair.remoteCandidateId] || {};
+					return {
+						relay: local.candidateType === 'relay' || remote.candidateType === 'relay',
+						protocol: local.protocol || ''
+					};
+				}).catch(function() { return null; });
+			}
+
+			// 在工作台顶部标注实际通路；stats 可能稍晚才就绪，失败时短暂重试
+			function showConnPath(safetyCode, retries) {
+				readConnPath().then(function(info) {
+					if (!info) {
+						if (retries > 0 && pc) setTimeout(function() { showConnPath(safetyCode, retries - 1); }, 700);
+						return;
+					}
+					var isRelay = !!info.relay;
+					var tag = isRelay ? 'TURN 中继' : 'P2P 直连';
+					if (info.protocol) tag += ' · ' + String(info.protocol).toUpperCase();
+					if (safetyCode) tag += ' · DTLS ' + safetyCode;
+					connBar.classList.toggle('relay', isRelay);
+					connStateText.classList.toggle('relay', isRelay);
+					connStateText.textContent = isRelay ? '经 TURN 中继' : '点对点直连';
+					connStateText.title = isRelay
+						? '直连未成功，数据经 TURN 服务器转发；内容仍为端到端加密，中继无法查看'
+						: '两端直接通信，未经过中继服务器';
+					connSubTag.textContent = tag;
+					connSubTag.title = (isRelay ? '经 TURN 中继转发' : '点对点直连')
+						+ (safetyCode ? '；两端校验码一致即证明无中间人劫持' : '');
+					appendMsg('sys', isRelay
+						? '当前经 TURN 中继转发（内容端到端加密，中继无法查看）'
+						: '当前为点对点直连，数据不经过中继');
+				});
+			}
+
 			function bindDataChannel(channel) {
 				dc = channel;
 				dc.binaryType = 'arraybuffer';
 				dc.bufferedAmountLowThreshold = 262144;
 				dc.onopen = function() {
-					clearInterval(pollTimer); pollTimer = null;
+					clearTimeout(pollTimer); pollTimer = null;
 					clearInterval(expireTimer); expireTimer = null;
 					peerDisconnected = false;
 					apiSignal({ action: 'close' }).catch(function() {});
@@ -1052,10 +1290,11 @@
 					document.getElementById('workView').classList.add('show');
 					connBar.classList.remove('offline');
 					connRoomCode.textContent = curRoom;
-					connStateText.textContent = '局域网已直连';
+					connStateText.textContent = '已连接';
 					var safetyCode = computeSafetyCode(pc);
-					connSubTag.textContent = safetyCode ? ('DTLS 校验 ' + safetyCode) : 'LAN P2P · DTLS';
+					connSubTag.textContent = safetyCode ? ('DTLS 校验 ' + safetyCode) : 'P2P · DTLS';
 					connSubTag.title = safetyCode ? '两端显示的 DTLS 安全校验码一致，即证明无中间人劫持' : '';
+					showConnPath(safetyCode, 3);
 					disconnectBtn.textContent = '断开';
 					sendMsgBtn.disabled = false;
 					chatImgBtn.disabled = false;
@@ -1063,7 +1302,7 @@
 					document.getElementById('chatBox').innerHTML = '';
 					document.getElementById('xferList').innerHTML = '<div class="xfer-empty" id="xferEmpty">暂无传输记录</div>';
 					appendMsg('sys', '加密通道已建立，信令已自动销毁');
-					showToast('局域网直连成功');
+					showToast('连接成功');
 				};
 				dc.onclose = function() {
 					if (document.getElementById('workView').classList.contains('show')) {
@@ -1129,6 +1368,7 @@
 						}
 					}, 1000);
 
+					await ensureIceServers();
 					var myPc = createPeerConnection();
 					bindDataChannel(myPc.createDataChannel('lanshare', { ordered: true }));
 					var offer = await myPc.createOffer();
@@ -1137,8 +1377,10 @@
 					await apiSignal({ action: 'signal', offer: sanitizeSdp(offer) });
 
 					var answerSet = false;
-					pollTimer = setInterval(async function() {
-						if (pc !== myPc) return;
+					var pollDelay = POLL_FAST;
+					async function pollHost() {
+						if (pc !== myPc || !curRoom) return;
+						var changed = false;
 						try {
 							var p = await apiSignal({ action: 'poll' });
 							if (pc !== myPc) return;
@@ -1146,15 +1388,17 @@
 								answerSet = true;
 								await myPc.setRemoteDescription(new RTCSessionDescription(sanitizeSdp(p.answer)));
 								document.getElementById('hostWaitTip').textContent = '对方已响应，正在建立直连...';
+								changed = true;
 							}
 							if (Array.isArray(p.ice) && p.ice.length > appliedIce && answerSet) {
 								for (var i = appliedIce; i < p.ice.length; i++) {
 									if (pc !== myPc) return;
-									if (p.ice[i] && isLanCandidate(p.ice[i].candidate)) {
+									if (p.ice[i] && isUsableCandidate(p.ice[i].candidate)) {
 										await myPc.addIceCandidate(new RTCIceCandidate(p.ice[i]));
 									}
 								}
 								appliedIce = p.ice.length;
+								changed = true;
 							}
 						} catch (e) {
 							if (pc !== myPc) return;
@@ -1164,9 +1408,14 @@
 								hostQrWrap.classList.remove('show');
 								document.getElementById('hostShareActs').style.display = 'none';
 								document.getElementById('hostWaitTip').textContent = '配对码已过期，请重新生成';
+								return;
 							}
 						}
-					}, 900);
+						if (pc !== myPc || !curRoom) return;
+						pollDelay = changed ? POLL_FAST : Math.min(pollDelay + POLL_STEP, POLL_MAX);
+						pollTimer = setTimeout(pollHost, pollDelay + Math.floor(Math.random() * 500));
+					}
+					pollHost();
 				} catch (e) {
 					showToast(e.message || '创建失败，请确认当前环境支持 PHP');
 					document.getElementById('hostWaitTip').textContent = '';
@@ -1203,6 +1452,7 @@
 				document.getElementById('joinTip').textContent = '正在建立局域网直连...';
 				try {
 					var res = await apiSignal({ action: 'join' });
+					await ensureIceServers();
 					var myPc = createPeerConnection();
 					myPc.ondatachannel = function(ev) { if (pc === myPc) bindDataChannel(ev.channel); };
 
@@ -1219,7 +1469,7 @@
 						if (Array.isArray(iceList)) {
 							for (var i = appliedIce; i < iceList.length; i++) {
 								if (pc !== myPc) return;
-								if (iceList[i] && isLanCandidate(iceList[i].candidate)) {
+								if (iceList[i] && isUsableCandidate(iceList[i].candidate)) {
 									await myPc.addIceCandidate(new RTCIceCandidate(iceList[i]));
 								}
 							}
@@ -1228,37 +1478,45 @@
 					}
 					if (res.offer) await applyOfferAndAnswer(res.offer, res.hostIce);
 
-					var joinDeadline = Date.now() + 20000;
-					pollTimer = setInterval(async function() {
-						if (pc !== myPc) return;
+					var joinDeadline = Date.now() + 30000;
+					var pollDelay = POLL_FAST;
+					async function pollGuest() {
+						if (pc !== myPc || !curRoom) return;
 						if (Date.now() > joinDeadline && (!dc || dc.readyState !== 'open')) {
 							cleanupConn(false); curRoom = '';
-							document.getElementById('joinTip').textContent = '直连超时，请确认两台设备在同一局域网且未被防火墙拦截';
+							document.getElementById('joinTip').textContent = '直连超时：请确认浏览器未被防火墙拦截；跨网络失败多为对称 NAT 所致，需配置 TURN 中继';
 							return;
 						}
+						var changed = false;
 						try {
 							var p = await apiSignal({ action: 'poll' });
 							if (pc !== myPc) return;
-							if (p.offer && !offerApplied) await applyOfferAndAnswer(p.offer, p.ice);
+							if (p.offer && !offerApplied) { await applyOfferAndAnswer(p.offer, p.ice); changed = true; }
 							if (offerApplied && Array.isArray(p.ice) && p.ice.length > appliedIce) {
 								for (var i = appliedIce; i < p.ice.length; i++) {
 									if (pc !== myPc) return;
-									if (p.ice[i] && isLanCandidate(p.ice[i].candidate)) {
+									if (p.ice[i] && isUsableCandidate(p.ice[i].candidate)) {
 										await myPc.addIceCandidate(new RTCIceCandidate(p.ice[i]));
 									}
 								}
 								appliedIce = p.ice.length;
+								changed = true;
 							}
 						} catch (e) {
 							if (pc !== myPc) return;
 							if (e && e.status === 404) {
-								clearInterval(pollTimer); pollTimer = null;
+								clearTimeout(pollTimer); pollTimer = null;
 								if (!dc || dc.readyState !== 'open') {
 									document.getElementById('joinTip').textContent = '房间已过期或已关闭，请重新获取配对码';
 								}
+								return;
 							}
 						}
-					}, 900);
+						if (pc !== myPc || !curRoom) return;
+						pollDelay = changed ? POLL_FAST : Math.min(pollDelay + POLL_STEP, POLL_MAX);
+						pollTimer = setTimeout(pollGuest, pollDelay + Math.floor(Math.random() * 500));
+					}
+					pollGuest();
 				} catch (e) {
 					showToast(e.message || '加入失败');
 					document.getElementById('joinTip').textContent = e.message || '加入失败';
@@ -1816,7 +2074,7 @@
 			}
 			window.addEventListener('beforeunload', function() {
 				if (curRoom && navigator.sendBeacon) {
-					navigator.sendBeacon('./signal.php', new Blob([JSON.stringify({ action: 'close', room: curRoom, client: clientId })], { type: 'application/json' }));
+					navigator.sendBeacon(SIGNAL_URL, new Blob([JSON.stringify({ action: 'close', room: curRoom, client: clientId })], { type: 'application/json' }));
 				}
 				cleanupConn(false);
 			});

@@ -1,7 +1,7 @@
 <?php
 /**
- * 极简局域网 WebRTC 阅后即焚信令中转接口（安全加固版）
- * 仅暂存几百字节 SDP/ICE 握手数据（60秒自动销毁），绝不中转聊天内容或文件。
+ * 极简 WebRTC 阅后即焚信令与动态 TURN 凭证接口（安全加固版）
+ * 仅暂存几百字节 SDP/ICE 握手数据（60秒自动销毁）及按需签发短期 TURN 凭证，绝不中转聊天内容或文件。
  */
 header('Content-Type: application/json; charset=utf-8');
 header('X-Content-Type-Options: nosniff');
@@ -11,7 +11,7 @@ header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
 
 function out($arr, $code = 200) {
     http_response_code($code);
-    echo json_encode($arr, JSON_UNESCAPED_UNICODE);
+    echo json_encode($arr, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     exit;
 }
 
@@ -41,11 +41,15 @@ if (!is_dir($sigDir)) {
     @mkdir($sigDir, 0700, true);
 }
 
-// 清理超过 60 秒的过期信令与限流文件，并统计活跃房间数
+// 清理超过 60 秒的过期信令与限流文件（保留短期 TURN API 缓存文件），并统计活跃房间数
 $now = time();
 $activeFiles = 0;
 foreach (glob($sigDir . DIRECTORY_SEPARATOR . '*.json') ?: [] as $f) {
     $base = basename($f);
+    if ($base === 'turn_cache.json') {
+        if ($now - @filemtime($f) > 600) @unlink($f);
+        continue;
+    }
     if ($now - @filemtime($f) > 60) {
         @unlink($f);
     } elseif (strpos($base, 'rl_') !== 0) {
@@ -92,14 +96,148 @@ if (!is_array($req)) {
 }
 
 $action = isset($req['action']) ? (string)$req['action'] : '';
-$room   = isset($req['room']) ? strtoupper((string)$req['room']) : '';
 $client = isset($req['client']) ? strtolower((string)$req['client']) : '';
 
-if (!preg_match('/^[A-Z0-9]{6}$/', $room)) {
-    out(['ok' => false, 'msg' => '配对码格式无效（需 6 位字母/数字）'], 400);
-}
 if (!preg_match('/^[a-z0-9]{8,32}$/', $client)) {
     out(['ok' => false, 'msg' => '客户端标识无效'], 400);
+}
+
+/**
+ * 动态生成时效性 ICE/TURN 配置（零硬编码公共泄露凭证）
+ * 优先顺序：
+ *  1) turn_config.php 或环境变量中的自建 coturn HMAC-SHA1 时效性凭证
+ *  2) turn_config.php 或环境变量中的第三方 TURN REST API 服务端代理（短期缓存）
+ *  3) 仅公共 STUN（无泄露风险）
+ */
+function buildDynamicIceServers($client, $sigDir, $now) {
+    $cfg = [
+        'stun' => [
+            'stun:stun.cloudflare.com:3478',
+            'stun:stun.l.google.com:19302',
+        ],
+        'coturn'   => ['urls' => [], 'secret' => '', 'ttl' => 600],
+        'rest_api' => ['url' => '', 'auth_header' => '', 'method' => 'GET', 'post_body' => '', 'cache_ttl' => 180],
+    ];
+
+    $localCfgFile = __DIR__ . '/turn_config.php';
+    if (is_file($localCfgFile) && !is_link($localCfgFile)) {
+        $loaded = @include $localCfgFile;
+        if (is_array($loaded)) {
+            if (!empty($loaded['stun']) && is_array($loaded['stun'])) $cfg['stun'] = $loaded['stun'];
+            if (!empty($loaded['coturn']) && is_array($loaded['coturn'])) $cfg['coturn'] = array_merge($cfg['coturn'], $loaded['coturn']);
+            if (!empty($loaded['rest_api']) && is_array($loaded['rest_api'])) $cfg['rest_api'] = array_merge($cfg['rest_api'], $loaded['rest_api']);
+        }
+    }
+
+    // 环境变量覆盖（方便 Docker / 云托管无文件部署）
+    $envUrls = getenv('LANSHARE_TURN_URLS');
+    $envSecret = getenv('LANSHARE_TURN_SECRET');
+    if ($envUrls && $envSecret) {
+        $cfg['coturn']['urls'] = array_values(array_filter(array_map('trim', explode(',', $envUrls))));
+        $cfg['coturn']['secret'] = trim($envSecret);
+        $envTtl = (int)getenv('LANSHARE_TURN_TTL');
+        if ($envTtl >= 60 && $envTtl <= 86400) $cfg['coturn']['ttl'] = $envTtl;
+    }
+    $envApiUrl = getenv('LANSHARE_TURN_API_URL');
+    if ($envApiUrl) {
+        $cfg['rest_api']['url'] = trim($envApiUrl);
+        $envAuth = getenv('LANSHARE_TURN_API_AUTH');
+        if ($envAuth) $cfg['rest_api']['auth_header'] = trim($envAuth);
+    }
+
+    $servers = [];
+    foreach ($cfg['stun'] as $stunUrl) {
+        if (is_string($stunUrl) && stripos($stunUrl, 'stun:') === 0) {
+            $servers[] = ['urls' => $stunUrl];
+        }
+    }
+    $hasTurn = false;
+
+    // 方式 A：自建 coturn TURN REST API (HMAC-SHA1 短期凭证)
+    if (!empty($cfg['coturn']['urls']) && !empty($cfg['coturn']['secret'])) {
+        $ttl = max(60, min(3600, (int)$cfg['coturn']['ttl']));
+        $username = ($now + $ttl) . ':' . substr($client, 0, 12);
+        $credential = base64_encode(hash_hmac('sha1', $username, (string)$cfg['coturn']['secret'], true));
+        $servers[] = [
+            'urls'       => array_values($cfg['coturn']['urls']),
+            'username'   => $username,
+            'credential' => $credential,
+        ];
+        $hasTurn = true;
+    } elseif (!empty($cfg['rest_api']['url'])) {
+        // 方式 B：第三方 TURN REST API 服务端代理（短期文件缓存，API Key 不下发给前端）
+        $cacheFile = $sigDir . DIRECTORY_SEPARATOR . 'turn_cache.json';
+        $cacheTtl = max(30, min(600, (int)$cfg['rest_api']['cache_ttl']));
+        $turnList = null;
+        if (is_file($cacheFile) && ($now - @filemtime($cacheFile) < $cacheTtl)) {
+            $cached = json_decode((string)@file_get_contents($cacheFile), true);
+            if (is_array($cached) && !empty($cached)) $turnList = $cached;
+        }
+        if ($turnList === null) {
+            $headers = ["Accept: application/json\r\n"];
+            if (!empty($cfg['rest_api']['auth_header'])) {
+                $headers[] = trim($cfg['rest_api']['auth_header']) . "\r\n";
+            }
+            $method = strtoupper((string)$cfg['rest_api']['method']) === 'POST' ? 'POST' : 'GET';
+            $opts = [
+                'http' => [
+                    'method'  => $method,
+                    'timeout' => 3,
+                    'header'  => implode('', $headers) . ($method === 'POST' ? "Content-Type: application/json\r\n" : ''),
+                    'content' => $method === 'POST' ? (string)$cfg['rest_api']['post_body'] : '',
+                ],
+                'ssl' => [
+                    'verify_peer'      => true,
+                    'verify_peer_name' => true,
+                ],
+            ];
+            $respRaw = @file_get_contents($cfg['rest_api']['url'], false, stream_context_create($opts));
+            if (is_string($respRaw) && $respRaw !== '') {
+                $parsed = json_decode($respRaw, true);
+                if (is_array($parsed)) {
+                    // 兼容 Metered（直接返回数组）与 Cloudflare Calls（返回 { iceServers: [...] }）
+                    $candList = isset($parsed['iceServers'])
+                        ? (isset($parsed['iceServers'][0]) ? $parsed['iceServers'] : [$parsed['iceServers']])
+                        : $parsed;
+                    if (is_array($candList) && !empty($candList)) {
+                        $validTurn = [];
+                        foreach ($candList as $entry) {
+                            if (is_array($entry) && !empty($entry['urls'])) {
+                                $validTurn[] = $entry;
+                            }
+                        }
+                        if (!empty($validTurn)) {
+                            $turnList = $validTurn;
+                            @file_put_contents($cacheFile, json_encode($validTurn), LOCK_EX);
+                            @chmod($cacheFile, 0600);
+                        }
+                    }
+                }
+            }
+        }
+        if (is_array($turnList)) {
+            foreach ($turnList as $entry) {
+                $servers[] = $entry;
+                $urlsStr = is_array($entry['urls']) ? implode(',', $entry['urls']) : (string)$entry['urls'];
+                if (stripos($urlsStr, 'turn:') !== false || stripos($urlsStr, 'turns:') !== false) {
+                    $hasTurn = true;
+                }
+            }
+        }
+    }
+
+    return ['iceServers' => $servers, 'hasTurn' => $hasTurn];
+}
+
+// 动态按需下发 ICE 配置（无需房间号，仅同源 POST + 客户端标识）
+if ($action === 'ice') {
+    $res = buildDynamicIceServers($client, $sigDir, $now);
+    out(['ok' => true, 'iceServers' => $res['iceServers'], 'hasTurn' => $res['hasTurn']]);
+}
+
+$room = isset($req['room']) ? strtoupper((string)$req['room']) : '';
+if (!preg_match('/^[A-Z0-9]{6}$/', $room)) {
+    out(['ok' => false, 'msg' => '配对码格式无效（需 6 位字母/数字）'], 400);
 }
 
 $file = $sigDir . DIRECTORY_SEPARATOR . $room . '.json';
@@ -150,6 +288,11 @@ if ($action === 'create') {
         out(['ok' => false, 'msg' => '当前活跃房间过多，请稍后再试'], 429);
     }
     if (is_file($file) && ($now - @filemtime($file) <= 60)) {
+        // 幂等兼容：若同一客户端因网络抖动重试创建同一房间，直接返回成功
+        $existing = json_decode((string)@file_get_contents($file), true);
+        if (is_array($existing) && ($existing['host'] ?? '') === $client) {
+            out(['ok' => true, 'room' => $room]);
+        }
         out(['ok' => false, 'msg' => '该配对码已被占用，请重试'], 409);
     }
     $data = [
@@ -221,22 +364,62 @@ if (!$isHost && !$isGuest) {
     out(['ok' => false, 'msg' => '无权访问该房间'], 403);
 }
 
-function isLanCandidate($candStr) {
-    if (!is_string($candStr) || !preg_match('/\btyp\s+host\b/i', $candStr)) return false;
-    $parts = preg_split('/\s+/', trim($candStr));
-    $ip = isset($parts[4]) ? $parts[4] : '';
-    if ($ip === '') return false;
-    if (preg_match('/^[a-z0-9-]+\.local$/i', $ip)) return true;
-    if (preg_match('/^(10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|127\.\d{1,3}\.\d{1,3}|169\.254\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3})$/', $ip)) return true;
-    if (preg_match('/^(::1|(fe80|fc[0-9a-f]{2}|fd[0-9a-f]{2}):[0-9a-f:]+)$/i', $ip)) return true;
+/**
+ * 严格校验 ICE 候选地址与端口：
+ * - 允许标准 IPv4/IPv6 与浏览器 mDNS .local 主机名
+ * - 拒绝任意外部域名、回环地址（127.0.0.0/8, ::1）、未指定地址（0.0.0.0, ::）、链路本地（169.254.x.x）与组播地址
+ * - 防止恶意对端注入任意域名或回环地址诱导浏览器探测
+ */
+function isSafeCandidateAddress($addr) {
+    $addr = trim($addr);
+    if ($addr === '') return false;
+    // 允许 mDNS .local（如 uuid.local）
+    if (preg_match('/^[a-z0-9-]{1,63}\.local$/i', $addr)) return true;
+    // 必须是合法 IPv4 或 IPv6，拒绝任意公网域名注入
+    if (filter_var($addr, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
+        $ipLong = ip2long($addr);
+        if ($ipLong === false) return false;
+        $first = ($ipLong >> 24) & 0xff;
+        $second = ($ipLong >> 16) & 0xff;
+        // 拒绝 0.0.0.0/8, 127.0.0.0/8 (回环), 169.254.0.0/16 (链路本地), 224.0.0.0/4+ (组播/保留)
+        if ($first === 0 || $first === 127 || ($first === 169 && $second === 254) || $first >= 224) {
+            return false;
+        }
+        return true;
+    }
+    if (filter_var($addr, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6)) {
+        $bin = @inet_pton($addr);
+        if ($bin === false) return false;
+        // 拒绝 :: (未指定), ::1 (回环), ff00::/8 (组播)
+        if ($bin === str_repeat("\0", 16)) return false;
+        if ($bin === str_repeat("\0", 15) . "\x01") return false;
+        if (ord($bin[0]) === 0xff) return false;
+        return true;
+    }
     return false;
+}
+
+function isValidCandidate($candStr) {
+    if (!is_string($candStr) || $candStr === '' || strlen($candStr) > 1024) return false;
+    $parts = preg_split('/\s+/', trim($candStr));
+    if (count($parts) < 8) return false;
+    if (stripos($parts[0], 'candidate:') !== 0) return false;
+    $proto = strtolower($parts[2]);
+    if ($proto !== 'udp' && $proto !== 'tcp') return false;
+    if (!ctype_digit($parts[5])) return false;
+    $port = (int)$parts[5];
+    if ($port < 1 || $port > 65535) return false;
+    if (strtolower($parts[6]) !== 'typ') return false;
+    $typ = strtolower($parts[7]);
+    if (!in_array($typ, ['host', 'srflx', 'prflx', 'relay'], true)) return false;
+    return isSafeCandidateAddress($parts[4]);
 }
 
 function sanitizeSdpText($sdp) {
     $lines = preg_split('/\r?\n/', $sdp);
     $out = [];
     foreach ($lines as $line) {
-        if (stripos($line, 'a=candidate:') === 0 && !isLanCandidate(substr($line, 2))) {
+        if (stripos($line, 'a=candidate:') === 0 && !isValidCandidate(substr($line, 2))) {
             continue;
         }
         $out[] = $line;
@@ -257,36 +440,74 @@ function validIce($obj) {
         && isset($obj['candidate'])
         && is_string($obj['candidate'])
         && strlen($obj['candidate']) <= 1024
-        && isLanCandidate($obj['candidate']);
+        && isValidCandidate($obj['candidate']);
+}
+
+/**
+ * 幂等追加 ICE 候选（上限 80 条，自动去重；满载时优先保护 relay 候选不被挤掉）
+ */
+function appendIceCandidates(&$bucket, $iceList, $limit = 80) {
+    $existing = [];
+    foreach ($bucket as $item) {
+        if (isset($item['candidate'])) $existing[$item['candidate']] = true;
+    }
+    $dropped = 0;
+    foreach ($iceList as $ice) {
+        if (!validIce($ice)) continue;
+        $candStr = $ice['candidate'];
+        // 幂等去重：重试不会重复占用配额
+        if (isset($existing[$candStr])) continue;
+
+        $entry = [
+            'candidate'     => $candStr,
+            'sdpMid'        => isset($ice['sdpMid']) ? (string)$ice['sdpMid'] : null,
+            'sdpMLineIndex' => isset($ice['sdpMLineIndex']) ? (int)$ice['sdpMLineIndex'] : null
+        ];
+
+        if (count($bucket) < $limit) {
+            $bucket[] = $entry;
+            $existing[$candStr] = true;
+        } else {
+            // 若新候选为 relay，替换掉一条较早的非 relay 候选，确保 TURN 兜底不被静默挤掉
+            $isRelay = (bool)preg_match('/\btyp\s+relay\b/i', $candStr);
+            $replaced = false;
+            if ($isRelay) {
+                for ($k = 0; $k < count($bucket); $k++) {
+                    if (!preg_match('/\btyp\s+relay\b/i', $bucket[$k]['candidate'])) {
+                        unset($existing[$bucket[$k]['candidate']]);
+                        $bucket[$k] = $entry;
+                        $existing[$candStr] = true;
+                        $replaced = true;
+                        break;
+                    }
+                }
+            }
+            if (!$replaced) $dropped++;
+        }
+    }
+    return $dropped;
 }
 
 if ($action === 'signal') {
+    $iceList = [];
+    if (isset($req['ice'])) {
+        $iceList = (is_array($req['ice']) && isset($req['ice'][0])) ? $req['ice'] : [$req['ice']];
+    }
+    $dropped = 0;
     if ($isHost) {
         if (isset($req['offer']) && validSdp($req['offer'], 'offer')) {
             $data['offer'] = ['type' => 'offer', 'sdp' => sanitizeSdpText($req['offer']['sdp'])];
         }
-        if (isset($req['ice']) && validIce($req['ice']) && count($data['hostIce']) < 40) {
-            $data['hostIce'][] = [
-                'candidate'     => $req['ice']['candidate'],
-                'sdpMid'        => isset($req['ice']['sdpMid']) ? (string)$req['ice']['sdpMid'] : null,
-                'sdpMLineIndex' => isset($req['ice']['sdpMLineIndex']) ? (int)$req['ice']['sdpMLineIndex'] : null
-            ];
-        }
+        $dropped = appendIceCandidates($data['hostIce'], $iceList, 80);
     } else {
         if (isset($req['answer']) && validSdp($req['answer'], 'answer')) {
             $data['answer'] = ['type' => 'answer', 'sdp' => sanitizeSdpText($req['answer']['sdp'])];
         }
-        if (isset($req['ice']) && validIce($req['ice']) && count($data['guestIce']) < 40) {
-            $data['guestIce'][] = [
-                'candidate'     => $req['ice']['candidate'],
-                'sdpMid'        => isset($req['ice']['sdpMid']) ? (string)$req['ice']['sdpMid'] : null,
-                'sdpMLineIndex' => isset($req['ice']['sdpMLineIndex']) ? (int)$req['ice']['sdpMLineIndex'] : null
-            ];
-        }
+        $dropped = appendIceCandidates($data['guestIce'], $iceList, 80);
     }
     $save($data);
     flock($fp, LOCK_UN); fclose($fp);
-    out(['ok' => true]);
+    out(['ok' => true, 'dropped' => $dropped]);
 }
 
 if ($action === 'poll') {
