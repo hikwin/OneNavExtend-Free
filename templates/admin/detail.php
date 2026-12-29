@@ -418,12 +418,13 @@ $base_href = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/'
 			flex: 1;
 			max-width: 1180px;
 			width: 100%;
-			margin: 26px auto 44px;
+			margin: 26px auto 20px;
 			padding: 0 24px;
 			display: grid;
 			grid-template-columns: minmax(0, 1fr) 310px;
 			gap: 24px;
 			align-items: start;
+			align-content: start;
 		}
 		.main-col {
 			display: flex;
@@ -437,6 +438,11 @@ $base_href = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/'
 			gap: 20px;
 			position: sticky;
 			top: 80px;
+		}
+		.detail-footer-slot {
+			grid-column: 1 / -1;
+			text-align: center;
+			overflow: hidden;
 		}
 		.panel {
 			background: var(--surface);
@@ -910,7 +916,7 @@ $base_href = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/'
 						$r_title = htmlspecialchars($rel['title'], ENT_QUOTES, 'UTF-8', false);
 						$r_desc = format_card_description($rel['description'], '暂无站点描述');
 						$r_ico = htmlspecialchars(geticourl($IconAPI, $rel), ENT_QUOTES, 'UTF-8');
-						$r_href = get_click_url($rel['id'], $u);
+						$r_href = htmlspecialchars(geturl($rel), ENT_QUOTES, 'UTF-8');
 					?>
 					<a href="<?php echo $r_href; ?>" class="rel-card">
 						<div class="rel-ico">
@@ -936,7 +942,7 @@ $base_href = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/'
 					<?php $rank = 1; foreach ($hot_links as $hot) {
 						$h_title = htmlspecialchars($hot['title'], ENT_QUOTES, 'UTF-8', false);
 						$h_ico = htmlspecialchars(geticourl($IconAPI, $hot), ENT_QUOTES, 'UTF-8');
-						$h_href = get_click_url($hot['id'], $u);
+						$h_href = htmlspecialchars(geturl($hot), ENT_QUOTES, 'UTF-8');
 					?>
 					<a href="<?php echo $h_href; ?>" class="hot-item">
 						<span class="hot-rank"><?php echo $rank++; ?></span>
@@ -965,6 +971,13 @@ $base_href = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/'
 			</section>
 			<?php } ?>
 		</aside>
+
+		<?php
+		$click_footer = getconfig("click_footer");
+		if ($click_footer != '' && ($Diy === '1' || $userdb['Level'] == '999')) {
+			echo '<div class="detail-footer-slot">' . htmlspecialchars_decode(base64_decode($click_footer)) . '</div>';
+		}
+		?>
 	</main>
 
 	<footer class="footer">

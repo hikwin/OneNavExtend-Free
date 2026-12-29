@@ -42,6 +42,9 @@ if($udb->get("config","Value",["Name"=>'apply']) == 1 ){
             <dd <?php if($page == 'add_link'){ echo 'class="layui-this"';} ?>><a href="./index.php?c=admin&page=add_link&u=<?php echo $u; ?>"><i class="layui-icon layui-icon-add-circle-fine"></i> 添加链接</a></dd>
             <dd <?php if($page == 'imp_link'){ echo 'class="layui-this"';} ?>><a href="./index.php?c=admin&page=imp_link&u=<?php echo $u; ?>"><i class="layui-icon layui-icon-upload-drag"></i> 书签管理</a></dd>
             <dd <?php if($page == 'add_quick_sm'){ echo 'class="layui-this"';} ?>><a href="./index.php?c=admin&page=add_quick_sm&u=<?php echo $u; ?>"><i class="layui-icon layui-icon-rate-solid"></i> 一键添加</a></dd>
+<?php if($udb->get("user","Level",["User"=>$u]) == 999){ ?>
+            <dd <?php if($page == 'safe_links'){ echo 'class="layui-this"';} ?>><a href="./index.php?c=admin&page=safe_links&u=<?php echo $u; ?>"><i class="layui-icon layui-icon-vercode"></i> 安全链接</a></dd>
+<?php } ?>
           </dl>
         </li>
       </ul>

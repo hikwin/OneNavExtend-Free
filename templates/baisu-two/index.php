@@ -196,7 +196,7 @@ $SBimg = getconfig($config.'SBimg');
 				foreach ($links as $link) {
 					//默认描述
 					$link['description'] = format_card_description($link['description'], '作者很懒，没有填写描述。');
-					$linkURL= $site['urlz']  == 'on' ? $link['url'] : get_click_url($link['id'], $u);
+					$linkURL = geturl($link);
 			?>
 						<div class="list urllist" id="id_<?php echo $link['id']; ?>" data-id="<?php echo $link['id']; ?>" data-url="<?php echo $link['url']; ?>">
 							<a href="<?php echo $linkURL; ?>" target="_blank">

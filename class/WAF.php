@@ -4,7 +4,7 @@ foreach($_POST as $key =>$value){
     //拦截XSS
     if($XSS == 1 ){
         //自定义代码接口不过滤
-        if( ($method ==='edit_root' && $key ==='footer') || ($method ==='edit_homepage' && ($key ==='head'||$key ==='footer' ))  ){
+        if( ($method ==='edit_root' && $key ==='footer') || ($method ==='edit_homepage' && ($key ==='head'||$key ==='footer'||$key ==='click_footer' ))  ){
             continue;
         }
         if(preg_match('/<(iframe|script|body|img|layer|div|meta|style|base|object|input)/i',$value)){

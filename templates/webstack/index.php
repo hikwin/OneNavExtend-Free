@@ -79,7 +79,7 @@
             <div class="row">
                 <?php
                     foreach ($links as $link) {
-                        $linkURL=$site['urlz']  == 'on' ? $link['url'] : get_click_url($link['id'], $u);
+                        $linkURL = geturl($link);
                         //判断是否是私有项目
                         if( $link['property'] == 1 ) {
                             $privacy_class = 'property';

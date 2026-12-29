@@ -573,6 +573,13 @@
 				</div>
 				<?php } ?>
 				
+				<?php
+				$click_footer = getconfig("click_footer");
+				if($click_footer != '' && ($Diy === '1' || $userdb['Level'] == '999')){
+					echo '<div class="click-footer-slot" style="margin-top:18px;text-align:center;overflow:hidden;">' . htmlspecialchars_decode(base64_decode($click_footer)) . '</div>';
+				}
+				?>
+				
 				<div class="footer">
 					<?php if($ICP != ''){echo '<a href="https://beian.miit.gov.cn" target="_blank">'.$ICP.'</a> | ';} ?>
 					&copy;2022 Powered by <a href="https://gitee.com/tznb/OneNav" rel="nofollow" target="_blank">落幕</a>

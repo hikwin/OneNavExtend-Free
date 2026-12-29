@@ -32,8 +32,8 @@ if(!is_login2()){
 //demo(); //演示模式下禁止一些操作!
 function demo(){
     global $method;
-    // 禁止修改主页|账号设置|删除用户|上传书签|导入输入|查登录日志|全局设置|清空数据|设置主题
-    $pattern = "/(edit_homepage|edit_user|user_list_del|upload|imp_link|loginlog_list|edit_root|data_empty|set_theme)/i";
+    // 禁止修改主页|账号设置|删除用户|上传书签|导入输入|查登录日志|全局设置|清空数据|设置主题|安全链接
+    $pattern = "/(edit_homepage|edit_user|user_list_del|upload|imp_link|loginlog_list|edit_root|data_empty|set_theme|edit_safe_links)/i";
     if ( preg_match($pattern,$method) ) { msg(-1010,'演示站禁止此操作!'.($method=="set_theme" ?"看主题效果请点击>预览":""));}
 }
 
@@ -1033,6 +1033,9 @@ function edit_homepage(){
         Writeconfig('logo',         htmlspecialchars($_POST['logo'],        ENT_QUOTES));//文字logo
         Writeconfig('keywords',     htmlspecialchars($_POST['keywords'],    ENT_QUOTES));//站点关键词
         Writeconfig('footer',       base64_encode($_POST['footer']  ));//底部代码
+        if (isset($_POST['click_footer'])) {
+            Writeconfig('click_footer', base64_encode((string)$_POST['click_footer']));//详情页/过渡页底部代码
+        }
         Writeconfig('head',         base64_encode($_POST['head']    ));//头部代码
         msg(0,$_POST['subtitle']);
     }elseif($layid == '2'){
@@ -1090,6 +1093,82 @@ function edit_rewrite(){
     Writeconfig('rewrite', $rewrite);
     Writeconfig('rewrite_rule', $rule);
     msg(0, 'successful');
+}
+
+//保存安全链接直连设置（仅管理员）
+function edit_safe_links(){
+    is_admin();
+    $sameHost   = ($_POST['safe_same_host'] ?? 'off') === 'on' ? 'on' : 'off';
+    $subdomains = ($_POST['safe_subdomains'] ?? 'off') === 'on' ? 'on' : 'off';
+    $rawRules   = (string)($_POST['safe_url_rules'] ?? '');
+    if(strlen($rawRules) > 16384){
+        msg(-1000, '安全地址规则内容过长（最多 16KB）');
+    }
+    $cleanLines = [];
+    foreach(preg_split('/\r\n|\r|\n/', $rawRules) as $line){
+        $line = trim($line);
+        if($line === ''){ continue; }
+        if(strpos($line, '#') !== 0){
+            if(strlen($line) > 512){
+                msg(-1000, '单条安全规则长度不能超过 512 字符');
+            }
+            if(preg_match('/[\x00-\x1f\x7f\\\\]/', $line)){
+                msg(-1000, '规则包含非法控制字符或反斜杠：' . htmlspecialchars($line, ENT_QUOTES, 'UTF-8'));
+            }
+            if(preg_match('/^(javascript|data|vbscript):/i', $line)){
+                msg(-1000, '不允许添加不安全的协议规则：' . htmlspecialchars($line, ENT_QUOTES, 'UTF-8'));
+            }
+            $collapsed = preg_replace('/\*+/', '*', $line);
+            if(substr_count($collapsed, '*') > 10){
+                msg(-1000, '单条规则通配符 * 数量不能超过 10 个：' . htmlspecialchars($line, ENT_QUOTES, 'UTF-8'));
+            }
+            // 禁止纯通配符主机（如 *、*/*、https://*）意外放行全网（站内相对路径 /... 或 ./... 除外）
+            $isRelRule = (strpos($collapsed, '/') === 0 && strpos($collapsed, '//') !== 0) || strpos($collapsed, './') === 0;
+            if(!$isRelRule){
+                $hostCheck = preg_replace('#^(https?://|//)#i', '', $collapsed);
+                $slashPos = strpos($hostCheck, '/');
+                $authPart = $slashPos === false ? $hostCheck : substr($hostCheck, 0, $slashPos);
+                $authHost = (strpos($authPart, '[') === 0) ? $authPart : explode(':', $authPart, 2)[0];
+                if(trim($authHost, '*.?') === ''){
+                    msg(-1000, '不允许添加放行全网的纯通配符域名规则：' . htmlspecialchars($line, ENT_QUOTES, 'UTF-8'));
+                }
+            }
+        }
+        $cleanLines[] = $line;
+        if(count($cleanLines) > 200){
+            msg(-1000, '安全地址规则最多支持 200 行，请精简后再保存');
+        }
+    }
+    Writeconfig('safe_same_host',  $sameHost);
+    Writeconfig('safe_subdomains', $subdomains);
+    Writeconfig('safe_url_rules',  implode("\n", $cleanLines));
+    get_safe_link_config(null, true);
+    msg(0, '保存成功');
+}
+
+//测试指定 URL 是否命中安全链接直连规则（仅管理员，支持直接用当前表单未保存的配置进行测试）
+function test_safe_link(){
+    is_admin();
+    $testUrl = trim((string)($_POST['test_url'] ?? ''));
+    if($testUrl === '' || strlen($testUrl) > 2048){
+        msg(-1000, '请输入有效的测试链接地址（不超过 2048 字符）');
+    }
+    $rawRules = (string)($_POST['safe_url_rules'] ?? '');
+    if(strlen($rawRules) > 16384){
+        msg(-1000, '安全地址规则内容过长（最多 16KB）');
+    }
+    $override = [
+        'safe_same_host'  => ($_POST['safe_same_host'] ?? 'off') === 'on' ? 'on' : 'off',
+        'safe_subdomains' => ($_POST['safe_subdomains'] ?? 'off') === 'on' ? 'on' : 'off',
+        'safe_url_rules'  => $rawRules
+    ];
+    $res = match_safe_direct_url($testUrl, $override);
+    msgA([
+        'code'   => 0,
+        'safe'   => !empty($res['safe']),
+        'reason' => $res['reason'],
+        'rule'   => $res['rule']
+    ]);
 }
 
 //主题切换

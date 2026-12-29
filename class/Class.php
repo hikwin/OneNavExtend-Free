@@ -233,14 +233,364 @@ if ($count){
     $db->insert('loginlimit',['name'=> $name ,'value'=> $value]);
 }
 }
-//获取URL
+//获取当前站点主机名、端口与根域名（用于安全链接直连判定）
+function get_site_host_info(){
+    static $cached = null;
+    if($cached !== null){ return $cached; }
+    $isHttps = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on')
+        || (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && strtolower((string)$_SERVER['HTTP_X_FORWARDED_PROTO']) === 'https');
+    $defaultPort = $isHttps ? 443 : 80;
+    $rawHost = strtolower(trim((string)($_SERVER['HTTP_HOST'] ?? '')));
+    $host = $rawHost;
+    $port = $defaultPort;
+    if(strpos($host, '[') === 0){
+        // IPv6 host, e.g. [::1]:8088
+        if(preg_match('#^\[([^\]]+)\](?::(\d+))?$#', $rawHost, $m)){
+            $host = $m[1];
+            if(!empty($m[2])){ $port = intval($m[2]); }
+        }else{
+            $host = trim($host, '[]');
+        }
+    }elseif(strpos($host, ':') !== false){
+        list($hPart, $pPart) = explode(':', $host, 2);
+        $host = $hPart;
+        if(ctype_digit($pPart) && intval($pPart) > 0 && intval($pPart) <= 65535){
+            $port = intval($pPart);
+        }
+    }
+    $host = rtrim($host, '.');
+    if($host !== '' && !filter_var($host, FILTER_VALIDATE_IP) && !preg_match('/^[a-z0-9.-]{1,253}$/', $host)){
+        $host = '';
+    }
+    $rootDomain = '';
+    if($host !== '' && $host !== 'localhost' && !filter_var($host, FILTER_VALIDATE_IP) && strpos($host, '.') !== false){
+        $parts = explode('.', $host);
+        $cnt = count($parts);
+        if($cnt >= 2){
+            $lastTwo = $parts[$cnt - 2] . '.' . $parts[$cnt - 1];
+            $multiTlds = [
+                'com.cn','net.cn','org.cn','gov.cn','edu.cn','ac.cn',
+                'co.uk','org.uk','ac.uk','gov.uk',
+                'com.hk','edu.hk','org.hk','com.tw','edu.tw','org.tw',
+                'co.jp','ne.jp','or.jp','com.au','net.au','org.au',
+                'co.kr','com.sg','com.my','com.br','com.mx','co.nz','co.in'
+            ];
+            if($cnt >= 3 && in_array($lastTwo, $multiTlds, true)){
+                $rootDomain = $parts[$cnt - 3] . '.' . $lastTwo;
+            }else{
+                $rootDomain = $lastTwo;
+            }
+        }
+    }
+    $cached = ['host' => $host, 'port' => $port, 'root_domain' => $rootDomain];
+    return $cached;
+}
+
+// 将通配符规则（* / ?）安全转换为正则（防 ReDoS + 可限制主机边界）
+function safe_wildcard_to_regex($pattern, $hostOnly = false){
+    $pattern = preg_replace('/\*+/', '*', (string)$pattern);
+    if(strlen($pattern) > 512 || substr_count($pattern, '*') > 10){
+        return null;
+    }
+    $quoted = preg_quote($pattern, '#');
+    if($hostOnly){
+        // 主机名通配符禁止跨越 / ? # @ : 边界，防止 https://*.hik.win/* 误匹配 https://evil.com/?a=.hik.win/b
+        $regex = str_replace(['\\*', '\\?'], ['[^/?#@:]*', '[^/?#@:]'], $quoted);
+    }else{
+        $regex = str_replace(['\\*', '\\?'], ['.*', '.'], $quoted);
+    }
+    return '#^' . $regex . '$#i';
+}
+
+// 预解析并预编译安全链接规则（含纯域名 O(1) 哈希表、相对路径规则表、分段 URL 规则表）
+function compile_safe_link_rules($rulesRaw){
+    $compiled = [
+        'exact_hosts' => [],
+        'rel_rules'   => [],
+        'url_rules'   => []
+    ];
+    $rulesRaw = (string)$rulesRaw;
+    if($rulesRaw === ''){ return $compiled; }
+
+    $count = 0;
+    foreach(preg_split('/\r\n|\r|\n/', $rulesRaw) as $line){
+        $rule = trim($line);
+        if($rule === '' || strpos($rule, '#') === 0){ continue; }
+        $count++;
+        if($count > 200){ break; }
+        if(strlen($rule) > 512 || preg_match('/[\x00-\x1f\x7f\\\\]/', $rule)){ continue; }
+
+        // A. 站内相对路径规则（/static/* 或 ./static/*）
+        if((strpos($rule, '/') === 0 && strpos($rule, '//') !== 0) || strpos($rule, './') === 0){
+            $normRule = strpos($rule, './') === 0 ? substr($rule, 1) : $rule;
+            $re = safe_wildcard_to_regex($normRule, false);
+            if($re !== null){
+                $compiled['rel_rules'][] = ['raw' => $rule, 're' => $re];
+            }
+            continue;
+        }
+
+        // B. 完整 URL 或无协议地址/纯域名规则
+        $ruleScheme = '';
+        $rest = $rule;
+        if(preg_match('#^(https?)://(.*)$#i', $rule, $m)){
+            $ruleScheme = strtolower($m[1]);
+            $rest = $m[2];
+        }elseif(strpos($rule, '//') === 0){
+            $rest = substr($rule, 2);
+        }
+        if($rest === '' || strpos($rest, '@') !== false){ continue; }
+
+        // 拆分 host(:port) 与 /path?query（支持无斜杠直接带 ? 的写法，同时忽略 #fragment）
+        $hashPos = strpos($rest, '#');
+        if($hashPos !== false){
+            $rest = substr($rest, 0, $hashPos);
+        }
+        $slashPos = strpos($rest, '/');
+        $queryPos = strpos($rest, '?');
+        // 仅当 ? 后含 = 时才视为无斜杠的查询串（避免把主机单字符通配符如 s?.hik.win 误拆成查询串）
+        $isQuerySep = ($queryPos !== false && ($slashPos === false || $queryPos < $slashPos) && strpos($rest, '=', $queryPos) !== false);
+        if($slashPos === false && !$isQuerySep){
+            $ruleAuthority = $rest;
+            $rulePath = '';
+        }elseif($slashPos !== false && !$isQuerySep){
+            $ruleAuthority = substr($rest, 0, $slashPos);
+            $rulePath = substr($rest, $slashPos);
+        }else{
+            $ruleAuthority = substr($rest, 0, $queryPos);
+            $rulePath = '/' . substr($rest, $queryPos);
+        }
+        if($ruleAuthority === ''){ continue; }
+
+        $ruleHost = $ruleAuthority;
+        $rulePort = '';
+        if(strpos($ruleAuthority, '[') === 0){
+            if(preg_match('#^\[([^\]]+)\](?::([0-9*?]+))?$#', $ruleAuthority, $pm)){
+                $ruleHost = strtolower($pm[1]);
+                $rulePort = isset($pm[2]) ? $pm[2] : '';
+            }else{
+                continue;
+            }
+        }elseif(substr_count($ruleAuthority, ':') === 1){
+            list($rh, $rp) = explode(':', $ruleAuthority, 2);
+            $ruleHost = strtolower($rh);
+            $rulePort = $rp;
+        }else{
+            $ruleHost = strtolower($ruleHost);
+        }
+        $ruleHost = rtrim($ruleHost, '.');
+
+        // 禁止纯通配符主机（如 * 或 *.*）放行全网
+        if(trim($ruleHost, '*.?') === ''){ continue; }
+
+        $hostHasWild = (strpos($ruleHost, '*') !== false || strpos($ruleHost, '?') !== false);
+
+        // 纯精确域名规则（无协议、无端口、无路径、无通配符）直接进 O(1) 哈希表
+        if($ruleScheme === '' && $rulePort === '' && $rulePath === '' && !$hostHasWild){
+            if(!isset($compiled['exact_hosts'][$ruleHost])){
+                $compiled['exact_hosts'][$ruleHost] = $rule;
+            }
+            continue;
+        }
+
+        $hostRe = null;
+        if($hostHasWild){
+            $hostRe = safe_wildcard_to_regex($ruleHost, true);
+            if($hostRe === null){ continue; }
+        }
+
+        $portExact = '';
+        $portRe = null;
+        if($rulePort !== ''){
+            if(strpos($rulePort, '*') !== false || strpos($rulePort, '?') !== false){
+                $portRe = safe_wildcard_to_regex($rulePort, true);
+                if($portRe === null){ continue; }
+            }else{
+                $portExact = $rulePort;
+            }
+        }
+
+        $pathRe = null;
+        if($rulePath !== ''){
+            $pathRe = safe_wildcard_to_regex($rulePath, false);
+            if($pathRe === null){ continue; }
+        }
+
+        $compiled['url_rules'][] = [
+            'raw'        => $rule,
+            'scheme'     => $ruleScheme,
+            'host_exact' => $hostHasWild ? '' : $ruleHost,
+            'host_re'    => $hostRe,
+            'port_exact' => $portExact,
+            'port_re'    => $portRe,
+            'path_re'    => $pathRe
+        ];
+    }
+
+    return $compiled;
+}
+
+// 读取安全链接配置与预编译规则（请求内静态缓存，支持覆盖值或重置缓存）
+function get_safe_link_config($override = null, $reset = false){
+    static $cached = null;
+    if($reset){ $cached = null; }
+    if(is_array($override)){
+        $rawRules = (string)($override['safe_url_rules'] ?? '');
+        return [
+            'safe_same_host'  => (($override['safe_same_host'] ?? 'on') === 'on') ? 'on' : 'off',
+            'safe_subdomains' => (($override['safe_subdomains'] ?? 'off') === 'on') ? 'on' : 'off',
+            'safe_url_rules'  => $rawRules,
+            'compiled'        => compile_safe_link_rules($rawRules)
+        ];
+    }
+    if($cached === null){
+        $rawRules = (string)getconfig('safe_url_rules', '');
+        $cached = [
+            'safe_same_host'  => (string)getconfig('safe_same_host', 'on') === 'off' ? 'off' : 'on',
+            'safe_subdomains' => (string)getconfig('safe_subdomains', 'off') === 'on' ? 'on' : 'off',
+            'safe_url_rules'  => $rawRules,
+            'compiled'        => compile_safe_link_rules($rawRules)
+        ];
+    }
+    return $cached;
+}
+
+// 判断链接是否命中安全链接直连规则，返回详细匹配信息
+function match_safe_direct_url($url, $overrideConfig = null){
+    $url = trim((string)$url);
+    if($url === ''){
+        return ['safe' => false, 'reason' => '链接为空', 'rule' => ''];
+    }
+    // 拦截控制字符（防 CRLF 响应头注入）及反斜杠（防 PHP parse_url 与浏览器解析差异绕过如 https://evil.com\@hik.win）
+    if(preg_match('/[\x00-\x1f\x7f\\\\]/', $url)){
+        return ['safe' => false, 'reason' => '链接包含非法控制字符或反斜杠', 'rule' => ''];
+    }
+    if(preg_match('/^(javascript|data|vbscript):/i', $url)){
+        return ['safe' => false, 'reason' => '不支持的协议', 'rule' => ''];
+    }
+
+    $cfg = get_safe_link_config($overrideConfig);
+    $compiled = $cfg['compiled'];
+    $site = get_site_host_info();
+
+    // 1. 相对路径（如 /static/tools/ 或 ./static/tools/）
+    $isRelative = (strpos($url, '/') === 0 && strpos($url, '//') !== 0)
+        || strpos($url, './') === 0
+        || strpos($url, '../') === 0;
+    if($isRelative){
+        if(preg_match('#(^|/)\.\.(/|$)#', $url)){
+            return ['safe' => false, 'reason' => '相对路径包含上级目录跳转', 'rule' => ''];
+        }
+        if($cfg['safe_same_host'] === 'on'){
+            return ['safe' => true, 'reason' => '命中本站地址（相对路径）', 'rule' => '本站地址直连'];
+        }
+        $normRel = strpos($url, './') === 0 ? substr($url, 1) : $url;
+        foreach($compiled['rel_rules'] as $rr){
+            if(preg_match($rr['re'], $normRel)){
+                return ['safe' => true, 'reason' => '命中自定义通配符规则', 'rule' => $rr['raw']];
+            }
+        }
+        return ['safe' => false, 'reason' => '未命中安全链接规则', 'rule' => ''];
+    }
+
+    // 2. 协议相对 URL（//example.com/...）补全协议
+    $parseTarget = strpos($url, '//') === 0 ? 'https:' . $url : $url;
+    $parts = @parse_url($parseTarget);
+    if(!is_array($parts) || empty($parts['host'])){
+        return ['safe' => false, 'reason' => '无法解析的网址格式', 'rule' => ''];
+    }
+    // 拦截带 user:pass@ 的 URL（防 https://hik.win@evil.com 类权威部分混淆）
+    if(isset($parts['user']) || isset($parts['pass'])){
+        return ['safe' => false, 'reason' => '包含认证信息的链接不自动视为安全直连', 'rule' => ''];
+    }
+    $scheme = strtolower((string)($parts['scheme'] ?? ''));
+    if($scheme !== 'http' && $scheme !== 'https'){
+        return ['safe' => false, 'reason' => '非 HTTP/HTTPS 链接', 'rule' => ''];
+    }
+
+    $host = rtrim(strtolower((string)$parts['host']), '.');
+    $hostCheck = trim($host, '[]');
+    if($host === '' || (!filter_var($hostCheck, FILTER_VALIDATE_IP) && !preg_match('/^[a-z0-9.-]{1,253}$/', $host))){
+        return ['safe' => false, 'reason' => '无效的主机名格式', 'rule' => ''];
+    }
+    $portNum = isset($parts['port']) ? intval($parts['port']) : 0;
+    $effectivePort = $portNum > 0 ? $portNum : ($scheme === 'https' ? 443 : 80);
+    $actualPortStr = (string)$effectivePort;
+    $path = isset($parts['path']) && $parts['path'] !== '' ? $parts['path'] : '/';
+    $query = (isset($parts['query']) && $parts['query'] !== '') ? '?' . $parts['query'] : '';
+    $pathQuery = $path . $query;
+
+    // 2.1 本站主地址直连（严格校验主机名与端口，避免非常规端口如 :8443 被误判为同主机）
+    $samePort = ($effectivePort === intval($site['port']))
+        || (in_array($effectivePort, [80, 443], true) && in_array(intval($site['port']), [80, 443], true));
+    $isSameSite = ($site['host'] !== '' && $hostCheck === $site['host'] && $samePort);
+    if($cfg['safe_same_host'] === 'on' && $isSameSite){
+        return ['safe' => true, 'reason' => '命中本站地址（' . $site['host'] . '）', 'rule' => '本站地址直连'];
+    }
+
+    // 2.2 本站子域名直连（同样遵循端口隔离，非常规端口需在自定义规则中显式放行）
+    if($cfg['safe_subdomains'] === 'on' && $samePort && $site['root_domain'] !== ''){
+        $root = $site['root_domain'];
+        $suffix = '.' . $root;
+        if($hostCheck === $root || (strlen($hostCheck) > strlen($suffix) && substr($hostCheck, -strlen($suffix)) === $suffix)){
+            return ['safe' => true, 'reason' => '命中本站子域名（*.' . $root . '）', 'rule' => '本站子域名直连'];
+        }
+    }
+
+    // 2.3 精确域名规则 O(1) 哈希表命中
+    if(isset($compiled['exact_hosts'][$hostCheck])){
+        return ['safe' => true, 'reason' => '命中自定义安全域名规则', 'rule' => $compiled['exact_hosts'][$hostCheck]];
+    }
+
+    // 2.4 站内路径规则（仅同主机同端口时检查）
+    if($isSameSite && !empty($compiled['rel_rules'])){
+        foreach($compiled['rel_rules'] as $rr){
+            if(preg_match($rr['re'], $pathQuery)){
+                return ['safe' => true, 'reason' => '命中本站路径规则', 'rule' => $rr['raw']];
+            }
+        }
+    }
+
+    // 2.5 预编译 URL/通配符规则匹配
+    foreach($compiled['url_rules'] as $ur){
+        if($ur['scheme'] !== '' && $ur['scheme'] !== $scheme){ continue; }
+        if($ur['host_exact'] !== ''){
+            if($ur['host_exact'] !== $hostCheck){ continue; }
+        }elseif(!preg_match($ur['host_re'], $hostCheck)){
+            continue;
+        }
+        if($ur['port_exact'] !== ''){
+            if($ur['port_exact'] !== $actualPortStr){ continue; }
+        }elseif($ur['port_re'] !== null && !preg_match($ur['port_re'], $actualPortStr)){
+            continue;
+        }
+        if($ur['path_re'] === null || preg_match($ur['path_re'], $pathQuery)){
+            return ['safe' => true, 'reason' => '命中自定义安全地址规则', 'rule' => $ur['raw']];
+        }
+    }
+
+    return ['safe' => false, 'reason' => '未命中安全链接规则，将按站点跳转方式处理', 'rule' => ''];
+}
+
+// 简化判断：是否为安全直连 URL
+function is_safe_direct_url($url){
+    $res = match_safe_direct_url($url);
+    return !empty($res['safe']);
+}
+
+//获取URL（请求内缓存 urlz 避免首页渲染 N 条链接触发 N 次 SQLite 查询）
 function geturl($link){
     global $u;
-if (getconfig('urlz')  == 'on' && empty($link['url_standby'])){
-    return $link['url'];
-}else{
-    return get_click_url($link['id'], $u);
-}}
+    static $urlzCached = null;
+    if($urlzCached === null){
+        $urlzCached = (string)getconfig('urlz');
+    }
+    if (empty($link['url_standby']) && ($urlzCached === 'on' || is_safe_direct_url($link['url'] ?? ''))){
+        return $link['url'];
+    }else{
+        return get_click_url($link['id'], $u);
+    }
+}
 
 //写入配置(如果不存在则创建)
 function Writeconfig($name,$value){

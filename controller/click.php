@@ -66,6 +66,12 @@ if( (( $link['property'] == 0 ) && ($category['property'] == 0 ) && ($fcategory[
     ]);
     //如果更新成功
     if($update) {
+        // 命中安全链接且未配置备用链接时，直接跳转访问（跳过过渡页/详情页/隐私页）
+        if (empty($link['url_standby']) && is_safe_direct_url($link['url'])) {
+            $safeTarget = str_replace(["\r", "\n"], '', trim((string)$link['url']));
+            header('Location: ' . $safeTarget, true, 302);
+            exit;
+        }
         // 详情页模式
         if ($urlz == 'Detail') {
             $site_title = getconfig('title', 'OneNav');
@@ -76,7 +82,7 @@ if( (( $link['property'] == 0 ) && ($category['property'] == 0 ) && ($fcategory[
             }
             $rel_where = ['fid' => $link['fid'], 'id[!]' => $id, 'ORDER' => ['click' => 'DESC', 'weight' => 'DESC'], 'LIMIT' => 6];
             if (!$is_login) { $rel_where['property'] = 0; }
-            $related_links = $db->select('on_links', ['id', 'title', 'description', 'url', 'iconurl', 'click'], $rel_where);
+            $related_links = $db->select('on_links', ['id', 'title', 'description', 'url', 'url_standby', 'iconurl', 'click'], $rel_where);
             // 站内热门排行 (右侧边栏，未登录时同步过滤私有分类及父分类为私有的链接)
             $hot_where = ['id[!]' => $id, 'ORDER' => ['click' => 'DESC', 'weight' => 'DESC'], 'LIMIT' => 6];
             $hot_links = [];
@@ -96,10 +102,10 @@ if( (( $link['property'] == 0 ) && ($category['property'] == 0 ) && ($fcategory[
                 if (!empty($publicCatIds)) {
                     $hot_where['property'] = 0;
                     $hot_where['fid'] = $publicCatIds;
-                    $hot_links = $db->select('on_links', ['id', 'title', 'url', 'iconurl', 'click'], $hot_where);
+                    $hot_links = $db->select('on_links', ['id', 'title', 'url', 'url_standby', 'iconurl', 'click'], $hot_where);
                 }
             } else {
-                $hot_links = $db->select('on_links', ['id', 'title', 'url', 'iconurl', 'click'], $hot_where);
+                $hot_links = $db->select('on_links', ['id', 'title', 'url', 'url_standby', 'iconurl', 'click'], $hot_where);
             }
             // 快捷分类导航 (右侧边栏)
             $cat_where = ['fid' => 0, 'ORDER' => ['weight' => 'DESC'], 'LIMIT' => 16];

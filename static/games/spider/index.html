@@ -85,6 +85,22 @@
 		.pill-btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.16); border-color: #fde047; color: #fde047; }
 		.pill-btn.active { background: #eab308; border-color: #fde047; color: #1a202c; }
 		.pill-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+		.pill-btn[data-tip] { position: relative; }
+		.pill-btn[data-tip]::after {
+			content: attr(data-tip);
+			position: absolute; left: 50%; top: calc(100% + 7px);
+			transform: translateX(-50%) translateY(-4px);
+			background: rgba(15, 23, 42, 0.94); color: #fde047;
+			border: 1px solid rgba(253, 224, 71, 0.35);
+			font-size: 11.5px; font-weight: 600; white-space: nowrap;
+			padding: 4px 10px; border-radius: 6px;
+			box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+			opacity: 0; pointer-events: none; transition: opacity 0.15s, transform 0.15s;
+			z-index: 200;
+		}
+		.pill-btn[data-tip]:hover::after {
+			opacity: 1; transform: translateX(-50%) translateY(0);
+		}
 
 		.hud-strip {
 			display: flex; align-items: center; gap: 14px;
@@ -118,11 +134,11 @@
 		.card {
 			position: absolute; left: 0; width: 100%; height: var(--card-h);
 			border-radius: var(--card-radius);
-			background: #ffffff; color: #111827;
+			background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%); color: #111827;
 			border: 1px solid #cbd5e1;
 			box-shadow: 0 2px 5px rgba(0, 0, 0, 0.28);
 			cursor: grab; transition: box-shadow 0.12s;
-			overflow: hidden; touch-action: none;
+			overflow: hidden; touch-action: none; isolation: isolate;
 		}
 		.card.flipping {
 			animation: cardFlip 0.2s ease-out;
@@ -151,15 +167,50 @@
 		.card.locked { filter: brightness(0.95); }
 
 		.card-top {
-			display: flex; align-items: center; justify-content: space-between;
-			padding: clamp(2px, 0.35vw, 4px) clamp(3px, 0.45vw, 6px) 0;
-			font-size: clamp(11px, 1.45vw, 17px); font-weight: 800; line-height: 1.05;
+			position: absolute; top: clamp(2px, 0.35vw, 4px); left: 2px;
+			width: clamp(13px, 1.45vw, 17px);
+			display: flex; flex-direction: column; align-items: center;
+			font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+			font-size: clamp(11px, 1.3vw, 15px); font-weight: 800;
+			font-variant-numeric: tabular-nums; line-height: 0.96;
+			letter-spacing: -0.05em; pointer-events: none; z-index: 2;
 		}
-		.card-suit-sm { font-size: clamp(10px, 1.3vw, 15px); }
-		.card-center {
-			position: absolute; left: 50%; top: 58%; transform: translate(-50%, -50%);
-			font-size: clamp(18px, 3.2vw, 38px); line-height: 1; opacity: 0.9;
+		.card-suit-sm { font-size: clamp(9px, 1.15vw, 13px); line-height: 0.95; margin-top: 1px; }
+		.card-body {
+			position: absolute; left: 21%; right: 21%; top: 7%; bottom: 7%;
 			pointer-events: none;
+		}
+		.pip {
+			position: absolute; transform: translate(-50%, -50%);
+			font-size: clamp(14px, 2.35vw, 27px); line-height: 1;
+		}
+		.pips-med .pip {
+			font-size: clamp(13px, 2.1vw, 24px);
+		}
+		.pips-dense .pip {
+			font-size: clamp(12px, 1.9vw, 22px);
+		}
+		.pip.flip {
+			transform: translate(-50%, -50%) rotate(180deg);
+		}
+		.pip-ace {
+			position: absolute; left: 50%; top: 50%;
+			transform: translate(-50%, -50%);
+			font-size: clamp(28px, 4.8vw, 58px); line-height: 1;
+		}
+		.card-full-img {
+			width: 100%; height: 100%;
+			padding: 3px; box-sizing: border-box;
+			object-fit: contain; display: block; pointer-events: none;
+		}
+		.card-bottom {
+			position: absolute; right: 2px; bottom: clamp(2px, 0.35vw, 4px);
+			width: clamp(13px, 1.45vw, 17px);
+			display: flex; flex-direction: column; align-items: center;
+			font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+			font-size: clamp(11px, 1.3vw, 15px); font-weight: 800;
+			font-variant-numeric: tabular-nums; line-height: 0.96;
+			letter-spacing: -0.05em; transform: rotate(180deg); pointer-events: none; z-index: 2;
 		}
 
 		/* 拖拽与发牌飞行浮层 */
@@ -187,18 +238,60 @@
 			max-width: 1120px; margin: 0 auto;
 		}
 		.completed-pile {
-			display: flex; align-items: center; pointer-events: auto;
-			min-height: 64px;
+			display: flex; align-items: flex-end; pointer-events: auto;
+			position: relative; padding: 12px 6px 8px; min-height: 92px;
 		}
-		.done-card {
-			width: 48px; height: 66px; border-radius: 6px;
-			background: #fff; border: 1px solid #cbd5e1; color: #111827;
-			box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
-			display: flex; flex-direction: column; align-items: center; justify-content: center;
-			font-weight: 900; font-size: 16px; margin-left: -26px;
+		.done-stack {
+			position: relative; width: 64px; height: 84px;
+			margin-left: -22px; transition: transform 0.16s ease;
+			flex-shrink: 0;
 		}
-		.done-card:first-child { margin-left: 0; }
-		.done-card.red { color: #dc2626; }
+		.done-stack:first-child { margin-left: 0; }
+		.done-stack:hover { transform: translateY(-5px); z-index: 8; }
+		.dc-slice {
+			position: absolute; width: 52px; height: 70px; border-radius: 6px;
+			background: linear-gradient(135deg, #f8fafc 0%, #dbe2ea 100%);
+			border: 1px solid #64748b; box-sizing: border-box;
+		}
+		.dc-slice.s0 { left: 0; bottom: 0; box-shadow: 0 5px 12px rgba(0, 0, 0, 0.55); }
+		.dc-slice.s1 { left: 2px; bottom: 2.5px; }
+		.dc-slice.s2 { left: 4px; bottom: 5px; }
+		.dc-slice.s3 { left: 6px; bottom: 7.5px; }
+		.dc-slice.s4 { left: 8px; bottom: 10px; }
+		.dc-top {
+			position: absolute; left: 10px; bottom: 12.5px;
+			width: 52px; height: 70px; border-radius: 6px;
+			background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
+			border: 1px solid #94a3b8; color: #111827;
+			box-shadow: -1px 2px 4px rgba(0, 0, 0, 0.22);
+			display: flex; align-items: center; justify-content: center;
+			font-weight: 900; box-sizing: border-box; overflow: hidden;
+		}
+		.dc-top img {
+			width: 100%; height: 100%; object-fit: cover; display: block;
+			pointer-events: none;
+		}
+		.done-stack.red .dc-top { color: #dc2626; }
+		.dc-corner {
+			position: absolute; top: 3px; left: 4px;
+			display: flex; flex-direction: column; align-items: center;
+			font-size: 10.5px; line-height: 1.05; font-weight: 900;
+		}
+		.dc-corner-br {
+			position: absolute; bottom: 3px; right: 4px;
+			display: flex; flex-direction: column; align-items: center;
+			font-size: 10.5px; line-height: 1.05; font-weight: 900;
+			transform: rotate(180deg);
+		}
+		.dc-center {
+			font-size: 24px; line-height: 1;
+		}
+		.done-badge {
+			position: absolute; left: 4px; top: -4px; z-index: 9;
+			background: #eab308; color: #111827; font-size: 11px; font-weight: 800;
+			padding: 1px 6px; border-radius: 99px; box-shadow: 0 2px 6px rgba(0,0,0,0.35);
+			white-space: nowrap;
+		}
 
 		.stock-pile {
 			display: flex; align-items: center; pointer-events: auto; cursor: pointer;
@@ -210,7 +303,12 @@
 				repeating-linear-gradient(45deg, rgba(255,255,255,0.14) 0 4px, transparent 4px 8px),
 				linear-gradient(135deg, #2563eb, #1e3a8a);
 			border: 2px solid #f8fafc;
-			box-shadow: 0 3px 9px rgba(0, 0, 0, 0.4);
+			box-shadow:
+				1px 1px 0 #e2e8f0,
+				1px 2px 0 #64748b,
+				2px 3px 0 #f1f5f9,
+				2px 4px 0 #475569,
+				4px 7px 12px rgba(0, 0, 0, 0.45);
 			margin-left: -34px; transition: transform 0.15s;
 		}
 		.stock-pack:first-child { margin-left: 0; }
@@ -260,7 +358,13 @@
 			.pill-btn { height: 29px; padding: 0 9px; font-size: 11.5px; }
 			.hud-strip { padding: 4px 10px; gap: 10px; font-size: 11.5px; }
 			.table-wrap { padding: 4px 4px 110px; }
-			.card-center { display: none; }
+			.card-top { width: 12px; font-size: 10px; }
+			.card-suit-sm { font-size: 8.5px; }
+			.pip { font-size: 10px; }
+			.pips-med .pip { font-size: 9px; }
+			.pips-dense .pip { font-size: 8.5px; }
+			.card-bottom { display: none; }
+			.card-body { top: 7%; bottom: 7%; left: 18%; right: 18%; }
 		}
 	</style>
 </head>
@@ -278,9 +382,15 @@
 
 	<div class="toolbar">
 		<div class="tool-group" id="suitGroup">
-			<button type="button" class="pill-btn active" data-suits="1">初级·单色 ♠</button>
-			<button type="button" class="pill-btn" data-suits="2">中级·双色 ♠♥</button>
-			<button type="button" class="pill-btn" data-suits="4">高级·四色 ♠♥♣♦</button>
+			<button type="button" class="pill-btn active" data-suits="1">单色 ♠</button>
+			<button type="button" class="pill-btn" data-suits="2">双色 ♠♥</button>
+			<button type="button" class="pill-btn" data-suits="4">四色 ♠♥♣♦</button>
+		</div>
+
+		<div class="tool-group" id="diffGroup" title="发牌难度（可与单色/双色/四色自由组合）">
+			<button type="button" class="pill-btn" data-diff="easy">简单·易连牌</button>
+			<button type="button" class="pill-btn active" data-diff="normal">标准·原版</button>
+			<button type="button" class="pill-btn" data-diff="hard">困难·散牌</button>
 		</div>
 
 		<div class="hud-strip">
@@ -291,9 +401,9 @@
 		</div>
 
 		<div class="tool-group">
-			<button type="button" class="pill-btn" id="undoBtn" disabled>↶ 撤销</button>
+			<button type="button" class="pill-btn" id="undoBtn" title="撤销一步（快捷键 Ctrl+Z）" disabled>↶ 撤销</button>
 			<button type="button" class="pill-btn" id="redoBtn" disabled>↷ 重做</button>
-			<button type="button" class="pill-btn" id="hintBtn">💡 提示</button>
+			<button type="button" class="pill-btn" id="hintBtn" title="按 M 键也可以一键提醒" data-tip="按 M 键也可以一键提醒">💡 提示</button>
 			<button type="button" class="pill-btn" id="replayBtn" title="重新挑战当前这副牌">重玩本局</button>
 			<button type="button" class="pill-btn" id="newBtn">新开一局</button>
 		</div>
@@ -305,7 +415,7 @@
 
 	<div class="deck-dock">
 		<div class="completed-pile" id="completedPile" title="已收齐的 K→A 同花套牌"></div>
-		<div class="stock-pile" id="stockPile" title="点击发一轮新牌（10 张）"></div>
+		<div class="stock-pile" id="stockPile" title="点击发一轮新牌（10 张，按 D 键也可发牌）"></div>
 	</div>
 
 	<div id="dragLayer"></div>
@@ -377,6 +487,15 @@
 		function isRed(suit) { return suit === 'h' || suit === 'd'; }
 
 		var suitCount = 1; // 1 | 2 | 4
+		var DIFF_KEY = 'onenav_spider_diff';
+		var dealDiff = 'normal'; // 'easy' | 'normal' | 'hard'
+		try {
+			var savedDiff = localStorage.getItem(DIFF_KEY);
+			if (savedDiff === 'easy' || savedDiff === 'normal' || savedDiff === 'hard') dealDiff = savedDiff;
+		} catch (e) {}
+		document.querySelectorAll('#diffGroup .pill-btn').forEach(function(b) {
+			b.classList.toggle('active', b.getAttribute('data-diff') === dealDiff);
+		});
 		var columns = [];  // 10 columns, each array of { suit, rank, up }
 		var stock = [];    // 5 packs of 10 cards
 		var completed = []; // array of suit chars ('s','h',...)
@@ -570,18 +689,93 @@
 			render();
 		}
 
-		function buildDeck(nSuits) {
+		function shuffleArr(arr) {
+			for (var i = arr.length - 1; i > 0; i--) {
+				var j = Math.floor(Math.random() * (i + 1));
+				var t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+			}
+			return arr;
+		}
+
+		function buildDeck(nSuits, diff) {
 			var suitPool = nSuits === 1 ? ['s','s','s','s','s','s','s','s']
 				: (nSuits === 2 ? ['s','s','s','s','h','h','h','h']
 				: ['s','s','h','h','c','c','d','d']);
 			var deck = [];
+
+			if (diff === 'easy') {
+				// 简单·易连牌：将 8 套 K→A 切为 2~4 张同花降序小段后再洗牌，并确保开局明牌至少有可连对子
+				var chunks = [];
+				suitPool.forEach(function(st) {
+					var r = 13;
+					while (r >= 1) {
+						var len = Math.min(r, 2 + Math.floor(Math.random() * 3));
+						var chunk = [];
+						for (var k = 0; k < len; k++) {
+							chunk.push({ suit: st, rank: r - k, up: false });
+						}
+						chunks.push(chunk);
+						r -= len;
+					}
+				});
+				shuffleArr(chunks);
+				chunks.forEach(function(ch) {
+					ch.forEach(function(card) { deck.push(card); });
+				});
+				// 检查开局 10 张明牌的可连牌对数（点数相差 1，优先同花）
+				var topIdxs = [5, 11, 17, 23, 28, 33, 38, 43, 48, 53];
+				var topSet = {};
+				topIdxs.forEach(function(idx) { topSet[idx] = true; });
+				function countConnectable() {
+					var pairs = 0;
+					for (var a = 0; a < topIdxs.length; a++) {
+						for (var b = a + 1; b < topIdxs.length; b++) {
+							var ca = deck[topIdxs[a]], cb = deck[topIdxs[b]];
+							if (Math.abs(ca.rank - cb.rank) === 1) pairs++;
+						}
+					}
+					return pairs;
+				}
+				var guard = 0;
+				while (countConnectable() < 4 && guard < 12) {
+					guard++;
+					var baseCard = deck[topIdxs[guard % topIdxs.length]];
+					var targetRank = baseCard.rank > 1 ? baseCard.rank - 1 : baseCard.rank + 1;
+					var swapSrc = -1;
+					for (var m = 0; m < deck.length; m++) {
+						if (topSet[m]) continue;
+						if (deck[m].rank === targetRank && deck[m].suit === baseCard.suit) { swapSrc = m; break; }
+					}
+					if (swapSrc < 0) {
+						for (var m2 = 0; m2 < deck.length; m2++) {
+							if (topSet[m2]) continue;
+							if (deck[m2].rank === targetRank) { swapSrc = m2; break; }
+						}
+					}
+					if (swapSrc >= 0) {
+						var dstPos = topIdxs[(guard + 3) % topIdxs.length];
+						var tmp = deck[dstPos]; deck[dstPos] = deck[swapSrc]; deck[swapSrc] = tmp;
+					}
+				}
+				return deck;
+			}
+
 			suitPool.forEach(function(st) {
 				for (var r = 1; r <= 13; r++) deck.push({ suit: st, rank: r, up: false });
 			});
-			// Fisher-Yates 洗牌
-			for (var i = deck.length - 1; i > 0; i--) {
-				var j = Math.floor(Math.random() * (i + 1));
-				var t = deck[i]; deck[i] = deck[j]; deck[j] = t;
+			shuffleArr(deck);
+
+			if (diff === 'hard') {
+				// 困难·散牌：打散约 75% 的相邻同花降序对，增加整理挑战
+				for (var pass = 0; pass < 2; pass++) {
+					for (var i = 0; i < deck.length - 1; i++) {
+						var c1 = deck[i], c2 = deck[i + 1];
+						if (c1.suit === c2.suit && c1.rank === c2.rank + 1 && Math.random() < 0.75) {
+							var swapIdx = Math.floor(Math.random() * deck.length);
+							var tmp2 = deck[i + 1]; deck[i + 1] = deck[swapIdx]; deck[swapIdx] = tmp2;
+						}
+					}
+				}
 			}
 			return deck;
 		}
@@ -592,7 +786,7 @@
 			stopTimer();
 			elapsedSec = 0;
 			document.getElementById('timeVal').textContent = '00:00';
-			var deck = buildDeck(suitCount);
+			var deck = buildDeck(suitCount, dealDiff);
 			columns = [];
 			for (var c = 0; c < 10; c++) columns.push([]);
 			var ptr = 0;
@@ -766,14 +960,67 @@
 		var dragLayer = document.getElementById('dragLayer');
 		var drag = null;
 
+		// 真实扑克牌面渲染（2~10 饱满点数排布 + 标准经典扑克 A♠ / J / Q / K 矢量渲染图像）
+		var SUIT_NAMES = { s: 'spades', h: 'hearts', c: 'clubs', d: 'diamonds' };
+		var COURT_NAMES = { 11: 'jack', 12: 'queen', 13: 'king' };
+		var PIP_LAYOUTS = {
+			2: [[50,16,0],[50,84,1]],
+			3: [[50,15,0],[50,50,0],[50,85,1]],
+			4: [[27,15,0],[73,15,0],[27,85,1],[73,85,1]],
+			5: [[27,15,0],[73,15,0],[50,50,0],[27,85,1],[73,85,1]],
+			6: [[27,14,0],[73,14,0],[27,50,0],[73,50,0],[27,86,1],[73,86,1]],
+			7: [[27,14,0],[73,14,0],[50,32,0],[27,50,0],[73,50,0],[27,86,1],[73,86,1]],
+			8: [[27,14,0],[73,14,0],[50,32,0],[27,50,0],[73,50,0],[50,68,1],[27,86,1],[73,86,1]],
+			9: [[27,12,0],[73,12,0],[27,37,0],[73,37,0],[50,50,0],[27,63,1],[73,63,1],[27,88,1],[73,88,1]],
+			10: [[27,12,0],[73,12,0],[50,25,0],[27,37,0],[73,37,0],[27,63,1],[73,63,1],[50,75,1],[27,88,1],[73,88,1]]
+		};
+
+		var cardFaceCache = {};
+		function getCardFaceHtml(suit, rank) {
+			var key = suit + ':' + rank;
+			if (cardFaceCache[key]) return cardFaceCache[key];
+			var rStr = RANKS[rank], sStr = SUITS[suit];
+			var fallbackHtml =
+				'<div class="card-top"><span>' + rStr + '</span><span class="card-suit-sm">' + sStr + '</span></div>' +
+				'<div class="card-body"><div class="pip-ace">' + (rank === 1 ? sStr : rStr) + '</div></div>' +
+				'<div class="card-bottom"><span>' + rStr + '</span><span class="card-suit-sm">' + sStr + '</span></div>';
+			var cornersHtml =
+				'<div class="card-top"><span>' + rStr + '</span><span class="card-suit-sm">' + sStr + '</span></div>' +
+				'<div class="card-bottom"><span>' + rStr + '</span><span class="card-suit-sm">' + sStr + '</span></div>';
+			var html = '';
+			if (rank === 1 && suit === 's') {
+				html = '<img class="card-full-img" src="./cards/ace_of_spades.png" alt="A♠" draggable="false" onerror="this.parentNode.innerHTML=this.dataset.fb" data-fb="' + fallbackHtml.replace(/"/g, '&quot;') + '">' + cornersHtml;
+			} else if (rank >= 11) {
+				var imgSrc = './cards/' + COURT_NAMES[rank] + '_of_' + SUIT_NAMES[suit] + '.png';
+				html = '<img class="card-full-img" src="' + imgSrc + '" alt="' + rStr + sStr + '" draggable="false" onerror="this.parentNode.innerHTML=this.dataset.fb" data-fb="' + fallbackHtml.replace(/"/g, '&quot;') + '">' + cornersHtml;
+			} else {
+				var body = '';
+				var bodyCls = 'card-body';
+				if (rank === 1) {
+					body = '<div class="pip-ace">' + sStr + '</div>';
+				} else {
+					if (rank === 7 || rank === 8) bodyCls += ' pips-med';
+					else if (rank >= 9) bodyCls += ' pips-dense';
+					var layout = PIP_LAYOUTS[rank] || [];
+					for (var i = 0; i < layout.length; i++) {
+						var pt = layout[i];
+						body += '<span class="pip' + (pt[2] ? ' flip' : '') + '" style="left:' + pt[0] + '%;top:' + pt[1] + '%;">' + sStr + '</span>';
+					}
+				}
+				html =
+					'<div class="card-top"><span>' + rStr + '</span><span class="card-suit-sm">' + sStr + '</span></div>' +
+					'<div class="' + bodyCls + '">' + body + '</div>' +
+					'<div class="card-bottom"><span>' + rStr + '</span><span class="card-suit-sm">' + sStr + '</span></div>';
+			}
+			cardFaceCache[key] = html;
+			return html;
+		}
+
 		function makeCardEl(card) {
 			var el = document.createElement('div');
 			el.className = 'card' + (card.up ? (isRed(card.suit) ? ' red' : '') : ' down');
 			if (card.up) {
-				var rStr = RANKS[card.rank], sStr = SUITS[card.suit];
-				el.innerHTML =
-					'<div class="card-top"><span>' + rStr + '</span><span class="card-suit-sm">' + sStr + '</span></div>' +
-					'<div class="card-center">' + sStr + '</div>';
+				el.innerHTML = getCardFaceHtml(card.suit, card.rank);
 			}
 			return el;
 		}
@@ -790,7 +1037,7 @@
 				var y = 0;
 				// 根据列长度动态压缩牌间距，避免超长列溢出屏幕太远
 				var downGap = compact ? 6 : (col.length > 14 ? 7 : 10);
-				var upGap = compact ? (col.length > 12 ? 15 : 19) : (col.length > 15 ? 20 : 27);
+				var upGap = compact ? (col.length > 12 ? 18 : 22) : (col.length > 15 ? 24 : 32);
 
 				for (var i = 0; i < col.length; i++) {
 					var card = col[i];
@@ -815,12 +1062,28 @@
 			// 底部已收套牌与发牌堆
 			var compEl = document.getElementById('completedPile');
 			compEl.innerHTML = '';
-			completed.forEach(function(st) {
-				var d = document.createElement('div');
-				d.className = 'done-card' + (isRed(st) ? ' red' : '');
-				d.innerHTML = '<span>K</span><span>' + SUITS[st] + '</span>';
-				compEl.appendChild(d);
+			completed.forEach(function(st, idx) {
+				var stack = document.createElement('div');
+				stack.className = 'done-stack' + (isRed(st) ? ' red' : '');
+				stack.title = '第 ' + (idx + 1) + ' 组已收齐（K→A 共 13 张）';
+				stack.innerHTML =
+					'<div class="dc-slice s0"></div>' +
+					'<div class="dc-slice s1"></div>' +
+					'<div class="dc-slice s2"></div>' +
+					'<div class="dc-slice s3"></div>' +
+					'<div class="dc-slice s4"></div>' +
+					'<div class="dc-top">' +
+						'<img src="./cards/king_of_' + SUIT_NAMES[st] + '.png" alt="K' + SUITS[st] + '" draggable="false">' +
+						'<div class="dc-corner"><span>K</span><span>' + SUITS[st] + '</span></div>' +
+					'</div>';
+				compEl.appendChild(stack);
 			});
+			if (completed.length > 0) {
+				var cbd = document.createElement('span');
+				cbd.className = 'done-badge';
+				cbd.textContent = '已收 ' + completed.length + '/8';
+				compEl.appendChild(cbd);
+			}
 
 			var stockEl = document.getElementById('stockPile');
 			stockEl.innerHTML = '';
@@ -883,7 +1146,7 @@
 				selected = null; hintPair = null;
 				// 构建拖拽浮层
 				dragLayer.innerHTML = '';
-				var gap = window.innerWidth < 640 ? 18 : 26;
+				var gap = window.innerWidth < 640 ? 22 : 30;
 				var colEl = tableauEl.children[drag.col];
 				for (var i = drag.idx; i < columns[drag.col].length; i++) {
 					var orig = colEl.children[i];
@@ -961,6 +1224,9 @@
 			}
 		});
 
+		var SUIT_LABELS = { 1: '单色', 2: '双色', 4: '四色' };
+		var DIFF_LABELS = { easy: '简单·易连牌', normal: '标准·原版', hard: '困难·散牌' };
+
 		document.getElementById('suitGroup').addEventListener('click', function(e) {
 			var btn = e.target.closest('.pill-btn');
 			if (!btn) return;
@@ -969,6 +1235,21 @@
 				b.classList.toggle('active', b === btn);
 			});
 			newGame();
+			showToast('已切换：' + SUIT_LABELS[suitCount] + ' · ' + DIFF_LABELS[dealDiff]);
+		});
+
+		document.getElementById('diffGroup').addEventListener('click', function(e) {
+			var btn = e.target.closest('.pill-btn');
+			if (!btn) return;
+			var nextDiff = btn.getAttribute('data-diff');
+			if (nextDiff !== 'easy' && nextDiff !== 'normal' && nextDiff !== 'hard') return;
+			dealDiff = nextDiff;
+			try { localStorage.setItem(DIFF_KEY, dealDiff); } catch (err) {}
+			document.querySelectorAll('#diffGroup .pill-btn').forEach(function(b) {
+				b.classList.toggle('active', b === btn);
+			});
+			newGame();
+			showToast('已切换：' + SUIT_LABELS[suitCount] + ' · ' + DIFF_LABELS[dealDiff]);
 		});
 
 		document.addEventListener('keydown', function(e) {

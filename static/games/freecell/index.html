@@ -153,10 +153,10 @@
 		.card {
 			position: absolute; left: 0; width: 100%; height: var(--card-h);
 			border-radius: var(--card-radius);
-			background: #ffffff; color: #111827;
+			background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%); color: #111827;
 			border: 1px solid #cbd5e1;
 			box-shadow: 0 2px 5px rgba(0, 0, 0, 0.28);
-			cursor: grab; overflow: hidden; touch-action: none;
+			cursor: grab; overflow: hidden; touch-action: none; isolation: isolate;
 		}
 		.slot .card { top: 0; height: 100%; }
 		.card.red { color: #dc2626; }
@@ -168,14 +168,50 @@
 		@keyframes hintPulse { from { transform: translateY(0); } to { transform: translateY(-3px); } }
 
 		.card-top {
-			display: flex; align-items: center; justify-content: space-between;
-			padding: clamp(2px, 0.35vw, 4px) clamp(3px, 0.45vw, 6px) 0;
-			font-size: clamp(11px, 1.5vw, 18px); font-weight: 800; line-height: 1.05;
+			position: absolute; top: clamp(2px, 0.35vw, 4px); left: 2px;
+			width: clamp(13px, 1.45vw, 17px);
+			display: flex; flex-direction: column; align-items: center;
+			font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+			font-size: clamp(11px, 1.3vw, 15px); font-weight: 800;
+			font-variant-numeric: tabular-nums; line-height: 0.96;
+			letter-spacing: -0.05em; pointer-events: none; z-index: 2;
 		}
-		.card-suit-sm { font-size: clamp(10px, 1.35vw, 16px); }
-		.card-center {
-			position: absolute; left: 50%; top: 58%; transform: translate(-50%, -50%);
-			font-size: clamp(18px, 3.3vw, 40px); line-height: 1; opacity: 0.9; pointer-events: none;
+		.card-suit-sm { font-size: clamp(9px, 1.15vw, 13px); line-height: 0.95; margin-top: 1px; }
+		.card-body {
+			position: absolute; left: 21%; right: 21%; top: 7%; bottom: 7%;
+			pointer-events: none;
+		}
+		.pip {
+			position: absolute; transform: translate(-50%, -50%);
+			font-size: clamp(14px, 2.35vw, 27px); line-height: 1;
+		}
+		.pips-med .pip {
+			font-size: clamp(13px, 2.1vw, 24px);
+		}
+		.pips-dense .pip {
+			font-size: clamp(12px, 1.9vw, 22px);
+		}
+		.pip.flip {
+			transform: translate(-50%, -50%) rotate(180deg);
+		}
+		.pip-ace {
+			position: absolute; left: 50%; top: 50%;
+			transform: translate(-50%, -50%);
+			font-size: clamp(28px, 4.8vw, 58px); line-height: 1;
+		}
+		.card-full-img {
+			width: 100%; height: 100%;
+			padding: 3px; box-sizing: border-box;
+			object-fit: contain; display: block; pointer-events: none;
+		}
+		.card-bottom {
+			position: absolute; right: 2px; bottom: clamp(2px, 0.35vw, 4px);
+			width: clamp(13px, 1.45vw, 17px);
+			display: flex; flex-direction: column; align-items: center;
+			font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+			font-size: clamp(11px, 1.3vw, 15px); font-weight: 800;
+			font-variant-numeric: tabular-nums; line-height: 0.96;
+			letter-spacing: -0.05em; transform: rotate(180deg); pointer-events: none; z-index: 2;
 		}
 
 		/* 拖拽与双飞收牌浮层 */
@@ -241,7 +277,13 @@
 			.top-slots { grid-template-columns: repeat(4, 1fr) 26px repeat(4, 1fr); }
 			.king-box { width: 24px; height: 24px; }
 			.king-box svg { width: 16px; height: 16px; }
-			.card-center { display: none; }
+			.card-top { width: 12px; font-size: 10px; }
+			.card-suit-sm { font-size: 8.5px; }
+			.pip { font-size: 10px; }
+			.pips-med .pip { font-size: 9px; }
+			.pips-dense .pip { font-size: 8.5px; }
+			.card-bottom { display: none; }
+			.card-body { top: 7%; bottom: 7%; left: 18%; right: 18%; }
 		}
 	</style>
 </head>
@@ -750,13 +792,66 @@
 		}
 
 		// ==================== 渲染与拖拽/双击交互 ====================
+		// 真实扑克牌面渲染（与蜘蛛纸牌一致：2~10 饱满点数排布 + 共享 ../spider/cards/ 经典 A♠ / J / Q / K 牌面）
+		var SUIT_NAMES = { s: 'spades', h: 'hearts', c: 'clubs', d: 'diamonds' };
+		var COURT_NAMES = { 11: 'jack', 12: 'queen', 13: 'king' };
+		var PIP_LAYOUTS = {
+			2: [[50,16,0],[50,84,1]],
+			3: [[50,15,0],[50,50,0],[50,85,1]],
+			4: [[27,15,0],[73,15,0],[27,85,1],[73,85,1]],
+			5: [[27,15,0],[73,15,0],[50,50,0],[27,85,1],[73,85,1]],
+			6: [[27,14,0],[73,14,0],[27,50,0],[73,50,0],[27,86,1],[73,86,1]],
+			7: [[27,14,0],[73,14,0],[50,32,0],[27,50,0],[73,50,0],[27,86,1],[73,86,1]],
+			8: [[27,14,0],[73,14,0],[50,32,0],[27,50,0],[73,50,0],[50,68,1],[27,86,1],[73,86,1]],
+			9: [[27,12,0],[73,12,0],[27,37,0],[73,37,0],[50,50,0],[27,63,1],[73,63,1],[27,88,1],[73,88,1]],
+			10: [[27,12,0],[73,12,0],[50,25,0],[27,37,0],[73,37,0],[27,63,1],[73,63,1],[50,75,1],[27,88,1],[73,88,1]]
+		};
+
+		var cardFaceCache = {};
+		function getCardFaceHtml(suit, rank) {
+			var key = suit + ':' + rank;
+			if (cardFaceCache[key]) return cardFaceCache[key];
+			var rStr = RANKS[rank], sStr = SUITS[suit];
+			var fallbackHtml =
+				'<div class="card-top"><span>' + rStr + '</span><span class="card-suit-sm">' + sStr + '</span></div>' +
+				'<div class="card-body"><div class="pip-ace">' + (rank === 1 ? sStr : rStr) + '</div></div>' +
+				'<div class="card-bottom"><span>' + rStr + '</span><span class="card-suit-sm">' + sStr + '</span></div>';
+			var cornersHtml =
+				'<div class="card-top"><span>' + rStr + '</span><span class="card-suit-sm">' + sStr + '</span></div>' +
+				'<div class="card-bottom"><span>' + rStr + '</span><span class="card-suit-sm">' + sStr + '</span></div>';
+			var html = '';
+			if (rank === 1 && suit === 's') {
+				html = '<img class="card-full-img" src="../spider/cards/ace_of_spades.png" alt="A♠" draggable="false" onerror="this.parentNode.innerHTML=this.dataset.fb" data-fb="' + fallbackHtml.replace(/"/g, '&quot;') + '">' + cornersHtml;
+			} else if (rank >= 11) {
+				var imgSrc = '../spider/cards/' + COURT_NAMES[rank] + '_of_' + SUIT_NAMES[suit] + '.png';
+				html = '<img class="card-full-img" src="' + imgSrc + '" alt="' + rStr + sStr + '" draggable="false" onerror="this.parentNode.innerHTML=this.dataset.fb" data-fb="' + fallbackHtml.replace(/"/g, '&quot;') + '">' + cornersHtml;
+			} else {
+				var body = '';
+				var bodyCls = 'card-body';
+				if (rank === 1) {
+					body = '<div class="pip-ace">' + sStr + '</div>';
+				} else {
+					if (rank === 7 || rank === 8) bodyCls += ' pips-med';
+					else if (rank >= 9) bodyCls += ' pips-dense';
+					var layout = PIP_LAYOUTS[rank] || [];
+					for (var i = 0; i < layout.length; i++) {
+						var pt = layout[i];
+						body += '<span class="pip' + (pt[2] ? ' flip' : '') + '" style="left:' + pt[0] + '%;top:' + pt[1] + '%;">' + sStr + '</span>';
+					}
+				}
+				html =
+					'<div class="card-top"><span>' + rStr + '</span><span class="card-suit-sm">' + sStr + '</span></div>' +
+					'<div class="' + bodyCls + '">' + body + '</div>' +
+					'<div class="card-bottom"><span>' + rStr + '</span><span class="card-suit-sm">' + sStr + '</span></div>';
+			}
+			cardFaceCache[key] = html;
+			return html;
+		}
+
 		function makeCardEl(card) {
 			var el = document.createElement('div');
 			el.className = 'card' + (isRed(card.suit) ? ' red' : '');
-			var rStr = RANKS[card.rank], sStr = SUITS[card.suit];
-			el.innerHTML =
-				'<div class="card-top"><span>' + rStr + '</span><span class="card-suit-sm">' + sStr + '</span></div>' +
-				'<div class="card-center">' + sStr + '</div>';
+			el.innerHTML = getCardFaceHtml(card.suit, card.rank);
 			return el;
 		}
 
@@ -794,7 +889,7 @@
 				colEl.className = 'col';
 				colEl.dataset.zone = 'col'; colEl.dataset.idx = c;
 				var col = columns[c];
-				var gap = compact ? (col.length > 10 ? 17 : 21) : (col.length > 12 ? 22 : 28);
+				var gap = compact ? (col.length > 10 ? 20 : 24) : (col.length > 12 ? 26 : 33);
 				var y = 0;
 				for (var k = 0; k < col.length; k++) {
 					var el = makeCardEl(col[k]);
@@ -868,7 +963,7 @@
 				drag.moved = true;
 				selected = null; hintMove = null;
 				dragLayer.innerHTML = '';
-				var gap = window.innerWidth < 640 ? 20 : 27;
+				var gap = window.innerWidth < 640 ? 22 : 31;
 				if (drag.zone === 'free') {
 					var fCard = topSlotsEl.querySelector('.slot.free[data-idx="' + drag.idx + '"] .card');
 					if (fCard) { fCard.style.visibility = 'hidden'; drag.srcEls.push(fCard); }

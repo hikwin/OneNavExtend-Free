@@ -140,13 +140,7 @@
 											<div class="angle"><span> </span></div>
 											<?php } ?>
 											<!-- 角标END -->
-											<?php
-												if ($site['urlz']  == 'on'  ){
-												    ?><a rel="nofollow" href="<?php echo $link['url']; ?>" title="<?php echo $link['description']; ?>" class="duty-card" target="_blank"><?php
-												}else{
-												    ?><a rel="nofollow" href="<?php echo get_click_url($link['id'], $u); ?>" title="<?php echo $link['description']; ?>" class="duty-card" target="_blank"><?php
-												};
-											?>
+											<a rel="nofollow" href="<?php echo geturl($link); ?>" title="<?php echo $link['description']; ?>" class="duty-card" target="_blank">
 											<div class="duty-card-tit"><img src="<?php echo geticourl($IconAPI,$link); ?>"  alt="<?php echo $link['title']; ?>" ><?php echo $link['title']; ?></div>
                         					<div class="duty-card-des"><?php echo $link['description']; ?></div>
                         				</a>

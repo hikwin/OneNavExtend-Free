@@ -57,6 +57,12 @@
                 <textarea name = "footer" placeholder="例如统计代码,又拍云LOGO等,支持HTML,JS,CSS" rows = "6" class="layui-textarea"><?php echo base64_decode( getconfig('footer'))?></textarea>
             </div>
         </div>
+        <div class="layui-form-item layui-form-text">
+            <label class="layui-form-label">详情页/过渡页底部代码</label>
+            <div class="layui-input-block">
+                <textarea name = "click_footer" placeholder="仅在详情页和跳转过渡页底部显示，方便插入专属广告或自定义提示，支持HTML,JS,CSS" rows = "6" class="layui-textarea"><?php echo htmlspecialchars(base64_decode((string)getconfig('click_footer')), ENT_QUOTES, 'UTF-8'); ?></textarea>
+            </div>
+        </div>
 <?php } ?>
         <div class="layui-form-item">
             <button class="layui-btn" lay-submit lay-filter="edit_homepage">保存</button>
@@ -80,7 +86,7 @@
                     <option value="Detail">详情页面</option>
                 </select>
             </div>
-            <div class="layui-form-mid layui-word-aux">直连模式无法统计点击数且无法使用备用链接,但它响应最快!</div>
+            <div class="layui-form-mid layui-word-aux">直连模式无法统计点击数且无法使用备用链接,但它响应最快!<?php if($udb->get("user","Level",["User"=>$u]) == 999){ ?> 如需本站/白名单直连请前往 <a href="./index.php?c=admin&page=safe_links&u=<?php echo urlencode($u); ?>" style="color:#1E9FFF;">链接管理 → 安全链接</a><?php } ?></div>
         </div>
         <div class="layui-form-item">
             <label class="layui-form-label" >访客停留</label>

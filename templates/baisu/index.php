@@ -137,7 +137,7 @@ $property = '<span><i class="fa fa-low-vision"></i></span>';} else  {$property =
     <!-- 遍历链接 -->
 	    <?php foreach ($links as $link) {
         $link['description'] = format_card_description($link['description'], '作者很懒，没有填写描述。');//默认描述
-        $linkURL= $site['urlz']  == 'on' ? $link['url'] : get_click_url($link['id'], $u);
+        $linkURL = geturl($link);
         ?>
 		<div class="list url-list" id = "id_<?php echo $link['id']; ?>" link-title = "<?php echo $link['title']; ?>" link-url = "<?php echo $link['url']; ?>">
 		<a href="<?php echo $linkURL; ?>" target="_blank" title="<?php echo $link['description'];//悬停描述?>">
