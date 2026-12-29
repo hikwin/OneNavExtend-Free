@@ -1,4 +1,5 @@
 <?php
+if (!defined('LANSHARE_ENTRY')) { http_response_code(403); exit('Forbidden'); }
 /**
  * ============================================================================
  *  Lanshare (局域网 / 跨网直传) —— ICE / TURN 时效凭证配置模板与向导

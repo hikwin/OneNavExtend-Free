@@ -311,8 +311,12 @@
 		}
 
 		@media (max-width: 760px) {
-			.topbar-inner { padding: 0 10px; }
+			.topbar { height: auto; min-height: 48px; }
+			.topbar-inner { flex-wrap: wrap; padding: 6px 10px; gap: 6px; }
+			.topbar-right { flex-wrap: wrap; gap: 5px; }
 			.top-btn { padding: 0 8px; font-size: 11px; height: 30px; }
+			.modal { position: fixed; inset: 0; z-index: 300; overflow-y: auto; padding: 14px; }
+			.modal-card { max-height: 86dvh; }
 			.tower-layout { grid-template-columns: 1fr; max-width: 500px; gap: 8px; }
 			.side-panel { padding: 9px; gap: 7px; }
 			.stat-grid { grid-template-columns: repeat(4, 1fr); }

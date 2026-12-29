@@ -210,9 +210,13 @@
 			.touch-pad { display: grid; }
 			.key-bar { display: none; }
 		}
-		@media (max-width: 560px) {
-			.topbar-inner { padding: 0 10px; }
+		@media (max-width: 680px) {
+			.topbar { height: auto; min-height: 48px; }
+			.topbar-inner { flex-wrap: wrap; padding: 6px 10px; gap: 6px; }
+			.topbar-right { flex-wrap: wrap; gap: 5px; }
 			.top-btn { padding: 0 8px; font-size: 11.5px; }
+		}
+		@media (max-width: 560px) {
 			.console-shell { padding: 10px; }
 			.game-grid { grid-template-columns: 76px minmax(0, 1fr) 82px; gap: 7px; }
 			.mini-panel { padding: 5px 4px; border-radius: 8px; }

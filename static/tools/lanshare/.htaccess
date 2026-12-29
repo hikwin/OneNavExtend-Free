@@ -1,0 +1,10 @@
+# 禁止外部直接访问信令接口与 TURN 私有配置文件
+<FilesMatch "^(signal|turn_config|turn_config\.example)\.php$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>

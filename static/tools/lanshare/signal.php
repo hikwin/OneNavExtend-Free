@@ -1,4 +1,8 @@
 <?php
+if (!defined('LANSHARE_ENTRY')) {
+    http_response_code(403);
+    exit('Forbidden');
+}
 /**
  * 极简 WebRTC 阅后即焚信令与动态 TURN 凭证接口（安全加固版）
  * 仅暂存几百字节 SDP/ICE 握手数据（60秒自动销毁）及按需签发短期 TURN 凭证，绝不中转聊天内容或文件。
@@ -19,18 +23,28 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     out(['ok' => false, 'msg' => 'Method not allowed'], 405);
 }
 
-// 严格同源校验：主机与端口必须完全一致，拒绝跨站/跨端口调用
-if (!empty($_SERVER['HTTP_ORIGIN']) && !empty($_SERVER['HTTP_HOST'])) {
-    $originScheme = strtolower((string)parse_url($_SERVER['HTTP_ORIGIN'], PHP_URL_SCHEME));
-    $originHost = (string)parse_url($_SERVER['HTTP_ORIGIN'], PHP_URL_HOST);
-    $originPort = parse_url($_SERVER['HTTP_ORIGIN'], PHP_URL_PORT);
-    $isDefaultOriginPort = ($originScheme === 'http' && $originPort === 80) || ($originScheme === 'https' && $originPort === 443);
-    $originAuthority = $originHost . ($originPort && !$isDefaultOriginPort ? ':' . $originPort : '');
-
-    $reqHost = preg_replace('/:(80|443)$/', '', $_SERVER['HTTP_HOST']);
-    if (strcasecmp($originAuthority, $_SERVER['HTTP_HOST']) !== 0 && strcasecmp($originAuthority, $reqHost) !== 0) {
-        out(['ok' => false, 'msg' => 'Forbidden origin'], 403);
-    }
+// 严格同源校验：拒绝跨站请求、异常 Sec-Fetch-Site 及无 Origin/Referer 探测请求
+if (!empty($_SERVER['HTTP_SEC_FETCH_SITE']) && strtolower((string)$_SERVER['HTTP_SEC_FETCH_SITE']) !== 'same-origin') {
+    out(['ok' => false, 'msg' => 'Forbidden cross-site request'], 403);
+}
+$reqHostFull = isset($_SERVER['HTTP_HOST']) ? (string)$_SERVER['HTTP_HOST'] : '';
+$reqHostNoDefaultPort = preg_replace('/:(80|443)$/', '', $reqHostFull);
+$sameOriginHeader = '';
+if (!empty($_SERVER['HTTP_ORIGIN'])) {
+    $sameOriginHeader = (string)$_SERVER['HTTP_ORIGIN'];
+} elseif (!empty($_SERVER['HTTP_REFERER'])) {
+    $sameOriginHeader = (string)$_SERVER['HTTP_REFERER'];
+}
+if ($sameOriginHeader === '' || $reqHostFull === '') {
+    out(['ok' => false, 'msg' => 'Missing origin header'], 403);
+}
+$originScheme = strtolower((string)parse_url($sameOriginHeader, PHP_URL_SCHEME));
+$originHost = (string)parse_url($sameOriginHeader, PHP_URL_HOST);
+$originPort = parse_url($sameOriginHeader, PHP_URL_PORT);
+$isDefaultOriginPort = ($originScheme === 'http' && $originPort === 80) || ($originScheme === 'https' && $originPort === 443);
+$originAuthority = $originHost . ($originPort && !$isDefaultOriginPort ? ':' . $originPort : '');
+if ($originHost === '' || (strcasecmp($originAuthority, $reqHostFull) !== 0 && strcasecmp($originAuthority, $reqHostNoDefaultPort) !== 0)) {
+    out(['ok' => false, 'msg' => 'Forbidden origin'], 403);
 }
 
 $sigDir = rtrim(sys_get_temp_dir(), DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . 'onenav_lanshare_sig_' . substr(hash('sha256', __DIR__), 0, 12);
@@ -41,8 +55,28 @@ if (!is_dir($sigDir)) {
     @mkdir($sigDir, 0700, true);
 }
 
-// 清理超过 60 秒的过期信令与限流文件（保留短期 TURN API 缓存文件），并统计活跃房间数
+// 校验页面签发的短期 HMAC 会话令牌（防无页面会话直接脚本调用 action=ice 盗用 TURN 凭证）
 $now = time();
+$hmacFile = $sigDir . DIRECTORY_SEPARATOR . '.hmac_secret';
+$hmacSecret = is_file($hmacFile) && !is_link($hmacFile) ? (string)@file_get_contents($hmacFile) : '';
+$tokHeader = isset($_SERVER['HTTP_X_LANSHARE_TOKEN']) ? trim((string)$_SERVER['HTTP_X_LANSHARE_TOKEN']) : '';
+$tokValid = false;
+if ($hmacSecret !== '' && strlen($hmacSecret) >= 32 && preg_match('/^(\d{10})\.([0-9a-f]{64})$/', $tokHeader, $tm)) {
+    $tokTs = (int)$tm[1];
+    $tokSig = $tm[2];
+    $age = $now - $tokTs;
+    if ($age >= -60 && $age <= 3600) {
+        $expect = hash_hmac('sha256', $tokTs . '|' . strtolower($reqHostFull), $hmacSecret);
+        if (hash_equals($expect, $tokSig)) {
+            $tokValid = true;
+        }
+    }
+}
+if (!$tokValid) {
+    out(['ok' => false, 'msg' => '会话令牌无效或已过期，请刷新页面后重试'], 403);
+}
+
+// 清理超过 60 秒的过期信令与限流文件（保留短期 TURN API 缓存文件），并统计活跃房间数
 $activeFiles = 0;
 foreach (glob($sigDir . DIRECTORY_SEPARATOR . '*.json') ?: [] as $f) {
     $base = basename($f);
@@ -57,11 +91,39 @@ foreach (glob($sigDir . DIRECTORY_SEPARATOR . '*.json') ?: [] as $f) {
     }
 }
 
+function bumpRateLimitField($rlFile, $field, $maxPerMin, $now, $errMsg) {
+    $fp = @fopen($rlFile, 'c+');
+    if (!$fp) return;
+    if (flock($fp, LOCK_EX)) {
+        $parsed = json_decode((string)stream_get_contents($fp), true);
+        $cur = (is_array($parsed) && isset($parsed['ts']) && ($now - (int)$parsed['ts'] < 60))
+            ? $parsed
+            : ['ts' => $now, 'total' => 1, 'create' => 0, 'ice' => 0, 'join_miss' => 0];
+        $cur[$field] = (int)($cur[$field] ?? 0) + 1;
+        if ($cur[$field] > $maxPerMin) {
+            ftruncate($fp, 0);
+            rewind($fp);
+            fwrite($fp, json_encode($cur));
+            fflush($fp);
+            flock($fp, LOCK_UN);
+            fclose($fp);
+            out(['ok' => false, 'msg' => $errMsg], 429);
+        }
+        ftruncate($fp, 0);
+        rewind($fp);
+        fwrite($fp, json_encode($cur));
+        fflush($fp);
+        flock($fp, LOCK_UN);
+    }
+    fclose($fp);
+    @chmod($rlFile, 0600);
+}
+
 // 单 IP 频率限制（防单机占满 100 房间槽位 DoS 与暴力枚举）
 $remoteIp = isset($_SERVER['REMOTE_ADDR']) ? (string)$_SERVER['REMOTE_ADDR'] : 'unknown';
 $rlFile = $sigDir . DIRECTORY_SEPARATOR . 'rl_' . substr(hash('sha256', $remoteIp), 0, 16) . '.json';
+$rlData = ['ts' => $now, 'total' => 0, 'create' => 0, 'ice' => 0, 'join_miss' => 0];
 $rlFp = @fopen($rlFile, 'c+');
-$rlData = ['ts' => $now, 'total' => 0, 'create' => 0];
 if ($rlFp) {
     if (flock($rlFp, LOCK_EX)) {
         $rlRaw = stream_get_contents($rlFp);
@@ -165,13 +227,26 @@ function buildDynamicIceServers($client, $sigDir, $now) {
         ];
         $hasTurn = true;
     } elseif (!empty($cfg['rest_api']['url'])) {
-        // 方式 B：第三方 TURN REST API 服务端代理（短期文件缓存，API Key 不下发给前端）
+        // 方式 B：第三方 TURN REST API 服务端代理（短期文件缓存 + 临期提前刷新，API Key 不下发给前端）
         $cacheFile = $sigDir . DIRECTORY_SEPARATOR . 'turn_cache.json';
-        $cacheTtl = max(30, min(600, (int)$cfg['rest_api']['cache_ttl']));
+        $cacheTtl = max(30, min(180, (int)$cfg['rest_api']['cache_ttl']));
         $turnList = null;
         if (is_file($cacheFile) && ($now - @filemtime($cacheFile) < $cacheTtl)) {
             $cached = json_decode((string)@file_get_contents($cacheFile), true);
-            if (is_array($cached) && !empty($cached)) $turnList = $cached;
+            if (is_array($cached) && !empty($cached)) {
+                $expiringSoon = false;
+                foreach ($cached as $cEntry) {
+                    if (is_array($cEntry) && isset($cEntry['username']) && is_string($cEntry['username']) && preg_match('/^(\d{10}):/', $cEntry['username'], $um)) {
+                        if ((int)$um[1] - $now < 60) {
+                            $expiringSoon = true;
+                            break;
+                        }
+                    }
+                }
+                if (!$expiringSoon) {
+                    $turnList = $cached;
+                }
+            }
         }
         if ($turnList === null) {
             $headers = ["Accept: application/json\r\n"];
@@ -229,8 +304,9 @@ function buildDynamicIceServers($client, $sigDir, $now) {
     return ['iceServers' => $servers, 'hasTurn' => $hasTurn];
 }
 
-// 动态按需下发 ICE 配置（无需房间号，仅同源 POST + 客户端标识）
+// 动态按需下发 ICE 配置（需同源 POST + 会话 HMAC 令牌 + 独立严格限流 ≤10 次/分钟）
 if ($action === 'ice') {
+    bumpRateLimitField($rlFile, 'ice', 10, $now, '获取连接配置过于频繁，请 1 分钟后再试');
     $res = buildDynamicIceServers($client, $sigDir, $now);
     out(['ok' => true, 'iceServers' => $res['iceServers'], 'hasTurn' => $res['hasTurn']]);
 }
@@ -318,6 +394,9 @@ if ($action === 'create') {
 }
 
 if (!is_file($file)) {
+    if ($action === 'join') {
+        bumpRateLimitField($rlFile, 'join_miss', 15, $now, '配对码尝试过于频繁，请 1 分钟后再试');
+    }
     out(['ok' => false, 'msg' => '房间不存在或已过期'], 404);
 }
 
@@ -332,6 +411,9 @@ if (!is_array($data) || (isset($data['created']) && ($now - (int)$data['created'
     flock($fp, LOCK_UN);
     fclose($fp);
     @unlink($file);
+    if ($action === 'join') {
+        bumpRateLimitField($rlFile, 'join_miss', 15, $now, '配对码尝试过于频繁，请 1 分钟后再试');
+    }
     out(['ok' => false, 'msg' => '房间不存在或已过期'], 404);
 }
 
@@ -370,6 +452,18 @@ if (!$isHost && !$isGuest) {
  * - 拒绝任意外部域名、回环地址（127.0.0.0/8, ::1）、未指定地址（0.0.0.0, ::）、链路本地（169.254.x.x）与组播地址
  * - 防止恶意对端注入任意域名或回环地址诱导浏览器探测
  */
+function isSafeIpv4($addr) {
+    $ipLong = ip2long($addr);
+    if ($ipLong === false) return false;
+    $first = ($ipLong >> 24) & 0xff;
+    $second = ($ipLong >> 16) & 0xff;
+    // 拒绝 0.0.0.0/8, 127.0.0.0/8 (回环), 169.254.0.0/16 (链路本地/云元数据), 224.0.0.0/4+ (组播/保留)
+    if ($first === 0 || $first === 127 || ($first === 169 && $second === 254) || $first >= 224) {
+        return false;
+    }
+    return true;
+}
+
 function isSafeCandidateAddress($addr) {
     $addr = trim($addr);
     if ($addr === '') return false;
@@ -377,23 +471,23 @@ function isSafeCandidateAddress($addr) {
     if (preg_match('/^[a-z0-9-]{1,63}\.local$/i', $addr)) return true;
     // 必须是合法 IPv4 或 IPv6，拒绝任意公网域名注入
     if (filter_var($addr, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
-        $ipLong = ip2long($addr);
-        if ($ipLong === false) return false;
-        $first = ($ipLong >> 24) & 0xff;
-        $second = ($ipLong >> 16) & 0xff;
-        // 拒绝 0.0.0.0/8, 127.0.0.0/8 (回环), 169.254.0.0/16 (链路本地), 224.0.0.0/4+ (组播/保留)
-        if ($first === 0 || $first === 127 || ($first === 169 && $second === 254) || $first >= 224) {
-            return false;
-        }
-        return true;
+        return isSafeIpv4($addr);
     }
     if (filter_var($addr, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6)) {
         $bin = @inet_pton($addr);
         if ($bin === false) return false;
-        // 拒绝 :: (未指定), ::1 (回环), ff00::/8 (组播)
+        // 拒绝 :: (未指定), ::1 (回环), ff00::/8 (组播), fe80::/10 (IPv6 链路本地)
         if ($bin === str_repeat("\0", 16)) return false;
         if ($bin === str_repeat("\0", 15) . "\x01") return false;
-        if (ord($bin[0]) === 0xff) return false;
+        $b0 = ord($bin[0]);
+        $b1 = ord($bin[1]);
+        if ($b0 === 0xff) return false;
+        if ($b0 === 0xfe && ($b1 & 0xc0) === 0x80) return false;
+        // 解包 IPv4-mapped IPv6（::ffff:0:0/96），复用 IPv4 黑名单防绕过 ::ffff:127.0.0.1 / ::ffff:169.254.169.254
+        if (substr($bin, 0, 12) === "\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xff\xff") {
+            $mappedV4 = @inet_ntop(substr($bin, 12, 4));
+            if ($mappedV4 === false || !isSafeIpv4($mappedV4)) return false;
+        }
         return true;
     }
     return false;

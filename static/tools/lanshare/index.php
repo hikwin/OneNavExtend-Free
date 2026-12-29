@@ -1,4 +1,5 @@
 <?php
+define('LANSHARE_ENTRY', true);
 /**
  * 页面入口：由 PHP 输出，同时兼任信令与动态 TURN 凭证接口（POST ./?_signal=1）
  * ICE / TURN 凭证不再硬编码在 HTML 源码中，而是在握手前由 signal.php (action=ice)
@@ -9,17 +10,58 @@ if (isset($_GET['_signal']) && isset($_SERVER['REQUEST_METHOD']) && $_SERVER['RE
     require __DIR__ . '/signal.php';
     exit;
 }
+
+// 生成每页 CSP nonce 与短期 HMAC 会话令牌（防无页面直接脚本调用接口盗用 TURN 凭证）
+$cspNonce = base64_encode(random_bytes(16));
+$sigDir = rtrim(sys_get_temp_dir(), DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . 'onenav_lanshare_sig_' . substr(hash('sha256', __DIR__), 0, 12);
+if (!is_dir($sigDir) && !is_link($sigDir)) {
+    @mkdir($sigDir, 0700, true);
+}
+$hmacFile = $sigDir . DIRECTORY_SEPARATOR . '.hmac_secret';
+$hmacSecret = '';
+if (is_file($hmacFile) && !is_link($hmacFile)) {
+    $hmacSecret = (string)@file_get_contents($hmacFile);
+}
+if (strlen($hmacSecret) < 32 && is_dir($sigDir) && !is_link($sigDir)) {
+    $hfp = @fopen($hmacFile, 'c+');
+    if ($hfp) {
+        if (flock($hfp, LOCK_EX)) {
+            $cur = (string)stream_get_contents($hfp);
+            if (strlen($cur) >= 32) {
+                $hmacSecret = $cur;
+            } else {
+                $hmacSecret = bin2hex(random_bytes(32));
+                ftruncate($hfp, 0);
+                rewind($hfp);
+                fwrite($hfp, $hmacSecret);
+                fflush($hfp);
+            }
+            flock($hfp, LOCK_UN);
+        }
+        fclose($hfp);
+        @chmod($hmacFile, 0600);
+    }
+}
+$nowTs = time();
+$hostKey = strtolower(isset($_SERVER['HTTP_HOST']) ? (string)$_SERVER['HTTP_HOST'] : '');
+$pageToken = ($hmacSecret !== '' && $hostKey !== '')
+    ? ($nowTs . '.' . hash_hmac('sha256', $nowTs . '|' . $hostKey, $hmacSecret))
+    : '';
+
 header('Content-Type: text/html; charset=utf-8');
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');
+header('Referrer-Policy: no-referrer');
+header("Content-Security-Policy: default-src 'none'; script-src 'self' 'nonce-{$cspNonce}'; style-src 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self'; base-uri 'self'; form-action 'none'; frame-ancestors 'none';");
 ?>
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 	<meta charset="utf-8" />
 	<meta name="referrer" content="no-referrer" />
-	<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self'; base-uri 'self'; form-action 'none';" />
-	<script>if (!/\/$|\.(?:html?|php)$/i.test(location.pathname)) location.replace(location.pathname + '/' + location.search + location.hash);</script>
+	<meta name="ls-token" content="<?php echo htmlspecialchars($pageToken, ENT_QUOTES, 'UTF-8'); ?>" />
+	<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'nonce-<?php echo $cspNonce; ?>'; style-src 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self'; base-uri 'self'; form-action 'none';" />
+	<script nonce="<?php echo $cspNonce; ?>">if (!/\/$|\.(?:html?|php)$/i.test(location.pathname)) location.replace(location.pathname + '/' + location.search + location.hash);</script>
 	<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 	<title>局域网直传与加密通信 - WebRTC P2P 文件传输与文字互发 - 实用工具箱</title>
 	<meta name="description" content="免费点对点（WebRTC P2P）加密文字通信与大文件直传工具，6 位配对码秒连、阅后即焚信令、自动穿透 NAT；直连失败时经 TURN 中继转发。" />
@@ -535,7 +577,7 @@ header('X-Frame-Options: DENY');
 	</style>
 </head>
 <body>
-	<script>
+	<script nonce="<?php echo $cspNonce; ?>">
 		(function(){
 			function ck(n){var m=document.cookie.match(new RegExp('(?:^|;\\s*)'+n+'=([^;]*)'));return m?decodeURIComponent(m[1]):'';}
 			var d=false;
@@ -694,7 +736,7 @@ header('X-Frame-Options: DENY');
 	<div class="toast" id="toast"></div>
 
 	<script src="../qrcode/qr-core.js"></script>
-	<script>
+	<script nonce="<?php echo $cspNonce; ?>">
 		(function() {
 			// 主题同步
 			var toggleBtn = document.getElementById('themeToggle');
@@ -823,19 +865,30 @@ header('X-Frame-Options: DENY');
 				if (/^(?:fc|fd)[0-9a-f]{2}:/i.test(addr)) return true;
 				return false;
 			}
+			function isSafeIpv4(a, b, c, d) {
+				if (a > 255 || b > 255 || c > 255 || d > 255) return false;
+				if (a === 0 || a === 127 || (a === 169 && b === 254) || a >= 224) return false;
+				return true;
+			}
 			function isSafeAddress(addr) {
 				if (!addr) return false;
 				if (/^[a-z0-9-]{1,63}\.local$/i.test(addr)) return true;
 				var m = addr.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
 				if (m) {
-					var a = +m[1], b = +m[2], c = +m[3], d = +m[4];
-					if (a > 255 || b > 255 || c > 255 || d > 255) return false;
-					if (a === 0 || a === 127 || (a === 169 && b === 254) || a >= 224) return false;
-					return true;
+					return isSafeIpv4(+m[1], +m[2], +m[3], +m[4]);
 				}
 				if (addr.indexOf(':') !== -1 && /^[0-9a-f:.]+$/i.test(addr)) {
 					var low = addr.toLowerCase();
-					if (low === '::' || low === '::1' || low.indexOf('ff') === 0) return false;
+					if (low === '::' || low === '::1' || low.indexOf('ff') === 0 || /^fe[89ab][0-9a-f]:/.test(low)) return false;
+					// 拦截 IPv4-mapped IPv6（::ffff:127.0.0.1 / ::ffff:169.254.169.254 及十六进制形式）
+					var m4 = low.match(/^(?:0{1,4}:){0,5}ffff:(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/)
+						|| low.match(/^::ffff:(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+					if (m4) return isSafeIpv4(+m4[1], +m4[2], +m4[3], +m4[4]);
+					var mh = low.match(/^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/);
+					if (mh) {
+						var hi = parseInt(mh[1], 16), lo = parseInt(mh[2], 16);
+						return isSafeIpv4((hi >> 8) & 0xff, hi & 0xff, (lo >> 8) & 0xff, lo & 0xff);
+					}
 					return true;
 				}
 				return false;
@@ -877,7 +930,9 @@ header('X-Frame-Options: DENY');
 			var activeBlobUrls = [];
 			var peerDisconnected = false;
 			var MAX_INLINE_IMG_BYTES = 25 * 1024 * 1024;
+			var MAX_MEM_FILE_BYTES = 512 * 1024 * 1024;
 			var MAX_CHAT_TEXT_BYTES = 32768;
+			var PAGE_TOKEN = (document.querySelector('meta[name="ls-token"]') || {}).content || '';
 
 			// 超大文件流式落盘（仅支持 File System Access API 的桌面浏览器显示）
 			var dirBar = document.getElementById('dirBar');
@@ -1050,8 +1105,9 @@ header('X-Frame-Options: DENY');
 						headers: {
 							'Content-Type': 'application/json',
 							'Accept': 'application/json',
-							//带上 XHR 标识，让请求看起来像正常页面异步调用，降低被 WAF 判为异常的概率
-							'X-Requested-With': 'XMLHttpRequest'
+							//带上 XHR 标识与页面短期 HMAC 令牌
+							'X-Requested-With': 'XMLHttpRequest',
+							'X-Lanshare-Token': PAGE_TOKEN
 						},
 						cache: 'no-store',
 						credentials: 'same-origin',
@@ -1821,7 +1877,12 @@ header('X-Frame-Options: DENY');
 			}
 
 			function safeFileName(name) {
-				var s = String(name || 'download').replace(/[\x00-\x1f\\/:*?"<>|]+/g, '_').trim();
+				// 剥离 Unicode 双向控制字符（防 RTL 伪装后缀）、控制字符、路径非法符及开头点号
+				var s = String(name || 'download')
+					.replace(/[\u200E\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, '')
+					.replace(/[\x00-\x1f\x7f\\/:*?"<>|]+/g, '_')
+					.replace(/^\.+/, '')
+					.trim();
 				return s.slice(0, 180) || 'download';
 			}
 			async function uniqueFileHandle(dir, baseName) {
@@ -1956,6 +2017,14 @@ header('X-Frame-Options: DENY');
 					recvState.aborted = true;
 					recvState.chunks = [];
 					if (recvState.bubble && recvState.bubble.ph) recvState.bubble.ph.textContent = '图片超过 25MB，已拒收';
+					return;
+				}
+				if (!recvState.inline && !recvState.streaming && (recvState.received + buf.byteLength) > MAX_MEM_FILE_BYTES) {
+					abortPendingRecv('超出内存上限(512MB)');
+					if (dc && dc.readyState === 'open') {
+						try { dc.send(JSON.stringify({ t: 'xfer-cancel' })); } catch (e) {}
+					}
+					showToast('非直存模式下单文件上限 512MB，请在桌面端选择「直存硬盘」目录');
 					return;
 				}
 				if (recvState.streaming && recvState.writeChain) {

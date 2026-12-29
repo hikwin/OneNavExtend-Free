@@ -366,6 +366,38 @@
 			.card-bottom { display: none; }
 			.card-body { top: 7%; bottom: 7%; left: 18%; right: 18%; }
 		}
+		.rotate-btn { display: none; }
+		.top-btn.active { background: #eab308; border-color: #fde047; color: #1a202c; }
+		@media (max-width: 900px), (pointer: coarse) {
+			.rotate-btn { display: inline-flex; }
+		}
+
+		/* 移动端强制横屏模式 */
+		body.force-landscape {
+			--card-w: clamp(54px, 8.6dvh, 92px);
+			--card-h: calc(var(--card-w) * 1.42);
+			position: fixed;
+			top: 50%; left: 50%;
+			width: 100dvh; height: 100vw; min-height: 0;
+			transform: translate(-50%, -50%) rotate(90deg);
+			transform-origin: center center;
+			overflow-y: auto; overflow-x: hidden;
+		}
+		body.force-landscape .topbar { height: 36px; }
+		body.force-landscape .topbar-inner { padding: 0 8px; }
+		body.force-landscape .top-btn { height: 26px; padding: 0 8px; font-size: 11px; }
+		body.force-landscape .toolbar { margin: 4px auto 2px; gap: 5px; padding: 0 8px; }
+		body.force-landscape .pill-btn { height: 26px; padding: 0 8px; font-size: 11px; }
+		body.force-landscape .hud-strip { padding: 2px 10px; gap: 10px; font-size: 11px; }
+		body.force-landscape .table-wrap { padding: 2px 8px 92px; }
+		body.force-landscape .card-top { width: 15px; font-size: 13px; }
+		body.force-landscape .card-suit-sm { font-size: 11px; }
+		body.force-landscape .pip { font-size: 17px; }
+		body.force-landscape .pips-med .pip { font-size: 15px; }
+		body.force-landscape .pips-dense .pip { font-size: 14px; }
+		body.force-landscape .card-bottom { display: flex; width: 15px; font-size: 13px; }
+		body.force-landscape .card-body { left: 21%; right: 21%; top: 7%; bottom: 7%; }
+		body.force-landscape .site-copyright { display: none; }
 	</style>
 </head>
 <body>
@@ -374,6 +406,7 @@
 			<h1 class="brand"><span class="brand-icon">♠</span>蜘蛛纸牌</h1>
 			<div class="topbar-right">
 				<button type="button" class="top-btn" id="soundBtn">🔊 音效</button>
+				<button type="button" class="top-btn rotate-btn" id="rotateBtn" title="切换横屏/竖屏显示">🔄 横屏</button>
 				<a href="../index.html" class="top-btn">← 游戏厅</a>
 				<a href="../../../" class="top-btn">主页</a>
 			</div>
@@ -1025,9 +1058,18 @@
 			return el;
 		}
 
+		function isRotated() { return document.body.classList.contains('force-landscape'); }
+		function getStageW() { return isRotated() ? window.innerHeight : window.innerWidth; }
+		function toLocalPt(cx, cy) {
+			return isRotated() ? { x: cy, y: window.innerWidth - cx } : { x: cx, y: cy };
+		}
+		function rectTopLeft(r) {
+			return isRotated() ? { x: r.top, y: window.innerWidth - r.right } : { x: r.left, y: r.top };
+		}
+
 		function render() {
 			tableauEl.innerHTML = '';
-			var compact = window.innerWidth < 640;
+			var compact = getStageW() < 640;
 
 			for (var c = 0; c < 10; c++) {
 				var colEl = document.createElement('div');
@@ -1130,10 +1172,12 @@
 			if (!isMovableRun(col, idx)) return;
 
 			var rect = cardEl.getBoundingClientRect();
+			var pt = toLocalPt(e.clientX, e.clientY);
+			var tl = rectTopLeft(rect);
 			drag = {
 				col: col, idx: idx,
 				startX: e.clientX, startY: e.clientY,
-				offX: e.clientX - rect.left, offY: e.clientY - rect.top,
+				offX: pt.x - tl.x, offY: pt.y - tl.y,
 				moved: false, srcEls: []
 			};
 		});
@@ -1146,7 +1190,7 @@
 				selected = null; hintPair = null;
 				// 构建拖拽浮层
 				dragLayer.innerHTML = '';
-				var gap = window.innerWidth < 640 ? 22 : 30;
+				var gap = getStageW() < 640 ? 22 : 30;
 				var colEl = tableauEl.children[drag.col];
 				for (var i = drag.idx; i < columns[drag.col].length; i++) {
 					var orig = colEl.children[i];
@@ -1156,7 +1200,8 @@
 					dragLayer.appendChild(clone);
 				}
 			}
-			dragLayer.style.transform = 'translate(' + (e.clientX - drag.offX) + 'px, ' + (e.clientY - drag.offY) + 'px)';
+			var mp = toLocalPt(e.clientX, e.clientY);
+			dragLayer.style.transform = 'translate(' + (mp.x - drag.offX) + 'px, ' + (mp.y - drag.offY) + 'px)';
 			// 高亮可放置目标列
 			document.querySelectorAll('.col.drop-ok').forEach(function(el) { el.classList.remove('drop-ok'); });
 			var hit = document.elementFromPoint(e.clientX, e.clientY);
@@ -1262,7 +1307,54 @@
 				dealRow();
 			}
 		});
-		window.addEventListener('resize', render);
+		// 移动端一键横屏/竖屏切换（优先尝试原生全屏横屏锁定，失败自动降级 CSS 90° 旋转）
+		var rotateBtn = document.getElementById('rotateBtn');
+		var isForceLandscape = false;
+		function updateRotateBtn() {
+			if (!rotateBtn) return;
+			rotateBtn.textContent = isForceLandscape ? '📱 竖屏' : '🔄 横屏';
+			rotateBtn.classList.toggle('active', isForceLandscape);
+		}
+		function syncOrientation() {
+			if (isForceLandscape && window.innerWidth > window.innerHeight) {
+				document.body.classList.remove('force-landscape');
+			} else if (isForceLandscape) {
+				document.body.classList.add('force-landscape');
+			}
+			render();
+		}
+		function toggleLandscape() {
+			isForceLandscape = !isForceLandscape;
+			if (isForceLandscape) {
+				try {
+					var el = document.documentElement;
+					if (el.requestFullscreen) el.requestFullscreen().catch(function () {});
+				} catch (err) {}
+				try {
+					if (screen.orientation && screen.orientation.lock) {
+						screen.orientation.lock('landscape').catch(function () {});
+					}
+				} catch (err) {}
+				if (window.innerHeight > window.innerWidth) {
+					document.body.classList.add('force-landscape');
+				}
+			} else {
+				document.body.classList.remove('force-landscape');
+				try {
+					if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock();
+				} catch (err) {}
+				try {
+					if (document.fullscreenElement && document.exitFullscreen) {
+						document.exitFullscreen().catch(function () {});
+					}
+				} catch (err) {}
+			}
+			updateRotateBtn();
+			render();
+		}
+		if (rotateBtn) rotateBtn.addEventListener('click', toggleLandscape);
+		window.addEventListener('resize', syncOrientation);
+		window.addEventListener('orientationchange', syncOrientation);
 
 		newGame();
 	})();
