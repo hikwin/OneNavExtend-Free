@@ -103,7 +103,7 @@
 
 		/* 上排：4 中转位 + 经典国王徽章 + 4 回收位 */
 		.top-slots {
-			display: grid; grid-template-columns: repeat(4, 1fr) 44px repeat(4, 1fr);
+			display: grid; grid-template-columns: repeat(4, 1fr) 50px repeat(4, 1fr);
 			gap: clamp(3px, 0.8vw, 8px); align-items: center;
 		}
 		.slot {
@@ -124,15 +124,20 @@
 
 		/* 中间 WinXP 经典会转头的国王 */
 		.king-box {
-			width: 40px; height: 40px; margin: 0 auto; border-radius: 7px;
-			background: #c0c0c0;
-			border-top: 2px solid #fff; border-left: 2px solid #fff;
-			border-right: 2px solid #404040; border-bottom: 2px solid #404040;
+			width: 46px; height: 46px; margin: 0 auto; border-radius: 9px;
+			background: linear-gradient(145deg, #f1f5f9 0%, #cbd5e1 60%, #94a3b8 100%);
+			border-top: 2px solid #ffffff; border-left: 2px solid #ffffff;
+			border-right: 2px solid #475569; border-bottom: 2px solid #475569;
+			box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.85);
 			display: flex; align-items: center; justify-content: center;
-			cursor: pointer; transition: transform 0.15s;
+			cursor: pointer; transition: transform 0.15s, box-shadow 0.15s;
+			overflow: hidden;
 		}
-		.king-box:hover { transform: scale(1.06); }
-		.king-box svg { transition: transform 0.18s; }
+		.king-box:hover {
+			transform: scale(1.08);
+			box-shadow: 0 6px 16px rgba(253, 224, 71, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+		}
+		.king-box svg { width: 38px; height: 38px; display: block; transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1); }
 		.king-box.look-left svg { transform: scaleX(-1); }
 
 		/* 下排：8 列明牌 */
@@ -259,6 +264,114 @@
 		}
 		.dlg-btn.primary { background: linear-gradient(135deg, #eab308, #f59e0b); border: none; color: #111827; }
 
+		/* 历史记录与胜利上榜样式 */
+		.win-rank-badge {
+			display: inline-block; margin-bottom: 12px; padding: 5px 12px; border-radius: 99px;
+			font-size: 12.5px; font-weight: 700; color: #fde047;
+			background: rgba(234, 179, 8, 0.16); border: 1px solid rgba(253, 224, 71, 0.45);
+		}
+		.win-rank-badge.muted {
+			color: #bbf7d0; background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.18);
+		}
+		.win-nick-row {
+			display: none; align-items: center; justify-content: center; gap: 6px;
+			margin-bottom: 14px; padding: 8px 10px; border-radius: 10px;
+			background: rgba(0, 0, 0, 0.24); border: 1px solid rgba(255, 255, 255, 0.12);
+		}
+		.win-nick-row.show { display: flex; }
+		.win-nick-row label { font-size: 12px; color: #d1fae5; white-space: nowrap; font-weight: 600; }
+		.win-nick-row input {
+			flex: 1; min-width: 0; max-width: 150px; height: 30px; padding: 0 9px; border-radius: 7px;
+			border: 1px solid rgba(253, 224, 71, 0.4); background: rgba(6, 24, 14, 0.72);
+			color: #f8fafc; font-size: 13px; outline: none;
+		}
+		.win-nick-row input:focus { border-color: #fde047; }
+		.win-nick-row button {
+			height: 30px; padding: 0 11px; border-radius: 7px; border: 1px solid rgba(253, 224, 71, 0.5);
+			background: rgba(234, 179, 8, 0.22); color: #fde047; font-size: 12px; font-weight: 700;
+			cursor: pointer; white-space: nowrap;
+		}
+		.win-nick-row button:hover { background: rgba(234, 179, 8, 0.35); }
+		.hist-card { max-width: 500px; max-height: 86vh; overflow-y: auto; }
+		.hist-head {
+			display: flex; align-items: center; justify-content: space-between; gap: 10px;
+			margin-bottom: 12px;
+		}
+		.hist-head h2 { margin: 0; font-size: 17px; font-weight: 800; color: #fde047; }
+		.hist-close {
+			width: 30px; height: 30px; border-radius: 99px;
+			border: 1px solid rgba(255, 255, 255, 0.2); background: rgba(255, 255, 255, 0.08);
+			color: #f8fafc; font-size: 16px; line-height: 1; cursor: pointer;
+			display: inline-flex; align-items: center; justify-content: center;
+		}
+		.hist-close:hover { background: rgba(255, 255, 255, 0.2); }
+		.hist-nick-bar {
+			display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+			margin-bottom: 12px; padding: 8px 10px; border-radius: 10px;
+			background: rgba(0, 0, 0, 0.24); border: 1px solid rgba(255, 255, 255, 0.12);
+		}
+		.hist-nick-bar label { font-size: 12px; color: #bbf7d0; font-weight: 600; white-space: nowrap; }
+		.hist-nick-bar input {
+			flex: 1; min-width: 120px; height: 30px; padding: 0 10px; border-radius: 7px;
+			border: 1px solid rgba(255, 255, 255, 0.22); background: rgba(6, 24, 14, 0.72);
+			color: #f8fafc; font-size: 13px; outline: none;
+		}
+		.hist-nick-bar input:focus { border-color: #fde047; }
+		.hist-nick-bar button {
+			height: 30px; padding: 0 12px; border-radius: 7px; border: none;
+			background: #eab308; color: #111827; font-size: 12px; font-weight: 800; cursor: pointer;
+			white-space: nowrap;
+		}
+		.hist-nick-bar button:hover { background: #facc15; }
+		.hist-list { display: flex; flex-direction: column; gap: 8px; min-height: 120px; }
+		.hist-row {
+			display: grid;
+			grid-template-columns: 36px minmax(84px, 1fr) auto;
+			align-items: center; gap: 10px;
+			padding: 9px 11px; border-radius: 10px;
+			background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.1);
+		}
+		.hist-row.top1 {
+			background: rgba(234, 179, 8, 0.14); border-color: rgba(253, 224, 71, 0.42);
+		}
+		.hist-rank {
+			text-align: center; font-size: 16px; font-weight: 900; color: #cbd5e1;
+			font-variant-numeric: tabular-nums;
+		}
+		.hist-main { min-width: 0; }
+		.hist-name {
+			font-size: 14px; font-weight: 700; color: #f8fafc;
+			overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+		}
+		.hist-date { font-size: 11px; color: #94a3b8; margin-top: 2px; font-variant-numeric: tabular-nums; }
+		.hist-stats {
+			text-align: right; font-size: 12px; color: #d1fae5;
+			font-variant-numeric: tabular-nums; white-space: nowrap;
+		}
+		.hist-score { font-size: 14px; font-weight: 800; color: #fde047; display: block; }
+		.hist-sub { font-size: 11px; color: #bbf7d0; }
+		.hist-empty {
+			padding: 28px 12px; text-align: center; border-radius: 10px;
+			background: rgba(0, 0, 0, 0.18); border: 1px dashed rgba(255, 255, 255, 0.18);
+			color: #bbf7d0; font-size: 13px; line-height: 1.7;
+		}
+		.hist-foot {
+			display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+			margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.12);
+			font-size: 11.5px; color: #94a3b8;
+		}
+		.hist-clear-btn {
+			height: 27px; padding: 0 11px; border-radius: 99px;
+			border: 1px solid rgba(248, 113, 113, 0.45); background: rgba(239, 68, 68, 0.16);
+			color: #fecaca; font-size: 11.5px; font-weight: 600; cursor: pointer;
+		}
+		.hist-clear-btn:hover { background: rgba(239, 68, 68, 0.3); }
+		.hist-clear-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+		@media (max-width: 480px) {
+			.hist-card { padding: 14px 14px 12px; }
+			.hist-row { grid-template-columns: 30px minmax(70px, 1fr) auto; gap: 8px; padding: 8px 9px; }
+		}
+
 		.toast {
 			position: fixed; left: 50%; top: 64px; transform: translateX(-50%) translateY(-10px);
 			background: rgba(15, 23, 42, 0.92); color: #fde047; padding: 7px 16px; border-radius: 99px;
@@ -274,9 +387,9 @@
 			.pill-btn { height: 29px; padding: 0 9px; font-size: 11.5px; }
 			.hud-strip { padding: 4px 10px; gap: 10px; font-size: 11.5px; }
 			.table-wrap { padding: 4px 5px 28px; gap: 10px; }
-			.top-slots { grid-template-columns: repeat(4, 1fr) 26px repeat(4, 1fr); }
-			.king-box { width: 24px; height: 24px; }
-			.king-box svg { width: 16px; height: 16px; }
+			.top-slots { grid-template-columns: repeat(4, 1fr) 30px repeat(4, 1fr); }
+			.king-box { width: 28px; height: 28px; border-radius: 6px; }
+			.king-box svg { width: 23px; height: 23px; }
 			.card-top { width: 12px; font-size: 10px; }
 			.card-suit-sm { font-size: 8.5px; }
 			.pip { font-size: 10px; }
@@ -316,6 +429,8 @@
 		body.force-landscape .pips-dense .pip { font-size: 15px; }
 		body.force-landscape .card-bottom { display: flex; width: 15px; font-size: 13px; }
 		body.force-landscape .card-body { left: 21%; right: 21%; top: 7%; bottom: 7%; }
+		body.force-landscape .dialog-card { max-height: 86vw; overflow-y: auto; padding: 14px 16px; }
+		body.force-landscape .hist-card { max-height: 86vw; padding: 14px 16px; }
 		body.force-landscape .site-copyright { display: none; }
 	</style>
 </head>
@@ -324,6 +439,7 @@
 		<div class="topbar-inner">
 			<h1 class="brand"><span class="brand-icon">♛</span>空当接龙 (FreeCell)</h1>
 			<div class="topbar-right">
+				<button type="button" class="top-btn" id="historyBtn" title="查看本地历史前 5 名成绩">🏆 历史记录</button>
 				<button type="button" class="top-btn" id="soundBtn">🔊 音效</button>
 				<button type="button" class="top-btn rotate-btn" id="rotateBtn" title="切换横屏/竖屏显示">🔄 横屏</button>
 				<a href="../index.html" class="top-btn">← 游戏厅</a>
@@ -360,13 +476,67 @@
 			<div class="slot free" data-zone="free" data-idx="2"><span class="slot-mark"></span></div>
 			<div class="slot free" data-zone="free" data-idx="3"><span class="slot-mark"></span></div>
 
-			<div class="king-box" id="kingBox" title="WinXP 经典国王：随时关注你的出牌方向">
-				<svg width="26" height="26" viewBox="0 0 24 24">
-					<path d="M4 9l3 2 5-6 5 6 3-2-2 7H6L4 9z" fill="#eab308" stroke="#000" stroke-width="1.3"/>
-					<rect x="6" y="15" width="12" height="6" rx="2" fill="#fde68a" stroke="#000" stroke-width="1.3"/>
-					<circle cx="11" cy="17.5" r="1.1" fill="#000"/>
-					<circle cx="15" cy="17.5" r="1.1" fill="#000"/>
-					<path d="M11 19.8h4" stroke="#b91c1c" stroke-width="1.3" stroke-linecap="round"/>
+			<div class="king-box" id="kingBox" title="WinXP 经典国王：随时关注你的出牌方向（点击提示）">
+				<svg viewBox="0 0 48 48" aria-hidden="true">
+					<defs>
+						<linearGradient id="kcGold" x1="0" y1="0" x2="0" y2="1">
+							<stop offset="0%" stop-color="#fef08a"/>
+							<stop offset="50%" stop-color="#eab308"/>
+							<stop offset="100%" stop-color="#b45309"/>
+						</linearGradient>
+						<linearGradient id="kcRobe" x1="0" y1="0" x2="0" y2="1">
+							<stop offset="0%" stop-color="#dc2626"/>
+							<stop offset="100%" stop-color="#7f1d1d"/>
+						</linearGradient>
+						<linearGradient id="kcSkin" x1="0" y1="0" x2="1" y2="1">
+							<stop offset="0%" stop-color="#fef3c7"/>
+							<stop offset="100%" stop-color="#f6c78f"/>
+						</linearGradient>
+					</defs>
+					<!-- 皇家披风与白鼬绒领 -->
+					<path d="M5 47 C6 36 14 32 24 32 C34 32 42 36 43 47 Z" fill="url(#kcRobe)" stroke="#450a0a" stroke-width="1.3"/>
+					<path d="M12 36 C16 33 32 33 36 36 L34 40 C28 38 20 38 14 40 Z" fill="#f8fafc" stroke="#94a3b8" stroke-width="0.9"/>
+					<circle cx="17" cy="36.8" r="0.9" fill="#1e293b"/>
+					<circle cx="31" cy="36.8" r="0.9" fill="#1e293b"/>
+					<circle cx="24" cy="39" r="3" fill="url(#kcGold)" stroke="#78350f" stroke-width="0.9"/>
+					<circle cx="24" cy="39" r="1.2" fill="#2563eb"/>
+					<!-- 权杖（右侧露出一角，增强 3/4 朝向辨识度） -->
+					<line x1="40" y1="45" x2="43" y2="27" stroke="#b45309" stroke-width="2" stroke-linecap="round"/>
+					<circle cx="43.2" cy="25.5" r="2.8" fill="url(#kcGold)" stroke="#78350f" stroke-width="0.9"/>
+					<circle cx="43.2" cy="25.5" r="1" fill="#fef08a"/>
+					<!-- 卷曲头发与耳朵 -->
+					<path d="M11 24 C10 18 14 14 23 14 C33 14 37 18 36 25 C36 29 33 32 30 33 L16 33 C12 32 11 28 11 24 Z" fill="#92400e" stroke="#451a03" stroke-width="1.1"/>
+					<circle cx="12.5" cy="25" r="2.4" fill="#f6c78f" stroke="#92400e" stroke-width="0.9"/>
+					<!-- 3/4 侧脸 -->
+					<path d="M14 21 C14 16 19 14 25 14 C31 14 35 17 35 23 C35 29 31 35 24 35 C18 35 14 29 14 21 Z" fill="url(#kcSkin)" stroke="#92400e" stroke-width="1.1"/>
+					<!-- 眉毛、右看眼神与高光 -->
+					<path d="M19 20.5 Q21.5 19.2 24 20.4" fill="none" stroke="#451a03" stroke-width="1.3" stroke-linecap="round"/>
+					<path d="M27.5 20.2 Q30 19 32.5 20.3" fill="none" stroke="#451a03" stroke-width="1.3" stroke-linecap="round"/>
+					<ellipse cx="22" cy="23.2" rx="1.9" ry="1.8" fill="#ffffff"/>
+					<ellipse cx="30" cy="23.2" rx="1.9" ry="1.8" fill="#ffffff"/>
+					<circle cx="22.7" cy="23.2" r="1.15" fill="#1e293b"/>
+					<circle cx="30.7" cy="23.2" r="1.15" fill="#1e293b"/>
+					<circle cx="23.1" cy="22.7" r="0.45" fill="#ffffff"/>
+					<circle cx="31.1" cy="22.7" r="0.45" fill="#ffffff"/>
+					<!-- 鼻梁与腮红 -->
+					<path d="M26.2 23.2 L27.3 26.8 L25.2 27.2" fill="none" stroke="#b45309" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+					<ellipse cx="18.6" cy="26.5" rx="2.1" ry="1.1" fill="#fca5a5" opacity="0.55"/>
+					<ellipse cx="33" cy="26.5" rx="1.7" ry="1" fill="#fca5a5" opacity="0.55"/>
+					<!-- 胡须与八字胡 -->
+					<path d="M15 28 C16 34 20 37 24.5 37 C29.5 37 33.5 34 34.5 28 C32.5 30 30 30.8 24.5 30.8 C19.5 30.8 17 30 15 28 Z" fill="#b45309" stroke="#78350f" stroke-width="0.9"/>
+					<path d="M20.5 29 C23 27.2 25.5 28.2 26.2 29 C27 28.2 29.5 27.2 31.8 29 C29.8 30.3 27.5 30 26.2 29.4 C24.8 30 22.5 30.3 20.5 29 Z" fill="#78350f"/>
+					<!-- 微笑 -->
+					<path d="M23.5 31.4 Q26.2 32.9 28.8 31.2" fill="none" stroke="#fef3c7" stroke-width="1.1" stroke-linecap="round"/>
+					<!-- 五尖宝石金王冠 -->
+					<path d="M12.5 17.5 L10 8.5 L17.5 13 L21.5 5.5 L26 12.5 L31 6.5 L34.5 13.5 L39 9 L36.5 17.5 Z" fill="url(#kcGold)" stroke="#78350f" stroke-width="1.2" stroke-linejoin="round"/>
+					<rect x="12.5" y="15.2" width="24" height="3.6" rx="1.2" fill="#d97706" stroke="#78350f" stroke-width="1"/>
+					<circle cx="17.5" cy="17" r="1.2" fill="#ef4444"/>
+					<circle cx="24.5" cy="17" r="1.4" fill="#38bdf8"/>
+					<circle cx="31.5" cy="17" r="1.2" fill="#22c55e"/>
+					<circle cx="10" cy="8.2" r="1.3" fill="#fef08a"/>
+					<circle cx="21.5" cy="5.2" r="1.5" fill="#fef08a"/>
+					<circle cx="31" cy="6.2" r="1.4" fill="#fef08a"/>
+					<circle cx="39" cy="8.7" r="1.3" fill="#fef08a"/>
 				</svg>
 			</div>
 
@@ -407,10 +577,37 @@
 		<canvas id="winCanvas"></canvas>
 		<div class="dialog-card" style="text-align:center;">
 			<h2 style="font-size:26px;">🎉 恭喜过关！</h2>
-			<p id="winDesc" style="margin:10px 0 18px;font-size:14px;color:#d1fae5;"></p>
-			<div class="dlg-acts" style="justify-content:center;">
+			<p id="winDesc" style="margin:10px 0 12px;font-size:14px;color:#d1fae5;"></p>
+			<div class="win-rank-badge" id="winRankBadge"></div>
+			<div class="win-nick-row" id="winNickRow">
+				<label for="winNickInput">榜单昵称</label>
+				<input type="text" id="winNickInput" maxlength="16" placeholder="玩家" />
+				<button type="button" id="winNickSaveBtn">保存</button>
+			</div>
+			<div class="dlg-acts" style="justify-content:center;flex-wrap:wrap;">
 				<button type="button" class="dlg-btn primary" id="winNextBtn">挑战下一局</button>
 				<button type="button" class="dlg-btn" id="winRandBtn">随机新局</button>
+				<button type="button" class="dlg-btn" id="winHistBtn">🏆 查看榜单</button>
+			</div>
+		</div>
+	</div>
+
+	<!-- 历史记录弹窗 -->
+	<div class="modal-mask" id="historyMask" style="z-index:520;">
+		<div class="dialog-card hist-card" role="dialog" aria-modal="true" aria-labelledby="histTitle">
+			<div class="hist-head">
+				<h2 id="histTitle">🏆 空当接龙 · 历史前 5 名</h2>
+				<button type="button" class="hist-close" id="histCloseBtn" title="关闭">×</button>
+			</div>
+			<div class="hist-nick-bar">
+				<label for="defaultNickInput">默认昵称</label>
+				<input type="text" id="defaultNickInput" maxlength="16" placeholder="玩家（留空使用默认）" />
+				<button type="button" id="saveDefaultNickBtn">保存昵称</button>
+			</div>
+			<div class="hist-list" id="histList"></div>
+			<div class="hist-foot">
+				<span>仅保存在当前浏览器本地缓存，最多保留前 5 名</span>
+				<button type="button" class="hist-clear-btn" id="histClearBtn">清空记录</button>
 			</div>
 		</div>
 	</div>
@@ -505,6 +702,10 @@
 		var hintMove = null; // { fromZone, fromIdx, fromCardIdx, toZone, toIdx }
 		var history = [], historyIndex = -1;
 		var isAutoFlying = false, fxTimers = [], winAnimId = null;
+		var NICK_KEY = 'onenav_card_player_nick';
+		var RECORDS_KEY = 'onenav_freecell_records_v1';
+		var DEFAULT_NICK = '玩家';
+		var lastWinRecordId = null;
 
 		var tableauEl = document.getElementById('tableau');
 		var topSlotsEl = document.getElementById('topSlots');
@@ -514,6 +715,120 @@
 
 		function fmtTime(s) {
 			return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+		}
+		function getRawSavedNick() {
+			try { return (localStorage.getItem(NICK_KEY) || '').trim().slice(0, 16); } catch (e) { return ''; }
+		}
+		function getSavedNick() {
+			return getRawSavedNick() || DEFAULT_NICK;
+		}
+		function saveNick(val) {
+			var clean = String(val || '').trim().slice(0, 16);
+			try {
+				if (clean) localStorage.setItem(NICK_KEY, clean);
+				else localStorage.removeItem(NICK_KEY);
+			} catch (e) {}
+			return clean || DEFAULT_NICK;
+		}
+		function fmtRecordDate(d) {
+			var pad = function(n) { return String(n).padStart(2, '0'); };
+			return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) +
+				' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+		}
+		function loadFreeCellRecords() {
+			try {
+				var raw = JSON.parse(localStorage.getItem(RECORDS_KEY) || '[]');
+				return Array.isArray(raw) ? raw : [];
+			} catch (e) { return []; }
+		}
+		function saveFreeCellRecords(list) {
+			try { localStorage.setItem(RECORDS_KEY, JSON.stringify(list)); } catch (e) {}
+		}
+		function recordFreeCellWin(gNo, mv, sec) {
+			var list = loadFreeCellRecords().slice();
+			var rec = {
+				id: Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+				name: getSavedNick(),
+				gameNo: gNo,
+				moves: mv,
+				time: sec,
+				date: fmtRecordDate(new Date())
+			};
+			list.push(rec);
+			list.sort(function(a, b) {
+				return (a.time - b.time) || (a.moves - b.moves);
+			});
+			list = list.slice(0, 5);
+			saveFreeCellRecords(list);
+			var idx = list.findIndex(function(item) { return item.id === rec.id; });
+			return { rank: idx >= 0 ? idx + 1 : 0, id: rec.id };
+		}
+		function updateFreeCellRecordName(id, newName) {
+			if (!id) return;
+			var list = loadFreeCellRecords();
+			var target = list.find(function(item) { return item.id === id; });
+			if (!target) return;
+			target.name = newName || DEFAULT_NICK;
+			saveFreeCellRecords(list);
+		}
+		function renderHistoryModal() {
+			var listEl = document.getElementById('histList');
+			var clearBtn = document.getElementById('histClearBtn');
+			var list = loadFreeCellRecords().slice(0, 5);
+			listEl.innerHTML = '';
+			if (clearBtn) clearBtn.disabled = list.length === 0;
+			if (!list.length) {
+				var empty = document.createElement('div');
+				empty.className = 'hist-empty';
+				empty.textContent = '暂无通关记录，快来挑战并创造第一条成绩吧！';
+				listEl.appendChild(empty);
+				return;
+			}
+			var medals = ['🥇', '🥈', '🥉', '#4', '#5'];
+			list.forEach(function(rec, idx) {
+				var row = document.createElement('div');
+				row.className = 'hist-row' + (idx === 0 ? ' top1' : '');
+
+				var rankEl = document.createElement('div');
+				rankEl.className = 'hist-rank';
+				rankEl.textContent = medals[idx] || ('#' + (idx + 1));
+
+				var mainEl = document.createElement('div');
+				mainEl.className = 'hist-main';
+				var nameEl = document.createElement('div');
+				nameEl.className = 'hist-name';
+				nameEl.textContent = (rec.name && String(rec.name).trim()) ? String(rec.name).trim() : DEFAULT_NICK;
+				var dateEl = document.createElement('div');
+				dateEl.className = 'hist-date';
+				dateEl.textContent = '破纪录时间：' + (rec.date || '-');
+				mainEl.appendChild(nameEl);
+				mainEl.appendChild(dateEl);
+
+				var statsEl = document.createElement('div');
+				statsEl.className = 'hist-stats';
+				var timeEl = document.createElement('span');
+				timeEl.className = 'hist-score';
+				timeEl.textContent = fmtTime(Number(rec.time) || 0);
+				var subEl = document.createElement('span');
+				subEl.className = 'hist-sub';
+				subEl.textContent = (Number(rec.moves) || 0) + ' 步 · #' + (rec.gameNo || '?');
+				statsEl.appendChild(timeEl);
+				statsEl.appendChild(subEl);
+
+				row.appendChild(rankEl);
+				row.appendChild(mainEl);
+				row.appendChild(statsEl);
+				listEl.appendChild(row);
+			});
+		}
+		function openHistoryModal() {
+			var nickInp = document.getElementById('defaultNickInput');
+			if (nickInp) nickInp.value = getRawSavedNick();
+			renderHistoryModal();
+			document.getElementById('historyMask').classList.add('show');
+		}
+		function closeHistoryModal() {
+			document.getElementById('historyMask').classList.remove('show');
 		}
 		function stopTimer() { if (timerId) { clearInterval(timerId); timerId = null; } }
 		function ensureTimer() {
@@ -737,6 +1052,21 @@
 			if (totalDone < 52) return false;
 			stopTimer();
 			sfx('win');
+			var recRes = recordFreeCellWin(gameNumber, moves, elapsedSec);
+			lastWinRecordId = recRes.rank > 0 ? recRes.id : null;
+			var badgeEl = document.getElementById('winRankBadge');
+			var nickRowEl = document.getElementById('winNickRow');
+			var winNickInp = document.getElementById('winNickInput');
+			if (recRes.rank > 0) {
+				badgeEl.className = 'win-rank-badge';
+				badgeEl.textContent = '🏆 新纪录！位列历史榜单第 ' + recRes.rank + ' 名';
+				winNickInp.value = getRawSavedNick();
+				nickRowEl.classList.add('show');
+			} else {
+				badgeEl.className = 'win-rank-badge muted';
+				badgeEl.textContent = '本次成绩未进入前 5 名';
+				nickRowEl.classList.remove('show');
+			}
 			document.getElementById('winDesc').innerHTML =
 				'牌局 <b>#' + gameNumber + '</b> 完美通关！<br>总步数：<b>' + moves + '</b>　用时：<b>' + fmtTime(elapsedSec) + '</b>';
 			document.getElementById('winMask').classList.add('show');
@@ -1122,7 +1452,56 @@
 			document.getElementById('hintBtn').click();
 		});
 
+		document.getElementById('historyBtn').addEventListener('click', openHistoryModal);
+		document.getElementById('winHistBtn').addEventListener('click', openHistoryModal);
+		document.getElementById('histCloseBtn').addEventListener('click', closeHistoryModal);
+		document.getElementById('historyMask').addEventListener('click', function(e) {
+			if (e.target === this) closeHistoryModal();
+		});
+		document.getElementById('saveDefaultNickBtn').addEventListener('click', function() {
+			var saved = saveNick(document.getElementById('defaultNickInput').value);
+			showToast('已保存默认昵称：' + saved);
+		});
+		document.getElementById('defaultNickInput').addEventListener('keydown', function(e) {
+			if (e.key === 'Enter') {
+				e.preventDefault();
+				document.getElementById('saveDefaultNickBtn').click();
+			}
+		});
+		document.getElementById('histClearBtn').addEventListener('click', function() {
+			if (!loadFreeCellRecords().length) return;
+			if (!confirm('确定清空空当接龙的历史前 5 名记录吗？')) return;
+			saveFreeCellRecords([]);
+			lastWinRecordId = null;
+			renderHistoryModal();
+			showToast('已清空历史记录');
+		});
+		function syncWinNick(notify) {
+			var saved = saveNick(document.getElementById('winNickInput').value);
+			if (lastWinRecordId) updateFreeCellRecordName(lastWinRecordId, saved);
+			if (notify) showToast('已更新榜单昵称：' + saved);
+		}
+		document.getElementById('winNickInput').addEventListener('input', function() { syncWinNick(false); });
+		document.getElementById('winNickInput').addEventListener('change', function() { syncWinNick(false); });
+		document.getElementById('winNickInput').addEventListener('keydown', function(e) {
+			if (e.key === 'Enter') {
+				e.preventDefault();
+				syncWinNick(true);
+			}
+		});
+		document.getElementById('winNickSaveBtn').addEventListener('click', function() { syncWinNick(true); });
+
 		document.addEventListener('keydown', function(e) {
+			if (e.key === 'Escape') {
+				if (document.getElementById('historyMask').classList.contains('show')) {
+					closeHistoryModal();
+				} else if (pickModal.classList.contains('show')) {
+					pickModal.classList.remove('show');
+				}
+				return;
+			}
+			var tgt = e.target;
+			if (tgt && (tgt.tagName === 'INPUT' || tgt.tagName === 'TEXTAREA' || tgt.isContentEditable)) return;
 			if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
 				e.preventDefault();
 				if (!isAutoFlying && historyIndex > 0) restoreHistory(historyIndex - 1);

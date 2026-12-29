@@ -331,16 +331,153 @@
 		}
 		.win-card {
 			position: relative; z-index: 2;
-			width: 100%; max-width: 360px; padding: 26px 24px; border-radius: 18px;
+			width: 100%; max-width: 390px; padding: 24px 22px; border-radius: 18px;
 			background: rgba(16, 42, 27, 0.94); border: 2px solid #fde047; text-align: center;
 			box-shadow: 0 20px 50px rgba(0,0,0,0.55);
+			max-height: 88vh; overflow-y: auto;
 		}
 		.win-title { font-size: 28px; font-weight: 900; color: #fde047; margin-bottom: 8px; }
-		.win-desc { font-size: 14px; color: #d1fae5; line-height: 1.75; margin-bottom: 18px; }
+		.win-desc { font-size: 14px; color: #d1fae5; line-height: 1.75; margin-bottom: 12px; }
+		.win-rank-badge {
+			display: inline-block; margin-bottom: 12px; padding: 5px 12px; border-radius: 99px;
+			font-size: 12.5px; font-weight: 700; color: #fde047;
+			background: rgba(234, 179, 8, 0.16); border: 1px solid rgba(253, 224, 71, 0.45);
+		}
+		.win-rank-badge.muted {
+			color: #bbf7d0; background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.18);
+		}
+		.win-nick-row {
+			display: none; align-items: center; justify-content: center; gap: 6px;
+			margin-bottom: 14px; padding: 8px 10px; border-radius: 10px;
+			background: rgba(0, 0, 0, 0.24); border: 1px solid rgba(255, 255, 255, 0.12);
+		}
+		.win-nick-row.show { display: flex; }
+		.win-nick-row label { font-size: 12px; color: #d1fae5; white-space: nowrap; font-weight: 600; }
+		.win-nick-row input {
+			flex: 1; min-width: 0; max-width: 150px; height: 30px; padding: 0 9px; border-radius: 7px;
+			border: 1px solid rgba(253, 224, 71, 0.4); background: rgba(6, 24, 14, 0.72);
+			color: #f8fafc; font-size: 13px; outline: none;
+		}
+		.win-nick-row input:focus { border-color: #fde047; }
+		.win-nick-row button {
+			height: 30px; padding: 0 11px; border-radius: 7px; border: 1px solid rgba(253, 224, 71, 0.5);
+			background: rgba(234, 179, 8, 0.22); color: #fde047; font-size: 12px; font-weight: 700;
+			cursor: pointer; white-space: nowrap;
+		}
+		.win-nick-row button:hover { background: rgba(234, 179, 8, 0.35); }
+		.win-acts { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
 		.win-btn {
-			padding: 10px 28px; border-radius: 99px; border: none; cursor: pointer;
+			padding: 10px 22px; border-radius: 99px; border: none; cursor: pointer;
 			background: linear-gradient(135deg, #eab308, #f59e0b); color: #111827;
-			font-size: 15px; font-weight: 800;
+			font-size: 14px; font-weight: 800;
+		}
+		.win-btn.secondary {
+			background: rgba(255, 255, 255, 0.12); color: #f8fafc;
+			border: 1px solid rgba(255, 255, 255, 0.24);
+		}
+		.win-btn.secondary:hover { background: rgba(255, 255, 255, 0.2); }
+
+		/* 历史记录弹窗 */
+		.hist-mask {
+			position: fixed; inset: 0; z-index: 520; display: none;
+			align-items: center; justify-content: center; padding: 14px;
+			background: rgba(6, 20, 12, 0.74); backdrop-filter: blur(4px);
+		}
+		.hist-mask.show { display: flex; }
+		.hist-card {
+			width: min(540px, 100%); max-height: 86vh; overflow-y: auto;
+			padding: 18px 20px 16px; border-radius: 16px;
+			background: rgba(16, 42, 27, 0.96); border: 1.5px solid rgba(253, 224, 71, 0.7);
+			box-shadow: 0 22px 54px rgba(0, 0, 0, 0.58); color: #f8fafc;
+		}
+		.hist-head {
+			display: flex; align-items: center; justify-content: space-between; gap: 10px;
+			margin-bottom: 12px;
+		}
+		.hist-head h2 { margin: 0; font-size: 17px; font-weight: 800; color: #fde047; }
+		.hist-close {
+			width: 30px; height: 30px; border-radius: 99px;
+			border: 1px solid rgba(255, 255, 255, 0.2); background: rgba(255, 255, 255, 0.08);
+			color: #f8fafc; font-size: 16px; line-height: 1; cursor: pointer;
+			display: inline-flex; align-items: center; justify-content: center;
+		}
+		.hist-close:hover { background: rgba(255, 255, 255, 0.2); }
+		.hist-nick-bar {
+			display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+			margin-bottom: 12px; padding: 8px 10px; border-radius: 10px;
+			background: rgba(0, 0, 0, 0.24); border: 1px solid rgba(255, 255, 255, 0.12);
+		}
+		.hist-nick-bar label { font-size: 12px; color: #bbf7d0; font-weight: 600; white-space: nowrap; }
+		.hist-nick-bar input {
+			flex: 1; min-width: 120px; height: 30px; padding: 0 10px; border-radius: 7px;
+			border: 1px solid rgba(255, 255, 255, 0.22); background: rgba(6, 24, 14, 0.72);
+			color: #f8fafc; font-size: 13px; outline: none;
+		}
+		.hist-nick-bar input:focus { border-color: #fde047; }
+		.hist-nick-bar button {
+			height: 30px; padding: 0 12px; border-radius: 7px; border: none;
+			background: #eab308; color: #111827; font-size: 12px; font-weight: 800; cursor: pointer;
+			white-space: nowrap;
+		}
+		.hist-nick-bar button:hover { background: #facc15; }
+		.hist-tabs-wrap { display: flex; flex-direction: column; gap: 7px; margin-bottom: 12px; }
+		.hist-tabs { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+		.hist-tab {
+			height: 28px; padding: 0 11px; border-radius: 99px;
+			border: 1px solid rgba(255, 255, 255, 0.18); background: rgba(255, 255, 255, 0.08);
+			color: #e2e8f0; font-size: 12px; font-weight: 600; cursor: pointer;
+		}
+		.hist-tab:hover { background: rgba(255, 255, 255, 0.16); }
+		.hist-tab.active {
+			background: #eab308; border-color: #fde047; color: #111827; font-weight: 800;
+		}
+		.hist-list { display: flex; flex-direction: column; gap: 8px; min-height: 120px; }
+		.hist-row {
+			display: grid;
+			grid-template-columns: 36px minmax(84px, 1fr) auto;
+			align-items: center; gap: 10px;
+			padding: 9px 11px; border-radius: 10px;
+			background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.1);
+		}
+		.hist-row.top1 {
+			background: rgba(234, 179, 8, 0.14); border-color: rgba(253, 224, 71, 0.42);
+		}
+		.hist-rank {
+			text-align: center; font-size: 16px; font-weight: 900; color: #cbd5e1;
+			font-variant-numeric: tabular-nums;
+		}
+		.hist-main { min-width: 0; }
+		.hist-name {
+			font-size: 14px; font-weight: 700; color: #f8fafc;
+			overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+		}
+		.hist-date { font-size: 11px; color: #94a3b8; margin-top: 2px; font-variant-numeric: tabular-nums; }
+		.hist-stats {
+			text-align: right; font-size: 12px; color: #d1fae5;
+			font-variant-numeric: tabular-nums; white-space: nowrap;
+		}
+		.hist-score { font-size: 14px; font-weight: 800; color: #fde047; display: block; }
+		.hist-sub { font-size: 11px; color: #bbf7d0; }
+		.hist-empty {
+			padding: 28px 12px; text-align: center; border-radius: 10px;
+			background: rgba(0, 0, 0, 0.18); border: 1px dashed rgba(255, 255, 255, 0.18);
+			color: #bbf7d0; font-size: 13px; line-height: 1.7;
+		}
+		.hist-foot {
+			display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+			margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.12);
+			font-size: 11.5px; color: #94a3b8;
+		}
+		.hist-clear-btn {
+			height: 27px; padding: 0 11px; border-radius: 99px;
+			border: 1px solid rgba(248, 113, 113, 0.45); background: rgba(239, 68, 68, 0.16);
+			color: #fecaca; font-size: 11.5px; font-weight: 600; cursor: pointer;
+		}
+		.hist-clear-btn:hover { background: rgba(239, 68, 68, 0.3); }
+		.hist-clear-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+		@media (max-width: 480px) {
+			.hist-card { padding: 14px 14px 12px; }
+			.hist-row { grid-template-columns: 30px minmax(70px, 1fr) auto; gap: 8px; padding: 8px 9px; }
 		}
 
 		.toast {
@@ -397,6 +534,8 @@
 		body.force-landscape .pips-dense .pip { font-size: 14px; }
 		body.force-landscape .card-bottom { display: flex; width: 15px; font-size: 13px; }
 		body.force-landscape .card-body { left: 21%; right: 21%; top: 7%; bottom: 7%; }
+		body.force-landscape .win-card { max-height: 86vw; padding: 14px 16px; }
+		body.force-landscape .hist-card { max-height: 86vw; padding: 14px 16px; }
 		body.force-landscape .site-copyright { display: none; }
 	</style>
 </head>
@@ -405,6 +544,7 @@
 		<div class="topbar-inner">
 			<h1 class="brand"><span class="brand-icon">♠</span>蜘蛛纸牌</h1>
 			<div class="topbar-right">
+				<button type="button" class="top-btn" id="historyBtn" title="查看本地历史前 5 名成绩">🏆 历史记录</button>
 				<button type="button" class="top-btn" id="soundBtn">🔊 音效</button>
 				<button type="button" class="top-btn rotate-btn" id="rotateBtn" title="切换横屏/竖屏显示">🔄 横屏</button>
 				<a href="../index.html" class="top-btn">← 游戏厅</a>
@@ -459,7 +599,47 @@
 		<div class="win-card">
 			<div class="win-title">🎉 恭喜通关！</div>
 			<div class="win-desc" id="winDesc">8 套 K→A 全部收齐！</div>
-			<button type="button" class="win-btn" id="winAgainBtn">再来一局</button>
+			<div class="win-rank-badge" id="winRankBadge"></div>
+			<div class="win-nick-row" id="winNickRow">
+				<label for="winNickInput">榜单昵称</label>
+				<input type="text" id="winNickInput" maxlength="16" placeholder="玩家" />
+				<button type="button" id="winNickSaveBtn">保存</button>
+			</div>
+			<div class="win-acts">
+				<button type="button" class="win-btn" id="winAgainBtn">再来一局</button>
+				<button type="button" class="win-btn secondary" id="winHistBtn">🏆 查看榜单</button>
+			</div>
+		</div>
+	</div>
+
+	<div class="hist-mask" id="historyMask">
+		<div class="hist-card" role="dialog" aria-modal="true" aria-labelledby="histTitle">
+			<div class="hist-head">
+				<h2 id="histTitle">🏆 蜘蛛纸牌 · 历史前 5 名</h2>
+				<button type="button" class="hist-close" id="histCloseBtn" title="关闭">×</button>
+			</div>
+			<div class="hist-nick-bar">
+				<label for="defaultNickInput">默认昵称</label>
+				<input type="text" id="defaultNickInput" maxlength="16" placeholder="玩家（留空使用默认）" />
+				<button type="button" id="saveDefaultNickBtn">保存昵称</button>
+			</div>
+			<div class="hist-tabs-wrap">
+				<div class="hist-tabs" id="histSuitTabs">
+					<button type="button" class="hist-tab" data-suits="1">单色 ♠</button>
+					<button type="button" class="hist-tab" data-suits="2">双色 ♠♥</button>
+					<button type="button" class="hist-tab" data-suits="4">四色 ♠♥♣♦</button>
+				</div>
+				<div class="hist-tabs" id="histDiffTabs">
+					<button type="button" class="hist-tab" data-diff="easy">简单·易连牌</button>
+					<button type="button" class="hist-tab" data-diff="normal">标准·原版</button>
+					<button type="button" class="hist-tab" data-diff="hard">困难·散牌</button>
+				</div>
+			</div>
+			<div class="hist-list" id="histList"></div>
+			<div class="hist-foot">
+				<span>仅保存在当前浏览器本地缓存，最多保留前 5 名</span>
+				<button type="button" class="hist-clear-btn" id="histClearBtn">清空当前榜单</button>
+			</div>
 		</div>
 	</div>
 
@@ -503,6 +683,34 @@
 						o2.connect(g2); g2.connect(audioCtx.destination);
 						o2.start(now + idx * 0.075); o2.stop(now + idx * 0.075 + 0.24);
 					});
+				} else if (type === 'firework') {
+					var len = Math.floor(audioCtx.sampleRate * 0.34);
+					var buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+					var d = buf.getChannelData(0);
+					for (var k = 0; k < len; k++) {
+						d[k] = (Math.random() * 2 - 1) * Math.pow(1 - k / len, 1.9);
+					}
+					var src = audioCtx.createBufferSource();
+					src.buffer = buf;
+					var bp = audioCtx.createBiquadFilter();
+					bp.type = 'bandpass';
+					bp.frequency.setValueAtTime(720 + Math.random() * 980, now);
+					bp.frequency.exponentialRampToValueAtTime(210, now + 0.32);
+					bp.Q.value = 0.65;
+					var gf = audioCtx.createGain();
+					gf.gain.setValueAtTime(0.065, now);
+					gf.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+					src.connect(bp); bp.connect(gf); gf.connect(audioCtx.destination);
+					src.start(now); src.stop(now + 0.34);
+
+					var sub = audioCtx.createOscillator(), sg = audioCtx.createGain();
+					sub.type = 'sine';
+					sub.frequency.setValueAtTime(130, now);
+					sub.frequency.exponentialRampToValueAtTime(42, now + 0.18);
+					sg.gain.setValueAtTime(0.09, now);
+					sg.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+					sub.connect(sg); sg.connect(audioCtx.destination);
+					sub.start(now); sub.stop(now + 0.19);
 				}
 			} catch (e) {}
 		}
@@ -534,8 +742,12 @@
 		var completed = []; // array of suit chars ('s','h',...)
 		var score = 500, moves = 0, elapsedSec = 0, timerId = null;
 		var BEST_KEY = 'onenav_spider_best';
+		var NICK_KEY = 'onenav_card_player_nick';
+		var RECORDS_KEY = 'onenav_spider_records_v1';
+		var DEFAULT_NICK = '玩家';
 		var bestScores = { 1: 0, 2: 0, 4: 0 };
 		try { Object.assign(bestScores, JSON.parse(localStorage.getItem(BEST_KEY) || '{}')); } catch (e) {}
+		var histViewSuit = 1, histViewDiff = dealDiff, lastWinRecord = null;
 		var flippedKeys = {}; // 本帧刚翻开的牌（触发翻牌动效）
 		var selected = null; // { col, idx }
 		var hintPair = null; // { fromCol, fromIdx, toCol }
@@ -548,6 +760,139 @@
 		function fmtTime(s) {
 			return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
 		}
+		function getRawSavedNick() {
+			try { return (localStorage.getItem(NICK_KEY) || '').trim().slice(0, 16); } catch (e) { return ''; }
+		}
+		function getSavedNick() {
+			return getRawSavedNick() || DEFAULT_NICK;
+		}
+		function saveNick(val) {
+			var clean = String(val || '').trim().slice(0, 16);
+			try {
+				if (clean) localStorage.setItem(NICK_KEY, clean);
+				else localStorage.removeItem(NICK_KEY);
+			} catch (e) {}
+			return clean || DEFAULT_NICK;
+		}
+		function fmtRecordDate(d) {
+			var pad = function(n) { return String(n).padStart(2, '0'); };
+			return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) +
+				' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+		}
+		function loadSpiderRecords() {
+			try {
+				var raw = JSON.parse(localStorage.getItem(RECORDS_KEY) || '{}');
+				return (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw : {};
+			} catch (e) { return {}; }
+		}
+		function saveSpiderRecords(map) {
+			try { localStorage.setItem(RECORDS_KEY, JSON.stringify(map)); } catch (e) {}
+		}
+		function spiderBucketKey(nSuits, diff) {
+			return nSuits + '_' + diff;
+		}
+		function recordSpiderWin(nSuits, diff, sc, mv, sec) {
+			var key = spiderBucketKey(nSuits, diff);
+			var map = loadSpiderRecords();
+			var list = Array.isArray(map[key]) ? map[key].slice() : [];
+			var rec = {
+				id: Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+				name: getSavedNick(),
+				score: sc,
+				moves: mv,
+				time: sec,
+				date: fmtRecordDate(new Date())
+			};
+			list.push(rec);
+			list.sort(function(a, b) {
+				return (b.score - a.score) || (a.time - b.time) || (a.moves - b.moves);
+			});
+			list = list.slice(0, 5);
+			map[key] = list;
+			saveSpiderRecords(map);
+			var idx = list.findIndex(function(item) { return item.id === rec.id; });
+			return { rank: idx >= 0 ? idx + 1 : 0, id: rec.id, bucketKey: key };
+		}
+		function updateSpiderRecordName(bucketKey, id, newName) {
+			if (!bucketKey || !id) return;
+			var map = loadSpiderRecords();
+			var list = Array.isArray(map[bucketKey]) ? map[bucketKey] : [];
+			var target = list.find(function(item) { return item.id === id; });
+			if (!target) return;
+			target.name = newName || DEFAULT_NICK;
+			saveSpiderRecords(map);
+		}
+		function renderHistoryModal() {
+			var listEl = document.getElementById('histList');
+			var clearBtn = document.getElementById('histClearBtn');
+			document.querySelectorAll('#histSuitTabs .hist-tab').forEach(function(b) {
+				b.classList.toggle('active', parseInt(b.getAttribute('data-suits'), 10) === histViewSuit);
+			});
+			document.querySelectorAll('#histDiffTabs .hist-tab').forEach(function(b) {
+				b.classList.toggle('active', b.getAttribute('data-diff') === histViewDiff);
+			});
+			var map = loadSpiderRecords();
+			var list = Array.isArray(map[spiderBucketKey(histViewSuit, histViewDiff)])
+				? map[spiderBucketKey(histViewSuit, histViewDiff)].slice(0, 5) : [];
+			listEl.innerHTML = '';
+			if (clearBtn) clearBtn.disabled = list.length === 0;
+			if (!list.length) {
+				var empty = document.createElement('div');
+				empty.className = 'hist-empty';
+				empty.textContent = '「' + SUIT_LABELS[histViewSuit] + ' · ' + DIFF_LABELS[histViewDiff] + '」暂无通关记录，快来创造第一条成绩吧！';
+				listEl.appendChild(empty);
+				return;
+			}
+			var medals = ['🥇', '🥈', '🥉', '#4', '#5'];
+			list.forEach(function(rec, idx) {
+				var row = document.createElement('div');
+				row.className = 'hist-row' + (idx === 0 ? ' top1' : '');
+
+				var rankEl = document.createElement('div');
+				rankEl.className = 'hist-rank';
+				rankEl.textContent = medals[idx] || ('#' + (idx + 1));
+
+				var mainEl = document.createElement('div');
+				mainEl.className = 'hist-main';
+				var nameEl = document.createElement('div');
+				nameEl.className = 'hist-name';
+				nameEl.textContent = (rec.name && String(rec.name).trim()) ? String(rec.name).trim() : DEFAULT_NICK;
+				var dateEl = document.createElement('div');
+				dateEl.className = 'hist-date';
+				dateEl.textContent = '破纪录时间：' + (rec.date || '-');
+				mainEl.appendChild(nameEl);
+				mainEl.appendChild(dateEl);
+
+				var statsEl = document.createElement('div');
+				statsEl.className = 'hist-stats';
+				var scoreEl = document.createElement('span');
+				scoreEl.className = 'hist-score';
+				scoreEl.textContent = (Number(rec.score) || 0) + ' 分';
+				var subEl = document.createElement('span');
+				subEl.className = 'hist-sub';
+				subEl.textContent = fmtTime(Number(rec.time) || 0) + ' · ' + (Number(rec.moves) || 0) + ' 步';
+				statsEl.appendChild(scoreEl);
+				statsEl.appendChild(subEl);
+
+				row.appendChild(rankEl);
+				row.appendChild(mainEl);
+				row.appendChild(statsEl);
+				listEl.appendChild(row);
+			});
+		}
+		function openHistoryModal(suit, diff) {
+			if (suit === 1 || suit === 2 || suit === 4) histViewSuit = suit;
+			else histViewSuit = suitCount;
+			if (diff === 'easy' || diff === 'normal' || diff === 'hard') histViewDiff = diff;
+			else histViewDiff = dealDiff;
+			var nickInp = document.getElementById('defaultNickInput');
+			if (nickInp) nickInp.value = getRawSavedNick();
+			renderHistoryModal();
+			document.getElementById('historyMask').classList.add('show');
+		}
+		function closeHistoryModal() {
+			document.getElementById('historyMask').classList.remove('show');
+		}
 		function stopTimer() { if (timerId) { clearInterval(timerId); timerId = null; } }
 		function ensureTimer() {
 			if (timerId) return;
@@ -556,51 +901,594 @@
 				document.getElementById('timeVal').textContent = fmtTime(elapsedSec);
 			}, 1000);
 		}
+		var winLaunchTimers = [], winClickHandler = null, winResizeHandler = null;
 		function stopWinFx() {
 			if (winAnimId) { cancelAnimationFrame(winAnimId); winAnimId = null; }
+			for (var i = 0; i < winLaunchTimers.length; i++) {
+				clearTimeout(winLaunchTimers[i]);
+			}
+			winLaunchTimers = [];
+			var winMask = document.getElementById('winMask');
+			if (winMask && winClickHandler) {
+				winMask.removeEventListener('click', winClickHandler);
+				winClickHandler = null;
+			}
+			if (winResizeHandler) {
+				window.removeEventListener('resize', winResizeHandler);
+				winResizeHandler = null;
+			}
+			var wc = document.getElementById('winCanvas');
+			if (wc) {
+				var cctx = wc.getContext('2d');
+				if (cctx) {
+					cctx.setTransform(1, 0, 0, 1, 0, 0);
+					cctx.clearRect(0, 0, wc.width, wc.height);
+				}
+			}
 		}
 		function startWinFx() {
 			stopWinFx();
 			var wc = document.getElementById('winCanvas');
 			var wctx = wc.getContext('2d');
-			wc.width = window.innerWidth; wc.height = window.innerHeight;
-			var pieces = [];
-			var colors = ['#fde047', '#4ade80', '#38bdf8', '#f472b6', '#ffffff', '#fb923c'];
+			var winMask = document.getElementById('winMask');
+			var W = 1, H = 1, dpr = 1;
+
+			function fitWinCanvas() {
+				dpr = Math.min(window.devicePixelRatio || 1, 2);
+				W = wc.clientWidth || window.innerWidth;
+				H = wc.clientHeight || window.innerHeight;
+				wc.width = Math.max(1, Math.floor(W * dpr));
+				wc.height = Math.max(1, Math.floor(H * dpr));
+			}
+			fitWinCanvas();
+			winResizeHandler = fitWinCanvas;
+			window.addEventListener('resize', winResizeHandler);
+
+			function addWinTimer(fn, ms) {
+				var id = setTimeout(function() {
+					var pos = winLaunchTimers.indexOf(id);
+					if (pos >= 0) winLaunchTimers.splice(pos, 1);
+					if (winAnimId) fn();
+				}, ms);
+				winLaunchTimers.push(id);
+				return id;
+			}
+
+			var palettes = [
+				['#ffd166', '#fff3b0', '#f59e0b'], // 鎏金香槟
+				['#ff5ca8', '#c084fc', '#fff0f7'], // 霓虹粉紫
+				['#38bdf8', '#7dd3fc', '#f0f9ff'], // 极光冰蓝
+				['#34d399', '#fde047', '#d1fae5'], // 翡翠金绿
+				['#ff595e', '#ff924c', '#ffe66d'], // 烈焰红橙
+				['#a78bfa', '#22d3ee', '#f5f3ff'], // 星云紫青
+				['#ff5d8f', '#ffd166', '#4cc9f0'], // 虹彩多色
+				['#f8fafc', '#bae6fd', '#fde68a']  // 银白钻石
+			];
 			var syms = ['♠', '♥', '♣', '♦'];
-			for (var i = 0; i < 64; i++) {
-				pieces.push({
-					x: Math.random() * wc.width,
-					y: -Math.random() * wc.height * 0.6,
-					vx: (Math.random() - 0.5) * 3.2,
-					vy: 2 + Math.random() * 3.5,
-					rot: Math.random() * Math.PI * 2,
-					vrot: (Math.random() - 0.5) * 0.14,
-					col: colors[i % colors.length],
-					sym: syms[i % 4],
-					isCard: i < 16
+			var rockets = [], sparks = [], flashes = [], rings = [];
+			var MAX_ROCKETS = 18, MAX_SPARKS = 1800;
+			var lastFrameTs = 0;
+
+			function pushSpark(s) {
+				if (sparks.length >= MAX_SPARKS) sparks.shift();
+				sparks.push(s);
+			}
+
+			function spawnFlash(x, y, color, radius, alpha) {
+				flashes.push({ x: x, y: y, color: color, radius: radius, alpha: alpha != null ? alpha : 0.98, decay: 0.068 });
+			}
+
+			function spawnRing(x, y, color, maxR, lineW, decay) {
+				rings.push({ x: x, y: y, color: color, r: 6, maxR: maxR, lineW: lineW || 2.5, alpha: 0.9, decay: decay || 0.038 });
+			}
+
+			function launchRocket(targetX, targetY) {
+				if (rockets.length >= MAX_ROCKETS) return;
+				var tx = typeof targetX === 'number'
+					? Math.max(44, Math.min(W - 44, targetX))
+					: (W * (0.09 + Math.random() * 0.82));
+				var ty = typeof targetY === 'number'
+					? Math.max(46, Math.min(H * 0.72, targetY))
+					: (H * (0.11 + Math.random() * 0.4));
+				var pal = palettes[Math.floor(Math.random() * palettes.length)];
+				var startX = typeof targetX === 'number'
+					? Math.max(20, Math.min(W - 20, tx + (Math.random() - 0.5) * 48))
+					: (W * (0.12 + Math.random() * 0.76));
+				var distY = Math.max(60, (H + 10) - ty);
+				var g = 0.148;
+				var vy = -Math.sqrt(2 * g * distY) * (1.02 + Math.random() * 0.08);
+				var flightFrames = Math.max(24, Math.abs(vy) / g);
+				var vx = (tx - startX) / flightFrames;
+				rockets.push({
+					x: startX, y: H + 10,
+					vx: vx, vy: vy, g: g,
+					targetY: ty,
+					pal: pal,
+					color: pal[0],
+					trail: [{ x: startX, y: H + 10 }],
+					emberAcc: 0
 				});
 			}
-			function step() {
-				wctx.clearRect(0, 0, wc.width, wc.height);
-				pieces.forEach(function(p) {
-					p.x += p.vx; p.y += p.vy; p.rot += p.vrot;
-					if (p.y > wc.height + 30) { p.y = -24; p.x = Math.random() * wc.width; }
-					wctx.save();
-					wctx.translate(p.x, p.y); wctx.rotate(p.rot);
-					if (p.isCard) {
-						wctx.fillStyle = '#fff'; wctx.fillRect(-13, -18, 26, 36);
-						wctx.strokeStyle = '#cbd5e1'; wctx.strokeRect(-13, -18, 26, 36);
-						wctx.fillStyle = (p.sym === '♥' || p.sym === '♦') ? '#dc2626' : '#111827';
-						wctx.font = 'bold 16px sans-serif'; wctx.textAlign = 'center'; wctx.textBaseline = 'middle';
-						wctx.fillText(p.sym, 0, 1);
-					} else {
-						wctx.fillStyle = p.col; wctx.fillRect(-4, -4, 8, 8);
+
+			function makeStarParticle(x, y, vx, vy, col, opts) {
+				opts = opts || {};
+				return {
+					x: x, y: y, vx: vx, vy: vy,
+					col: col,
+					grav: opts.grav != null ? opts.grav : 0.056,
+					drag: opts.drag != null ? opts.drag : 0.966,
+					alpha: 1,
+					decay: opts.decay != null ? opts.decay : (0.011 + Math.random() * 0.008),
+					size: opts.size != null ? opts.size : (2.2 + Math.random() * 1.3),
+					maxTrail: opts.maxTrail != null ? opts.maxTrail : 9,
+					trail: [{ x: x, y: y }],
+					twinkle: !!opts.twinkle,
+					glint: !!opts.glint,
+					strobe: !!opts.strobe,
+					phase: Math.random() * Math.PI * 2,
+					sym: opts.sym || '',
+					splitAt: opts.splitAt || 0,
+					age: 0,
+					pal: opts.pal || null,
+					kind: opts.kind || 'spark'
+				};
+			}
+
+			function splitCrossette(s) {
+				var subCount = 6 + Math.floor(Math.random() * 2);
+				var baseAngle = Math.random() * Math.PI * 2;
+				spawnFlash(s.x, s.y, s.col, 32, 0.95);
+				spawnRing(s.x, s.y, s.col, 28, 1.4, 0.065);
+				for (var i = 0; i < subCount; i++) {
+					var a = baseAngle + (i / subCount) * Math.PI * 2 + (Math.random() - 0.5) * 0.2;
+					var spd = 2.1 + Math.random() * 2.1;
+					var c = s.pal ? s.pal[i % s.pal.length] : s.col;
+					pushSpark(makeStarParticle(s.x, s.y, Math.cos(a) * spd, Math.sin(a) * spd, c, {
+						grav: 0.065, drag: 0.956, decay: 0.019 + Math.random() * 0.01,
+						size: 2.0, maxTrail: 7, twinkle: true, glint: i % 2 === 0
+					}));
+				}
+			}
+
+			function explodeRocket(r) {
+				sfx('firework');
+				var styles = ['peony', 'willow', 'crossette', 'shape', 'saturn', 'spiral', 'strobe', 'suits'];
+				var style = styles[Math.floor(Math.random() * styles.length)];
+				var scale = Math.max(0.82, Math.min(1.38, Math.min(W, H) / 620));
+
+				// 主爆闪光晕与双层扩散冲击波环
+				spawnFlash(r.x, r.y, r.pal[1], 102 * scale, 1.0);
+				spawnRing(r.x, r.y, r.pal[0], 104 * scale, 2.6, 0.036);
+				if (Math.random() < 0.72) {
+					spawnRing(r.x, r.y, r.pal[2], 66 * scale, 1.8, 0.048);
+				}
+
+				if (style === 'peony') {
+					// 1. 三层撞色牡丹球（外 64 + 中 36 + 内 20）
+					var outer = 64, mid = 36, inner = 20;
+					for (var i = 0; i < outer; i++) {
+						var a = (i / outer) * Math.PI * 2 + (Math.random() - 0.5) * 0.09;
+						var spd = (4.8 + Math.random() * 1.4) * scale;
+						pushSpark(makeStarParticle(r.x, r.y, Math.cos(a) * spd, Math.sin(a) * spd, r.pal[0], {
+							grav: 0.056, drag: 0.966, decay: 0.011 + Math.random() * 0.006,
+							size: 2.7, maxTrail: 10, twinkle: Math.random() < 0.45, glint: i % 6 === 0
+						}));
 					}
-					wctx.restore();
-				});
+					for (var j = 0; j < mid; j++) {
+						var a2 = (j / mid) * Math.PI * 2 + (Math.random() - 0.5) * 0.12;
+						var spd2 = (3.1 + Math.random() * 0.9) * scale;
+						pushSpark(makeStarParticle(r.x, r.y, Math.cos(a2) * spd2, Math.sin(a2) * spd2, r.pal[1], {
+							grav: 0.052, drag: 0.964, decay: 0.013 + Math.random() * 0.007,
+							size: 2.4, maxTrail: 8, twinkle: true
+						}));
+					}
+					for (var n = 0; n < inner; n++) {
+						var a3 = (n / inner) * Math.PI * 2 + (Math.random() - 0.5) * 0.18;
+						var spd3 = (1.5 + Math.random() * 0.7) * scale;
+						pushSpark(makeStarParticle(r.x, r.y, Math.cos(a3) * spd3, Math.sin(a3) * spd3, '#ffffff', {
+							grav: 0.044, drag: 0.958, decay: 0.016 + Math.random() * 0.008,
+							size: 2.1, maxTrail: 6, glint: n % 2 === 0
+						}));
+					}
+				} else if (style === 'willow') {
+					// 2. 80 束超长尾迹鎏金/香槟瀑布垂柳
+					spawnFlash(r.x, r.y, '#fff3b0', 112 * scale, 1.0);
+					var count = 80;
+					for (var w = 0; w < count; w++) {
+						var aw = Math.random() * Math.PI * 2;
+						var spw = (1.5 + Math.random() * 4.8) * scale;
+						var cw = w % 5 === 0 ? '#ffffff' : (w % 3 === 0 ? '#fff3b0' : (w % 2 === 0 ? '#ffd166' : '#f59e0b'));
+						pushSpark(makeStarParticle(r.x, r.y, Math.cos(aw) * spw, Math.sin(aw) * spw, cw, {
+							grav: 0.092, drag: 0.978, decay: 0.0078 + Math.random() * 0.0042,
+							size: 2.2, maxTrail: 14, twinkle: Math.random() < 0.75, glint: w % 8 === 0
+						}));
+					}
+				} else if (style === 'crossette') {
+					// 3. 16 颗主弹空中二次裂变子母礼花
+					var heads = 16;
+					for (var c = 0; c < heads; c++) {
+						var ac = (c / heads) * Math.PI * 2 + (Math.random() - 0.5) * 0.14;
+						var spc = (3.6 + Math.random() * 1.4) * scale;
+						pushSpark(makeStarParticle(r.x, r.y, Math.cos(ac) * spc, Math.sin(ac) * spc, r.pal[c % r.pal.length], {
+							grav: 0.052, drag: 0.968, decay: 0.009,
+							size: 3.2, maxTrail: 10, splitAt: 20 + Math.floor(Math.random() * 10),
+							pal: r.pal, glint: true
+						}));
+					}
+				} else if (style === 'shape') {
+					// 4. 五角星 / 爱心 / 盛放玫瑰花瓣（三选一，68 颗轮廓星 + 中心星尘）
+					var shapeRoll = Math.floor(Math.random() * 3); // 0=爱心 1=五角星 2=玫瑰花瓣
+					var shapeN = 68;
+					for (var s = 0; s < shapeN; s++) {
+						var t = (s / shapeN) * Math.PI * 2;
+						var dx, dy, sc;
+						if (shapeRoll === 0) {
+							dx = 16 * Math.pow(Math.sin(t), 3);
+							dy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+							dx *= 0.27 * scale; dy *= 0.27 * scale;
+							sc = s % 3 === 0 ? '#fff0f7' : (s % 2 === 0 ? '#ff5ca8' : '#c084fc');
+						} else if (shapeRoll === 1) {
+							var pAngle = t - Math.PI / 2;
+							var seg = ((pAngle + Math.PI / 2) % ((Math.PI * 2) / 5) + (Math.PI * 2) / 5) % ((Math.PI * 2) / 5);
+							var half = Math.PI / 5;
+							var frac = Math.abs(seg - half) / half;
+							var rad = (2.1 + frac * 3.3) * scale;
+							dx = Math.cos(pAngle) * rad;
+							dy = Math.sin(pAngle) * rad;
+							sc = r.pal[s % r.pal.length];
+						} else {
+							var petalR = (2.2 + 2.9 * Math.abs(Math.cos(4 * t))) * scale;
+							dx = Math.cos(t) * petalR;
+							dy = Math.sin(t) * petalR;
+							sc = s % 2 === 0 ? r.pal[0] : r.pal[1];
+						}
+						pushSpark(makeStarParticle(r.x, r.y, dx, dy, sc, {
+							grav: 0.026, drag: 0.964, decay: 0.011 + Math.random() * 0.004,
+							size: 2.6, maxTrail: 8, twinkle: true, glint: s % 7 === 0
+						}));
+					}
+					for (var f = 0; f < 24; f++) {
+						var af = Math.random() * Math.PI * 2;
+						var spf = (0.7 + Math.random() * 1.9) * scale;
+						pushSpark(makeStarParticle(r.x, r.y, Math.cos(af) * spf, Math.sin(af) * spf, '#ffffff', {
+							grav: 0.028, drag: 0.952, decay: 0.019, size: 1.9, maxTrail: 5, twinkle: true, glint: f % 3 === 0
+						}));
+					}
+				} else if (style === 'saturn') {
+					// 5. 双交叉倾斜 3D 霓虹星环 + 核心球
+					for (var k = 0; k < 38; k++) {
+						var ak = Math.random() * Math.PI * 2;
+						var spk = (1.5 + Math.random() * 2.0) * scale;
+						pushSpark(makeStarParticle(r.x, r.y, Math.cos(ak) * spk, Math.sin(ak) * spk, r.pal[1], {
+							grav: 0.044, drag: 0.963, decay: 0.012 + Math.random() * 0.006,
+							size: 2.4, maxTrail: 7, twinkle: true, glint: k % 6 === 0
+						}));
+					}
+					var tilt1 = (Math.random() - 0.5) * 0.7;
+					var tilt2 = tilt1 + (Math.random() < 0.5 ? 1.05 : -1.05);
+					var tilts = [tilt1, tilt2];
+					for (var ti = 0; ti < tilts.length; ti++) {
+						var cosT = Math.cos(tilts[ti]), sinT = Math.sin(tilts[ti]);
+						var ringN = 40;
+						var ringCol = ti === 0 ? r.pal[0] : r.pal[2];
+						for (var m = 0; m < ringN; m++) {
+							var am = (m / ringN) * Math.PI * 2;
+							var rx = Math.cos(am) * (ti === 0 ? 5.8 : 4.8) * scale;
+							var ry = Math.sin(am) * 1.75 * scale;
+							var vx = rx * cosT - ry * sinT;
+							var vy = rx * sinT + ry * cosT;
+							pushSpark(makeStarParticle(r.x, r.y, vx, vy, m % 3 === 0 ? '#ffffff' : ringCol, {
+								grav: 0.034, drag: 0.968, decay: 0.011 + Math.random() * 0.005,
+								size: 2.3, maxTrail: 9, twinkle: true, glint: m % 8 === 0
+							}));
+						}
+					}
+				} else if (style === 'spiral') {
+					// 6. 旋转银河旋臂礼花（4~5 条涡旋臂 + 彩虹配色）
+					var arms = Math.random() < 0.5 ? 4 : 5;
+					var perArm = 16;
+					var baseRot = Math.random() * Math.PI * 2;
+					var rainbow = ['#ff5ca8', '#ffd166', '#34d399', '#38bdf8', '#c084fc'];
+					for (var arm = 0; arm < arms; arm++) {
+						var armA = baseRot + (arm / arms) * Math.PI * 2;
+						for (var st = 0; st < perArm; st++) {
+							var fracS = st / (perArm - 1);
+							var ang = armA + fracS * 1.45;
+							var spdS = (1.3 + fracS * 4.9) * scale;
+							var colS = rainbow[(arm + st) % rainbow.length];
+							pushSpark(makeStarParticle(r.x, r.y, Math.cos(ang) * spdS, Math.sin(ang) * spdS, colS, {
+								grav: 0.042, drag: 0.968, decay: 0.01 + Math.random() * 0.005,
+								size: 2.2 + fracS * 0.8, maxTrail: 10, twinkle: true, glint: st % 5 === 0
+							}));
+						}
+					}
+				} else if (style === 'strobe') {
+					// 7. 72 颗超高频爆闪银冠星群（白/金/冰蓝高对比频闪）
+					var strobeCols = ['#ffffff', '#fde68a', '#7dd3fc', '#e0f2fe'];
+					spawnFlash(r.x, r.y, '#e0f2fe', 110 * scale, 1.0);
+					for (var sb = 0; sb < 72; sb++) {
+						var asb = Math.random() * Math.PI * 2;
+						var sps = (1.4 + Math.random() * 4.9) * scale;
+						pushSpark(makeStarParticle(r.x, r.y, Math.cos(asb) * sps, Math.sin(asb) * sps, strobeCols[sb % strobeCols.length], {
+							grav: 0.05, drag: 0.965, decay: 0.009 + Math.random() * 0.006,
+							size: 2.5, maxTrail: 6, strobe: true, glint: sb % 3 === 0
+						}));
+					}
+				} else {
+					// 8. 皇家扑克彩花（48 星群 + 18 枚发光花色）
+					for (var p = 0; p < 48; p++) {
+						var ap = Math.random() * Math.PI * 2;
+						var spp = (2.1 + Math.random() * 3.9) * scale;
+						pushSpark(makeStarParticle(r.x, r.y, Math.cos(ap) * spp, Math.sin(ap) * spp, r.pal[p % r.pal.length], {
+							grav: 0.056, drag: 0.964, decay: 0.012 + Math.random() * 0.007,
+							size: 2.2, maxTrail: 8, twinkle: Math.random() < 0.55, glint: p % 7 === 0
+						}));
+					}
+					for (var q = 0; q < 18; q++) {
+						var aq = (q / 18) * Math.PI * 2 + (Math.random() - 0.5) * 0.18;
+						var spq = (2.5 + Math.random() * 2.5) * scale;
+						var symCol = q % 2 === 0 ? '#fde047' : '#ff6b8b';
+						pushSpark(makeStarParticle(r.x, r.y, Math.cos(aq) * spq, Math.sin(aq) * spq, symCol, {
+							grav: 0.046, drag: 0.962, decay: 0.0095 + Math.random() * 0.004,
+							size: 16, maxTrail: 0, sym: syms[q % 4], twinkle: true
+						}));
+					}
+				}
+			}
+
+			function scheduleNextWave() {
+				addWinTimer(function() {
+					var mode = Math.random();
+					if (mode < 0.34) {
+						// 左右对称双发
+						var lx = W * (0.14 + Math.random() * 0.24);
+						var yBase = H * (0.14 + Math.random() * 0.26);
+						launchRocket(lx, yBase);
+						addWinTimer(function() { launchRocket(W - lx, yBase + (Math.random() - 0.5) * 28); }, 75);
+					} else if (mode < 0.64) {
+						// 三发弧形连射
+						launchRocket(W * (0.16 + Math.random() * 0.1), H * (0.2 + Math.random() * 0.16));
+						addWinTimer(function() { launchRocket(W * 0.5, H * (0.12 + Math.random() * 0.12)); }, 95);
+						addWinTimer(function() { launchRocket(W * (0.74 + Math.random() * 0.1), H * (0.2 + Math.random() * 0.16)); }, 190);
+					} else if (mode < 0.84) {
+						// 五发扇形小高潮
+						for (var fi = 0; fi < 5; fi++) {
+							(function(idx) {
+								var fx = W * (0.12 + idx * 0.19);
+								var fy = H * (0.31 - Math.abs(idx - 2) * 0.03 - (idx === 2 ? 0.13 : 0.04) + (Math.random() - 0.5) * 0.06);
+								addWinTimer(function() { launchRocket(fx, fy); }, idx * 80);
+							})(fi);
+						}
+					} else {
+						// 随机双补射
+						launchRocket();
+						addWinTimer(function() { launchRocket(); }, 110);
+					}
+					scheduleNextWave();
+				}, 240 + Math.random() * 240);
+			}
+
+			// 点击胜利弹窗空白处，立即发射并附带 1 枚偏置伴飞礼花
+			winClickHandler = function(e) {
+				if (e.target.closest && e.target.closest('.win-card')) return;
+				var rect = wc.getBoundingClientRect();
+				var x = isRotated() ? (e.clientY - rect.top) : (e.clientX - rect.left);
+				var y = isRotated() ? (rect.right - e.clientX) : (e.clientY - rect.top);
+				launchRocket(x, y);
+				addWinTimer(function() {
+					var offX = (Math.random() < 0.5 ? -1 : 1) * (65 + Math.random() * 75);
+					var offY = (Math.random() - 0.5) * 70;
+					launchRocket(x + offX, y + offY);
+				}, 95);
+			};
+			if (winMask) winMask.addEventListener('click', winClickHandler);
+
+			// 开场 7 发扇形豪华齐射（间隔 90~110ms 横扫全屏）
+			var opening = [
+				[0.1, 0.34, 0],
+				[0.9, 0.33, 95],
+				[0.24, 0.24, 195],
+				[0.76, 0.23, 295],
+				[0.38, 0.19, 390],
+				[0.62, 0.19, 495],
+				[0.5, 0.14, 600]
+			];
+			opening.forEach(function(item) {
+				if (item[2] === 0) launchRocket(W * item[0], H * item[1]);
+				else addWinTimer(function() { launchRocket(W * item[0], H * item[1]); }, item[2]);
+			});
+			scheduleNextWave();
+
+			// 双层霓虹辉光拖尾（零 shadowBlur 开销）
+			function drawTrail(trail, color, baseWidth, baseAlpha) {
+				var n = trail.length;
+				if (n < 2) return;
+				wctx.lineCap = 'round';
+				for (var i = 1; i < n; i++) {
+					var frac = i / (n - 1);
+					var segAlpha = baseAlpha * frac * frac;
+					var x0 = trail[i - 1].x, y0 = trail[i - 1].y;
+					var x1 = trail[i].x, y1 = trail[i].y;
+					// 外层宽柔辉光
+					wctx.globalAlpha = Math.max(0, Math.min(1, segAlpha * 0.32));
+					wctx.strokeStyle = color;
+					wctx.lineWidth = Math.max(1.2, baseWidth * 2.3 * frac);
+					wctx.beginPath();
+					wctx.moveTo(x0, y0);
+					wctx.lineTo(x1, y1);
+					wctx.stroke();
+					// 内层高光芯线
+					wctx.globalAlpha = Math.max(0, Math.min(1, segAlpha));
+					wctx.lineWidth = Math.max(0.6, baseWidth * 0.95 * frac);
+					wctx.beginPath();
+					wctx.moveTo(x0, y0);
+					wctx.lineTo(x1, y1);
+					wctx.stroke();
+				}
+			}
+
+			// 十字钻石高光星芒
+			function drawStarGlint(x, y, size, color, alpha) {
+				if (alpha <= 0.12) return;
+				var r = size * 3.1;
+				wctx.globalAlpha = Math.max(0, Math.min(1, alpha * 0.9));
+				wctx.strokeStyle = '#ffffff';
+				wctx.lineWidth = Math.max(0.8, size * 0.38);
+				wctx.beginPath();
+				wctx.moveTo(x - r, y); wctx.lineTo(x + r, y);
+				wctx.moveTo(x, y - r); wctx.lineTo(x, y + r);
+				wctx.stroke();
+				wctx.globalAlpha = Math.max(0, Math.min(1, alpha * 0.45));
+				wctx.strokeStyle = color;
+				var d = r * 0.58;
+				wctx.beginPath();
+				wctx.moveTo(x - d, y - d); wctx.lineTo(x + d, y + d);
+				wctx.moveTo(x - d, y + d); wctx.lineTo(x + d, y - d);
+				wctx.stroke();
+			}
+
+			function step(ts) {
+				if (!lastFrameTs) lastFrameTs = ts;
+				var dt = Math.max(0.5, Math.min(2.0, (ts - lastFrameTs) / 16.6667));
+				lastFrameTs = ts;
+
+				// 彻底清屏，杜绝半透明 fillRect 叠底导致的残影/绿灰涂抹痕
+				wctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+				wctx.globalCompositeOperation = 'source-over';
+				wctx.globalAlpha = 1;
+				wctx.clearRect(0, 0, W, H);
+
+				wctx.globalCompositeOperation = 'lighter';
+
+				// 爆炸光晕
+				for (var fi = flashes.length - 1; fi >= 0; fi--) {
+					var fl = flashes[fi];
+					fl.alpha -= fl.decay * dt;
+					if (fl.alpha <= 0.02) { flashes.splice(fi, 1); continue; }
+					var grad = wctx.createRadialGradient(fl.x, fl.y, 0, fl.x, fl.y, fl.radius);
+					grad.addColorStop(0, 'rgba(255,255,255,' + Math.min(1, fl.alpha).toFixed(3) + ')');
+					grad.addColorStop(0.28, fl.color);
+					grad.addColorStop(1, 'rgba(0,0,0,0)');
+					wctx.globalAlpha = Math.max(0, Math.min(1, fl.alpha * 0.8));
+					wctx.fillStyle = grad;
+					wctx.beginPath();
+					wctx.arc(fl.x, fl.y, fl.radius, 0, Math.PI * 2);
+					wctx.fill();
+				}
+
+				// 扩散冲击波细环
+				for (var ri = rings.length - 1; ri >= 0; ri--) {
+					var rg = rings[ri];
+					rg.r += (rg.maxR - rg.r) * Math.min(1, 0.145 * dt);
+					rg.alpha -= rg.decay * dt;
+					if (rg.alpha <= 0.02) { rings.splice(ri, 1); continue; }
+					wctx.globalAlpha = Math.max(0, Math.min(1, rg.alpha));
+					wctx.strokeStyle = rg.color;
+					wctx.lineWidth = Math.max(0.8, rg.lineW * rg.alpha);
+					wctx.beginPath();
+					wctx.arc(rg.x, rg.y, rg.r, 0, Math.PI * 2);
+					wctx.stroke();
+				}
+
+				// 升空火箭
+				for (var i = rockets.length - 1; i >= 0; i--) {
+					var r = rockets[i];
+					r.x += r.vx * dt;
+					r.y += r.vy * dt;
+					r.vy += r.g * dt;
+					r.trail.push({ x: r.x, y: r.y });
+					if (r.trail.length > 11) r.trail.shift();
+
+					r.emberAcc += dt;
+					if (r.emberAcc >= 0.9 && Math.random() < 0.78) {
+						r.emberAcc = 0;
+						pushSpark(makeStarParticle(
+							r.x + (Math.random() - 0.5) * 3.5,
+							r.y + 2,
+							(Math.random() - 0.5) * 0.75,
+							0.25 + Math.random() * 0.75,
+							'#fde68a',
+							{ grav: 0.04, drag: 0.94, decay: 0.042, size: 1.6, maxTrail: 0, kind: 'ember' }
+						));
+					}
+
+					drawTrail(r.trail, r.color, 3.2, 0.95);
+					wctx.globalAlpha = 1;
+					wctx.fillStyle = '#ffffff';
+					wctx.beginPath();
+					wctx.arc(r.x, r.y, 2.9, 0, Math.PI * 2);
+					wctx.fill();
+
+					if (r.vy >= -0.9 || r.y <= r.targetY) {
+						rockets.splice(i, 1);
+						explodeRocket(r);
+					}
+				}
+
+				// 星屑粒子（含双层辉光尾迹、二次裂变、频闪、十字星芒与扑克花色）
+				for (var j = sparks.length - 1; j >= 0; j--) {
+					var s = sparks[j];
+					s.age += dt;
+					var dragStep = Math.pow(s.drag, dt);
+					s.vx *= dragStep;
+					s.vy = s.vy * dragStep + s.grav * dt;
+					s.x += s.vx * dt;
+					s.y += s.vy * dt;
+
+					if (s.splitAt > 0 && s.age >= s.splitAt) {
+						sparks.splice(j, 1);
+						splitCrossette(s);
+						continue;
+					}
+
+					if (s.maxTrail > 0) {
+						s.trail.push({ x: s.x, y: s.y });
+						if (s.trail.length > s.maxTrail) s.trail.shift();
+					}
+					s.alpha -= s.decay * dt;
+					if (s.alpha <= 0.02 || s.y > H + 40) {
+						sparks.splice(j, 1);
+						continue;
+					}
+
+					var a = s.alpha;
+					if (s.strobe) {
+						a = Math.sin(s.age * 1.45 + s.phase) > 0.15 ? s.alpha : s.alpha * 0.16;
+					} else if (s.twinkle) {
+						a = s.alpha * (0.46 + Math.random() * 0.54);
+					}
+					a = Math.max(0, Math.min(1, a));
+
+					if (s.sym) {
+						wctx.globalAlpha = a;
+						wctx.fillStyle = s.col;
+						wctx.font = 'bold ' + s.size + 'px sans-serif';
+						wctx.textAlign = 'center';
+						wctx.textBaseline = 'middle';
+						wctx.fillText(s.sym, s.x, s.y);
+					} else if (s.kind === 'ember') {
+						wctx.globalAlpha = a * 0.88;
+						wctx.fillStyle = s.col;
+						wctx.beginPath();
+						wctx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
+						wctx.fill();
+					} else {
+						drawTrail(s.trail, s.col, s.size, a);
+						wctx.globalAlpha = a;
+						wctx.fillStyle = '#ffffff';
+						wctx.beginPath();
+						wctx.arc(s.x, s.y, Math.max(1.0, s.size * 0.58), 0, Math.PI * 2);
+						wctx.fill();
+						if (s.glint) {
+							drawStarGlint(s.x, s.y, s.size, s.col, a);
+						}
+					}
+				}
+
+				wctx.globalAlpha = 1;
 				winAnimId = requestAnimationFrame(step);
 			}
-			step();
+			winAnimId = requestAnimationFrame(step);
 		}
 
 		// 收齐 K→A 时 13 张牌依次飞向左下角收牌堆
@@ -886,6 +1774,21 @@
 					try { localStorage.setItem(BEST_KEY, JSON.stringify(bestScores)); } catch (e) {}
 				}
 				sfx('win');
+				var recRes = recordSpiderWin(suitCount, dealDiff, score, moves, elapsedSec);
+				lastWinRecord = recRes.rank > 0 ? { bucketKey: recRes.bucketKey, id: recRes.id } : null;
+				var badgeEl = document.getElementById('winRankBadge');
+				var nickRowEl = document.getElementById('winNickRow');
+				var winNickInp = document.getElementById('winNickInput');
+				if (recRes.rank > 0) {
+					badgeEl.className = 'win-rank-badge';
+					badgeEl.textContent = '🏆 新纪录！位列「' + SUIT_LABELS[suitCount] + ' · ' + DIFF_LABELS[dealDiff] + '」第 ' + recRes.rank + ' 名';
+					winNickInp.value = getRawSavedNick();
+					nickRowEl.classList.add('show');
+				} else {
+					badgeEl.className = 'win-rank-badge muted';
+					badgeEl.textContent = '本次成绩未进入当前分类前 5 名';
+					nickRowEl.classList.remove('show');
+				}
 				document.getElementById('winDesc').innerHTML =
 					'最终得分：<b>' + score + '</b>（历史最高：<b>' + bestScores[suitCount] + '</b>）<br>' +
 					'总步数：<b>' + moves + '</b>　用时：<b>' + fmtTime(elapsedSec) + '</b>';
@@ -1297,7 +2200,78 @@
 			showToast('已切换：' + SUIT_LABELS[suitCount] + ' · ' + DIFF_LABELS[dealDiff]);
 		});
 
+		document.getElementById('historyBtn').addEventListener('click', function() {
+			openHistoryModal(suitCount, dealDiff);
+		});
+		document.getElementById('winHistBtn').addEventListener('click', function() {
+			openHistoryModal(suitCount, dealDiff);
+		});
+		document.getElementById('histCloseBtn').addEventListener('click', closeHistoryModal);
+		document.getElementById('historyMask').addEventListener('click', function(e) {
+			if (e.target === this) closeHistoryModal();
+		});
+		document.getElementById('histSuitTabs').addEventListener('click', function(e) {
+			var btn = e.target.closest('.hist-tab');
+			if (!btn) return;
+			histViewSuit = parseInt(btn.getAttribute('data-suits'), 10) || 1;
+			renderHistoryModal();
+		});
+		document.getElementById('histDiffTabs').addEventListener('click', function(e) {
+			var btn = e.target.closest('.hist-tab');
+			if (!btn) return;
+			var next = btn.getAttribute('data-diff');
+			if (next !== 'easy' && next !== 'normal' && next !== 'hard') return;
+			histViewDiff = next;
+			renderHistoryModal();
+		});
+		document.getElementById('saveDefaultNickBtn').addEventListener('click', function() {
+			var saved = saveNick(document.getElementById('defaultNickInput').value);
+			showToast('已保存默认昵称：' + saved);
+		});
+		document.getElementById('defaultNickInput').addEventListener('keydown', function(e) {
+			if (e.key === 'Enter') {
+				e.preventDefault();
+				document.getElementById('saveDefaultNickBtn').click();
+			}
+		});
+		document.getElementById('histClearBtn').addEventListener('click', function() {
+			var key = spiderBucketKey(histViewSuit, histViewDiff);
+			var map = loadSpiderRecords();
+			if (!Array.isArray(map[key]) || !map[key].length) return;
+			if (!confirm('确定清空「' + SUIT_LABELS[histViewSuit] + ' · ' + DIFF_LABELS[histViewDiff] + '」的历史前 5 名记录吗？')) return;
+			delete map[key];
+			saveSpiderRecords(map);
+			if (lastWinRecord && lastWinRecord.bucketKey === key) lastWinRecord = null;
+			renderHistoryModal();
+			showToast('已清空当前分类记录');
+		});
+		function syncWinNick(notify) {
+			var saved = saveNick(document.getElementById('winNickInput').value);
+			if (lastWinRecord) updateSpiderRecordName(lastWinRecord.bucketKey, lastWinRecord.id, saved);
+			if (notify) showToast('已更新榜单昵称：' + saved);
+		}
+		document.getElementById('winNickInput').addEventListener('input', function() { syncWinNick(false); });
+		document.getElementById('winNickInput').addEventListener('change', function() { syncWinNick(false); });
+		document.getElementById('winNickInput').addEventListener('keydown', function(e) {
+			if (e.key === 'Enter') {
+				e.preventDefault();
+				syncWinNick(true);
+			}
+		});
+		document.getElementById('winNickSaveBtn').addEventListener('click', function() { syncWinNick(true); });
+
 		document.addEventListener('keydown', function(e) {
+			if (e.key === 'Escape') {
+				if (document.getElementById('historyMask').classList.contains('show')) {
+					closeHistoryModal();
+				} else if (document.getElementById('winMask').classList.contains('show')) {
+					stopWinFx();
+					document.getElementById('winMask').classList.remove('show');
+				}
+				return;
+			}
+			var tgt = e.target;
+			if (tgt && (tgt.tagName === 'INPUT' || tgt.tagName === 'TEXTAREA' || tgt.isContentEditable)) return;
 			if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
 				e.preventDefault();
 				if (!isDealing && historyIndex > 0) restoreHistory(historyIndex - 1);
